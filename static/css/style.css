@@ -393,3 +393,92 @@ a.chip:hover {
   text-align: center;
   margin: 22px 0 0
 }
+/* ===== Páginas de categoría (/productos/...) ===== */
+a.logo {
+  color: inherit;
+  text-decoration: none
+}
+
+.hero-sm h1 {
+  font-size: clamp(2rem, 5.5vw, 3.2rem)
+}
+
+.crumbs {
+  font-size: .85rem;
+  color: var(--mute)
+}
+
+.crumbs a {
+  color: inherit;
+  text-decoration: none
+}
+
+.crumbs a:hover {
+  color: var(--acc)
+}
+
+.prose {
+  max-width: 46em
+}
+
+.prose p {
+  color: var(--mute);
+  margin: 0 0 14px
+}
+
+.prose b,
+.checks b {
+  color: var(--ink)
+}
+
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 46em
+}
+
+.checks li {
+  position: relative;
+  padding: 0 0 12px 28px;
+  color: var(--mute)
+}
+
+.checks li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--acc);
+  font-weight: 900
+}
+
+a.card-link {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .2s ease
+}
+
+a.card-link:hover,
+a.card-link:focus-visible {
+  border-color: var(--acc)
+}
+
+.reviewed {
+  text-align: center
+}
+
+.card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px
+}
+
+.card .card-actions .btn {
+  margin-top: 0
+}
+
+/* Logos de marcas en páginas de categoría: auto-fill deja columnas vacías para que pocos logos no se estiren */
+.brands-cat {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr))
+}
