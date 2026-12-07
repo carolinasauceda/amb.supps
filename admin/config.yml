@@ -15,6 +15,10 @@ public_folder: /static/img/ig
 collections:
   - name: sitio
     label: Sitio web
+    # Para ocultar por completo la vista previa y dejar el formulario a todo el ancho,
+    # quita el "#" de las dos líneas siguientes:
+    # editor:
+    #   preview: false
     files:
       - name: instagram
         label: Publicaciones de Instagram

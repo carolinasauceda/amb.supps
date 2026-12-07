@@ -1,0 +1,10 @@
+/* Ajustes solo para la vista previa del panel: más compacta que en el sitio */
+body { padding: 14px; margin: 0; }
+.vista-previa h2 { font-size: 1.05rem; margin: 0 0 4px; }
+.vista-previa .sub { font-size: .78rem; margin: 0 0 12px; }
+.vista-previa .insta { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.vista-previa .insta a { pointer-events: none; }
+.vista-previa .vacio {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  font-size: .75rem; color: var(--mute);
+}
