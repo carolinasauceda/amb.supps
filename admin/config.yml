@@ -1,0 +1,46 @@
+# Panel de administración del sitio (Decap CMS)
+backend:
+  name: github
+  repo: carolinasauceda/amb.supps   # <-- CAMBIAR: usuario/nombre del repositorio de GitHub
+  branch: main                      # <-- CAMBIAR si la rama principal se llama distinto (p. ej. master)
+
+publish_mode: simple                # guarda y publica directo, sin flujo de borradores
+locale: es
+display_url: https://ambsuplementos.com
+
+# Las imágenes que se suban quedan en esta carpeta del repositorio
+media_folder: static/img/ig
+public_folder: /static/img/ig
+
+collections:
+  - name: sitio
+    label: Sitio web
+    files:
+      - name: instagram
+        label: Publicaciones de Instagram
+        file: content/instagram.json
+        description: >-
+          Las 6 imágenes que aparecen en la sección "Síguenos en Instagram".
+          Después de guardar, el sitio se actualiza solo en 1 o 2 minutos.
+        fields:
+          - label: Publicaciones
+            name: posts
+            widget: list
+            min: 6
+            max: 6
+            label_singular: publicación
+            summary: "{{fields.alt}}"
+            fields:
+              - label: Imagen
+                name: image
+                widget: image
+                hint: "Mejor si es cuadrada (1:1). El sitio la recorta y la optimiza solo."
+              - label: Enlace de la publicación
+                name: url
+                widget: string
+                hint: "Abre la publicación en Instagram, copia el enlace y pégalo aquí."
+                pattern: ["^https://(www\\.)?instagram\\.com/.+", "Debe ser un enlace de Instagram que empiece con https://www.instagram.com/"]
+              - label: Descripción de la imagen
+                name: alt
+                widget: string
+                hint: "Describe lo que se ve, por ejemplo: Proteína whey Dymatize Elite en Matamoros."

@@ -1,0 +1,16 @@
+{
+  "name": "ambsuplementos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sitio estático de AMB Mind and Body",
+  "scripts": {
+    "build": "node scripts/build-instagram.js",
+    "build:rapido": "node scripts/build-instagram.js --no-optimize"
+  },
+  "dependencies": {
+    "sharp": "^0.35.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

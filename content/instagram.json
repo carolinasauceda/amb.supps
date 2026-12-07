@@ -1,0 +1,34 @@
+{
+  "posts": [
+    {
+      "image": "/static/img/ig/ig-4.webp",
+      "url": "https://www.instagram.com/amb.supps/p/Dgd1IaMjavs/",
+      "alt": "Nuevos productos y sabores para llevar tu entrenamiento al siguiente nivel"
+    },
+    {
+      "image": "/static/img/ig/ig-5.png",
+      "url": "https://www.instagram.com/amb.supps/p/DgTSxrOG36B/",
+      "alt": "Carta de Navidad con productos de AMB Mind and Body"
+    },
+    {
+      "image": "/static/img/ig/ig-6.jpg",
+      "url": "https://www.instagram.com/amb.supps/p/DgL7gjWDWAg/",
+      "alt": "Nueva línea especializada para mujeres"
+    },
+    {
+      "image": "/static/img/ig/ig-1.webp",
+      "url": "https://www.instagram.com/abreu_prime/p/Df5dp9uFCP_/",
+      "alt": "Ropa deportiva cómoda que te sigue el ritmo en cada serie"
+    },
+    {
+      "image": "/static/img/ig/ig-3.webp",
+      "url": "https://www.instagram.com/amb.supps/p/Dfsgu4Um8dk/",
+      "alt": "Dymatize Elite Whey sabor Cookies & Cream, 25 g de proteína por scoop"
+    },
+    {
+      "image": "/static/img/ig/ig-2.webp",
+      "url": "https://www.instagram.com/amb.supps/p/DfQsOPDNZdz/",
+      "alt": "Pre-entreno Venom Essential de Dragon Pharma"
+    }
+  ]
+}
