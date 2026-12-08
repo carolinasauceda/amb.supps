@@ -1,21 +1,6 @@
 {
   "posts": [
     {
-      "image": "/static/img/ig/ig-4.webp",
-      "url": "https://www.instagram.com/amb.supps/p/Dgd1IaMjavs/",
-      "alt": "Nuevos pre-entrenos disponibles"
-    },
-    {
-      "image": "/static/img/ig/ig-5.png",
-      "url": "https://www.instagram.com/amb.supps/p/DgTSxrOG36B/",
-      "alt": "Carta de Navidad con productos de AMB Mind and Body"
-    },
-    {
-      "image": "/static/img/ig/ig-6.jpg",
-      "url": "https://www.instagram.com/amb.supps/p/DgL7gjWDWAg/",
-      "alt": "Nueva línea especializada para mujeres"
-    },
-    {
       "image": "/static/img/ig/igexport-dgoiskzdzk0.jpg",
       "url": "https://www.instagram.com/amb.supps/p/DgoisKZDZk0/",
       "alt": "Combos navideños perfectos para regalar esta navidad. Ve mas en nuestro catalogo"
@@ -24,6 +9,21 @@
       "image": "/static/img/ig/igexport-dgohqdxkytc_00-15-898.png",
       "url": "https://www.instagram.com/amb.supps/reel/DgohqDXKYtc/",
       "alt": "Regala salud esta navidad. Consulta catalogo disponible por WhatsApp"
+    },
+    {
+      "image": "/static/img/ig/ig-5.png",
+      "url": "https://www.instagram.com/amb.supps/p/DgTSxrOG36B/",
+      "alt": "Carta de Navidad con productos de AMB Mind and Body"
+    },
+    {
+      "image": "/static/img/ig/ig-4.webp",
+      "url": "https://www.instagram.com/amb.supps/p/Dgd1IaMjavs/",
+      "alt": "Nuevos pre-entrenos disponibles"
+    },
+    {
+      "image": "/static/img/ig/ig-6.jpg",
+      "url": "https://www.instagram.com/amb.supps/p/DgL7gjWDWAg/",
+      "alt": "Nueva línea especializada para mujeres"
     },
     {
       "image": "/static/img/ig/ig-2.webp",
