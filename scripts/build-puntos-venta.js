@@ -56,7 +56,10 @@ function readPoints() {
       'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(nombre + ', ' + direccion + ', Matamoros, Tamaulipas');
     const instagram = httpsUrl(p.instagram, /(^|\.)instagram\.com$/);
     if (txt(p.instagram) && !instagram) warn('el enlace de Instagram de "' + nombre + '" no es válido; se omite el botón.');
-    const tel = txt(p.telefono).replace(/[^\d+]/g, '');
+    // Teléfono en formato internacional (+52...) para el enlace "tel:" y los datos estructurados
+    let tel = txt(p.telefono).replace(/[^\d+]/g, '');
+    if (/^\d{10}$/.test(tel)) tel = '+52' + tel;
+    else if (/^52\d{10}$/.test(tel)) tel = '+' + tel;
     // El panel pide estos datos para que todas las tarjetas se vean iguales; si faltan, solo se avisa.
     const faltan = ['foto', 'logo', 'horario', 'telefono'].filter(k => !txt(p[k]));
     if (faltan.length) warn('a "' + nombre + '" le falta: ' + faltan.join(', ') + '. Su tarjeta se verá distinta a las demás.');
@@ -128,6 +131,42 @@ function homeSection(n) {
 `;
 }
 
+// Fecha (AAAA-MM-DD) de la última vez que se guardó la lista en el panel, según git; si no hay git, hoy.
+function lastEdited() {
+  try {
+    const out = require('child_process').execFileSync('git', ['log', '-1', '--format=%cs', '--', path.relative(ROOT, DATA)],
+      { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
+  } catch (e) { /* sin git */ }
+  return new Date().toISOString().slice(0, 10);
+}
+
+// Datos estructurados: lista de los negocios aliados (no son sucursales de AMB).
+const SCHEMA_TYPE = { 'Gimnasio': 'ExerciseGym', 'Tienda': 'Store' };
+function schema(points) {
+  const abs = (u) => (u && u.startsWith('/') ? 'https://ambsuplementos.com' + u : u);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Puntos de venta de AMB Mind and Body en Matamoros',
+    url: PAGE_URL,
+    numberOfItems: points.length,
+    itemListElement: points.map((p, i) => {
+      const biz = {
+        '@type': SCHEMA_TYPE[p.tipo] || 'LocalBusiness',
+        name: p.nombre,
+        address: { '@type': 'PostalAddress', streetAddress: p.direccion, addressLocality: 'Matamoros', addressRegion: 'Tamaulipas', addressCountry: 'MX' },
+        hasMap: p.mapa,
+      };
+      if (p.tel) biz.telephone = p.tel;
+      if (p.fotoSrc) biz.image = abs(p.fotoSrc);
+      if (p.logoSrc) biz.logo = abs(p.logoSrc);
+      if (p.instagram) biz.sameAs = [p.instagram];
+      return { '@type': 'ListItem', position: i + 1, item: biz };
+    }),
+  };
+}
+
 function replaceBetween(file, re, value, label) {
   const html = fs.readFileSync(file, 'utf8');
   if (!re.test(html)) fail(path.relative(DIST, file) + ' no tiene los marcadores ' + label + '.');
@@ -156,12 +195,14 @@ function replaceBetween(file, re, value, label) {
       '\n  <meta name="robots" content="index, follow, max-image-preview:large">\n  ', 'PV:ROBOTS');
     replaceBetween(path.join(DIST, 'index.html'), /(<!-- PV-HOME:START[^>]*-->)[\s\S]*?(<!-- PV-HOME:END -->)/,
       homeSection(points.length) + '      ', 'PV-HOME:START / PV-HOME:END');
+    replaceBetween(page, /(<!-- PV:SCHEMA[^>]*-->)[\s\S]*?(<!-- PV:SCHEMA:END -->)/,
+      '\n  <script type="application/ld+json">\n' + JSON.stringify(schema(points), null, 2).replace(/</g, '\\u003c') + '\n  </script>\n  ', 'PV:SCHEMA');
     const sm = path.join(DIST, 'sitemap.xml');
     if (fs.existsSync(sm)) {
       const xml = fs.readFileSync(sm, 'utf8');
       if (!xml.includes(PAGE_URL)) {
         const nl = xml.includes('\r\n') ? '\r\n' : '\n';
-        const entry = ['  <url>', `    <loc>${PAGE_URL}</loc>`, '    <changefreq>monthly</changefreq>', '    <priority>0.7</priority>', '  </url>', ''].join(nl);
+        const entry = ['  <url>', `    <loc>${PAGE_URL}</loc>`, `    <lastmod>${lastEdited()}</lastmod>`, '    <changefreq>monthly</changefreq>', '    <priority>0.7</priority>', '  </url>', ''].join(nl);
         fs.writeFileSync(sm, xml.replace('</urlset>', entry + '</urlset>'));
       }
     }
