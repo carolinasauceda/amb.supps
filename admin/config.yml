@@ -1,8 +1,14 @@
 # Panel de administración del sitio (Decap CMS)
+# Inicio de sesión con Decap Turbo (turbo.decapcms.org): los editores entran con su correo,
+# sin cuenta de GitHub. El repositorio (carolinasauceda/amb.supps) y la rama (main) se
+# configuran en el panel de Turbo. Para volver al inicio de sesión con GitHub:
+#   backend:
+#     name: github
+#     repo: carolinasauceda/amb.supps
+#     branch: main
 backend:
-  name: github
-  repo: carolinasauceda/amb.supps   # <-- CAMBIAR: usuario/nombre del repositorio de GitHub
-  branch: main                      # <-- CAMBIAR si la rama principal se llama distinto (p. ej. master)
+  name: turbo-github
+  turbo_site_id: eee51eb6-e7ca-4ee7-bb8c-ba0583941b1b
 
 publish_mode: simple                # guarda y publica directo, sin flujo de borradores
 locale: es
