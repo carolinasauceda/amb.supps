@@ -1,6 +1,11 @@
 {
   "posts": [
     {
+      "image": "/static/img/ig/whatsapp-image-2026-12-08-at-11.52.26-am.jpeg",
+      "url": "https://www.instagram.com/amb.supps/reel/DgsiwzaKj3h/",
+      "alt": "Que proteina es para ti segun tus objetivos?"
+    },
+    {
       "image": "/static/img/ig/igexport-dgoiskzdzk0.jpg",
       "url": "https://www.instagram.com/amb.supps/p/DgoisKZDZk0/",
       "alt": "Combos navideños perfectos para regalar esta navidad. Ve mas en nuestro catalogo"
@@ -24,11 +29,6 @@
       "image": "/static/img/ig/ig-6.jpg",
       "url": "https://www.instagram.com/amb.supps/p/DgL7gjWDWAg/",
       "alt": "Nueva línea especializada para mujeres"
-    },
-    {
-      "image": "/static/img/ig/ig-2.webp",
-      "url": "https://www.instagram.com/amb.supps/p/DfQsOPDNZdz/",
-      "alt": "Pre-entreno Venom Essential de Dragon Pharma"
     }
   ]
 }
