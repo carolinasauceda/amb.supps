@@ -8,6 +8,15 @@
       "telefono": "868-159-1511",
       "foto": "/static/img/puntos/1000244942.jpg",
       "logo": "/static/img/puntos/logo_ores_gym.png"
+    },
+    {
+      "tipo": "Tienda",
+      "nombre": "Elevate sportswear",
+      "direccion": "Voz de La Frontera, Treviño Zapata, 87450 Heroica Matamoros, Tamps.",
+      "horario": " Lunes a Sabado: 12:00 pm a 8:00 pm Domingo: 12:00 pm a 5:00 pm.",
+      "logo": "/static/img/puntos/logo_elevate_sportswear.png",
+      "foto": "/static/img/puntos/1000244920.jpg",
+      "telefono": "0000000000"
     }
   ]
 }
