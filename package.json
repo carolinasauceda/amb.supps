@@ -4,8 +4,8 @@
   "private": true,
   "description": "Sitio estático de AMB Mind and Body",
   "scripts": {
-    "build": "node scripts/build-instagram.js",
-    "build:rapido": "node scripts/build-instagram.js --no-optimize"
+    "build": "node scripts/build-instagram.js && node scripts/build-puntos-venta.js",
+    "build:rapido": "node scripts/build-instagram.js --no-optimize && node scripts/build-puntos-venta.js --no-optimize"
   },
   "dependencies": {
     "sharp": "^0.35.0"

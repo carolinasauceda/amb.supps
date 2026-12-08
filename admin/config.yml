@@ -54,3 +54,65 @@ collections:
                 name: alt
                 widget: string
                 hint: "Describe lo que se ve, por ejemplo: Proteína whey Dymatize Elite en Matamoros."
+
+      - name: puntos_venta
+        label: Puntos de venta
+        file: content/puntos-venta.json
+        description: >-
+          Gimnasios y negocios aliados donde se venden productos de AMB. Aparecen en la página
+          "Puntos de venta" y, si hay al menos uno, también en el inicio. Después de guardar,
+          el sitio se actualiza solo en 1 o 2 minutos.
+        fields:
+          - label: Puntos de venta
+            name: puntos
+            widget: list
+            min: 0
+            label_singular: punto de venta
+            summary: "{{fields.nombre}} · {{fields.direccion}}"
+            fields:
+              - label: Nombre del negocio
+                name: nombre
+                widget: string
+                hint: "Como aparece en su letrero o en Google Maps."
+              - label: Tipo de negocio
+                name: tipo
+                widget: select
+                default: Gimnasio
+                options: ["Gimnasio", "Tienda", "Consultorio de nutrición", "Otro"]
+              - label: Dirección
+                name: direccion
+                widget: string
+                hint: "Calle, número y colonia. Por ejemplo: Av. Pedro Cárdenas 123, Col. Centro."
+              - label: Horario
+                name: horario
+                widget: string
+                hint: "Por ejemplo: Lun a Vie 6:00 a 22:00 · Sáb 8:00 a 14:00."
+              - label: Teléfono
+                name: telefono
+                widget: string
+                hint: "A 10 dígitos, por ejemplo: 868 123 4567."
+                pattern: ["^[0-9 ()+-]{10,}$", "Escribe el teléfono a 10 dígitos, por ejemplo: 868 123 4567"]
+              - label: Enlace de Google Maps
+                name: mapa
+                widget: string
+                required: false
+                hint: "Opcional. En Google Maps busca el negocio, toca Compartir y pega el enlace. Si lo dejas vacío, el botón busca la dirección."
+                pattern: ["^(https://.+)?$", "Debe ser un enlace que empiece con https://"]
+              - label: Instagram del negocio
+                name: instagram
+                widget: string
+                required: false
+                hint: "Opcional. Por ejemplo: https://www.instagram.com/gimnasio/ — si lo dejas vacío, la tarjeta muestra el botón Pedir por WhatsApp."
+                pattern: ["^(https://(www\\.)?instagram\\.com/.+)?$","Debe ser un enlace de Instagram que empiece con https://www.instagram.com/"]
+              - label: Logo del negocio
+                name: logo
+                widget: image
+                media_folder: /static/img/puntos
+                public_folder: /static/img/puntos
+                hint: "Mejor en PNG con fondo transparente o un fondo oscuro."
+              - label: Foto del punto de venta
+                name: foto
+                widget: image
+                media_folder: /static/img/puntos
+                public_folder: /static/img/puntos
+                hint: "Foto del stand o exhibidor de AMB en el negocio. Mejor horizontal: el sitio la recorta y la optimiza solo."

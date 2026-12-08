@@ -38,4 +38,48 @@
   });
 
   CMS.registerPreviewTemplate('instagram', InstagramPreview);
+
+  /* Vista previa de los puntos de venta: las mismas tarjetas que en /puntos-de-venta/ */
+  var PuntosPreview = createClass({
+    render: function () {
+      var entry = this.props.entry;
+      var getAsset = this.props.getAsset;
+      var puntos = entry.getIn(['data', 'puntos']);
+      var items = puntos && puntos.toJS ? puntos.toJS() : [];
+
+      var cards = items.map(function (p, i) {
+        p = p || {};
+        var asset = function (v) {
+          if (!v) return '';
+          var a = getAsset(v);
+          return a && a.url ? a.url : String(a || '');
+        };
+        var logo = asset(p.logo);
+        var foto = asset(p.foto);
+        var datos = [h('li', { key: 'd' }, '📍 ' + (p.direccion || 'Sin dirección'))];
+        if (p.horario) datos.push(h('li', { key: 'h' }, '🕒 ' + p.horario));
+        if (p.telefono) datos.push(h('li', { key: 't' }, '📞 ' + p.telefono));
+        var botones = [h('span', { key: 'm', className: 'btn' }, 'Cómo llegar')];
+        botones.push(h('span', { key: 'i', className: 'btn ghost' }, p.instagram ? 'Ver Instagram' : 'Pedir por WhatsApp'));
+        return h('article', { key: i, className: 'card pv-card' },
+          foto ? h('div', { className: 'pv-foto' }, h('img', { src: foto, alt: '' })) : null,
+          logo ? h('div', { className: 'pv-logo' }, h('img', { src: logo, alt: '' })) : null,
+          h('span', { className: 'k' }, String(p.tipo || 'Punto de venta').toUpperCase()),
+          h('h3', {}, p.nombre || 'Sin nombre'),
+          h('ul', { className: 'pv-datos' }, datos),
+          h('div', { className: 'card-actions' }, botones)
+        );
+      });
+
+      return h('div', { className: 'vista-previa' },
+        h('h2', {}, 'Dónde encontrarnos'),
+        h('p', { className: 'sub' }, items.length
+          ? 'Así se verán en la página de puntos de venta.'
+          : 'Aún no hay puntos de venta: la página queda oculta hasta que agregues el primero.'),
+        items.length ? h('div', { className: 'grid pv-grid' }, cards) : null
+      );
+    }
+  });
+
+  CMS.registerPreviewTemplate('puntos_venta', PuntosPreview);
 })();

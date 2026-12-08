@@ -482,3 +482,61 @@ a.card-link:focus-visible {
 .brands-cat {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr))
 }
+
+/* ===== Puntos de venta (/puntos-de-venta/) ===== */
+.pv-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr))
+}
+
+.pv-foto {
+  margin: -20px -20px 8px;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  border-radius: 17px 17px 0 0;
+  background: var(--line)
+}
+
+.pv-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block
+}
+
+.pv-logo {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px
+}
+
+.pv-logo img {
+  max-height: 72px;
+  max-width: 100%;
+  object-fit: contain
+}
+
+.pv-datos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--mute);
+  font-size: .93rem;
+  flex: 1
+}
+
+.pv-datos li {
+  padding: 2px 0
+}
+
+.pv-datos a {
+  color: var(--ink);
+  text-decoration: none
+}
+
+.pv-vacio {
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+  padding: 22px;
+  text-align: center
+}
