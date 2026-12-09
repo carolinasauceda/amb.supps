@@ -25,7 +25,7 @@ const PROFILE_URL = 'https://www.instagram.com/amb.supps/';
 const FALLBACK_ALT = 'Publicación de AMB Mind and Body en Instagram';
 const EXCLUDE = new Set([
   '.git', '.github', '.gitignore', '.DS_Store', 'node_modules', 'dist',
-  'scripts', 'content', 'package.json', 'package-lock.json', 'netlify.toml', 'LEEME.md'
+  'scripts', 'content', 'supabase', 'package.json', 'package-lock.json', 'netlify.toml', 'LEEME.md'
 ]);
 
 const fail = (msg) => { console.error('\n[ig] ERROR: ' + msg + '\n'); process.exit(1); };

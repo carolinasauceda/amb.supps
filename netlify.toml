@@ -13,3 +13,9 @@
   to = "https://g.page/r/CWc1YkW4dSSQEBM/review"
   status = 302
 
+
+# Panel de inventario: que ningún buscador lo indexe.
+[[headers]]
+  for = "/inventario/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

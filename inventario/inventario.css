@@ -1,0 +1,255 @@
+/* Panel de inventario de AMB. Misma paleta que el sitio (static/css/style.css). */
+:root {
+  --bg: #000018;
+  --card: #06061a;
+  --card-2: #0d0d24;
+  --ink: #f4f4f2;
+  --mute: #a3a3a8;
+  --acc: #f2c230;
+  --acc-ink: #111;
+  --line: #262635;
+  --ok: #4ade80;
+  --err: #f87171;
+  color-scheme: dark
+}
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+  padding-bottom: env(safe-area-inset-bottom, 0px)
+}
+
+h1 { font-size: 1.5rem; margin: 6px 0 16px; font-weight: 900 }
+h2 { font-size: 1.1rem; margin: 0 0 10px; font-weight: 800 }
+a { color: var(--acc) }
+small { color: var(--mute); font-weight: 400 }
+
+/* Encabezado y navegación */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  border-bottom: 1px solid var(--line)
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 900;
+  font-size: 1.15rem
+}
+
+.marca small { font-size: .7rem; letter-spacing: .25em; text-transform: uppercase; margin-left: 4px }
+#usuario { font-size: .9rem; color: var(--mute); display: flex; gap: 10px; align-items: center }
+
+nav {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 5;
+  scrollbar-width: none
+}
+
+nav a {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: .92rem
+}
+
+nav a.activo { background: var(--acc); color: var(--acc-ink); border-color: var(--acc) }
+
+main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 60px }
+
+/* Bloques */
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 18px
+}
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: start }
+.cols .panel { margin-bottom: 0 }
+.cols + .panel { margin-top: 18px }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px }
+.kpi span { display: block; color: var(--mute); font-size: .85rem }
+.kpi b { display: block; font-size: 1.45rem; margin: 2px 0 }
+
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px }
+
+/* Botones */
+.btn {
+  display: inline-block;
+  background: var(--acc);
+  color: var(--acc-ink);
+  border: 0;
+  padding: 11px 20px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer
+}
+
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line) }
+.btn.chico { padding: 7px 14px; font-size: .88rem }
+.btn.peligro { background: transparent; color: var(--err); border: 1.5px solid var(--err) }
+.btn:disabled { opacity: .5; cursor: wait }
+
+.link { background: none; border: 0; color: var(--acc); font: inherit; cursor: pointer; padding: 0; text-decoration: underline }
+
+/* Formularios */
+.form label { display: block; font-weight: 700; font-size: .9rem; margin-bottom: 12px }
+
+input, select, textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 10px 12px;
+  background: var(--card-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 400
+}
+
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--acc); outline-offset: 1px }
+input[type=checkbox] { display: inline-block; width: auto; margin: 0 6px 0 0; accent-color: var(--acc) }
+label.check { display: flex; align-items: center; font-weight: 600 }
+
+fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0 0 14px }
+legend { font-weight: 800; padding: 0 6px }
+
+.fila2, .fila3 { display: grid; gap: 0 12px }
+@media (min-width: 640px) {
+  .fila2 { grid-template-columns: 1fr 1fr }
+  .fila3 { grid-template-columns: 1fr 1fr 1fr }
+}
+
+.partida {
+  display: grid;
+  grid-template-columns: 1fr 78px 36px;
+  gap: 8px;
+  align-items: end;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed var(--line)
+}
+
+.partida.con-precio { grid-template-columns: 1fr 70px 100px 36px }
+@media (max-width: 520px) {
+  .partida, .partida.con-precio { grid-template-columns: 1fr 1fr 36px }
+  .partida .p-prod { grid-column: 1 / -1 }
+}
+
+.partida label { margin: 0; font-size: .8rem }
+.partida select { margin-top: 0 }
+
+.quitar {
+  height: 42px;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--mute);
+  cursor: pointer
+}
+
+.total { font-size: 1.2rem; margin: 6px 0 14px }
+.total b { color: var(--acc) }
+.nota { color: var(--mute); font-size: .88rem; margin: 0 0 12px }
+.nota.destacada { color: var(--acc); font-weight: 700 }
+.login { max-width: 400px; margin: 40px auto }
+
+/* Tablas */
+.tabla-wrap { overflow-x: auto; margin: 0 -4px }
+table { width: 100%; border-collapse: collapse; font-size: .92rem }
+th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle }
+th { color: var(--mute); font-weight: 700; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap }
+td.num, th.num { text-align: right; white-space: nowrap }
+tr.bajo td:first-child { box-shadow: inset 3px 0 0 var(--err) }
+tr.inactivo { opacity: .5 }
+td input { margin: 0; padding: 7px 8px; min-width: 70px }
+.mas { color: var(--ok) }
+.menos { color: var(--err) }
+
+.filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 14px }
+.filtros label { margin: 0; flex: 1 1 150px }
+
+/* Ventas */
+details.venta { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: var(--card) }
+details.venta summary { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 12px 14px; cursor: pointer; list-style: none }
+details.venta summary::-webkit-details-marker { display: none }
+details.venta .det { padding: 0 14px 14px }
+details.venta.cancelada summary { opacity: .55; text-decoration: line-through }
+.v-total { margin-left: auto; font-weight: 800 }
+
+.chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .75rem; font-weight: 700; border: 1px solid var(--line); color: var(--mute) }
+.chip.pendiente { color: var(--acc); border-color: var(--acc) }
+.chip.cancelada { color: var(--err); border-color: var(--err) }
+
+/* Diálogo */
+dialog {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  width: min(560px, 94vw);
+  max-height: 90vh
+}
+
+dialog::backdrop { background: rgba(0, 0, 10, .7) }
+.botones { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px }
+
+/* Mensajes */
+.cargando, .vacio { color: var(--mute) }
+.error { color: var(--err) }
+
+.aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translate(-50%, 20px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  max-width: min(520px, 92vw);
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-weight: 700;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  transition: transform .25s, opacity .25s, visibility .25s;
+  z-index: 20
+}
+
+.aviso.ok, .aviso.error { transform: translate(-50%, 0); opacity: 1; visibility: visible }
+.aviso.ok { border-color: var(--ok) }
+.aviso.error { border-color: var(--err); color: var(--err) }

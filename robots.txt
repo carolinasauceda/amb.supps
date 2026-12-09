@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /inventario/
 
 Sitemap: https://ambsuplementos.com/sitemap.xml
