@@ -4,3 +4,12 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Liga corta para pedir reseñas en Google (para WhatsApp, QR impresos, bio de Instagram).
+# Si cambia el enlace de Google, solo se edita "to" y los QR siguen funcionando.
+# 302 (temporal) para que los navegadores no guarden la redirección.
+[[redirects]]
+  from = "/resena"
+  to = "https://g.page/r/CWc1YkW4dSSQEBM/review"
+  status = 302
+

@@ -540,3 +540,38 @@ a.card-link:focus-visible {
   padding: 22px;
   text-align: center
 }
+
+/* Reseñas en Google */
+.resena {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 28px;
+  background: var(--card);
+  border: 1px solid var(--acc);
+  border-radius: 22px;
+  padding: 26px 22px
+}
+
+.resena > div:first-child {
+  flex: 1 1 320px
+}
+
+.resena h2 {
+  margin-top: 4px
+}
+
+.resena .sub {
+  margin-bottom: 0
+}
+
+.resena .stars {
+  color: var(--acc);
+  letter-spacing: .15em;
+  font-size: 1.1rem
+}
+
+.resena-actions {
+  flex: 0 0 auto
+}

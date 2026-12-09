@@ -30,3 +30,24 @@ function waTrack(e){
 }
 document.addEventListener("click", waTrack);
 document.addEventListener("auxclick", waTrack);
+
+/*
+ * Medición de clics hacia las reseñas de Google (Google Tag Manager).
+ * Cada clic en un enlace con data-resena manda el evento "resena_click" con:
+ *   resena_origen -> el valor de data-resena (inicio, puntos_venta...).
+ *   page_path     -> la página donde se hizo el clic.
+ * Los enlaces apuntan a /resena, que Netlify redirige al formulario de reseñas (ver netlify.toml).
+ */
+function resenaTrack(e){
+  var a = e.target.closest && e.target.closest("a[data-resena]");
+  if (!a) return;
+  if (e.type === "auxclick" && e.button !== 1) return;
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({
+    event: "resena_click",
+    resena_origen: a.getAttribute("data-resena"),
+    page_path: location.pathname
+  });
+}
+document.addEventListener("click", resenaTrack);
+document.addEventListener("auxclick", resenaTrack);
