@@ -224,38 +224,276 @@ async function obtenerCliente(tel, nombre) {
 // ===================================================================== VISTAS
 
 // ------------------------------------------------------------------- Inicio
+const PERIODOS = { mes: 'Este mes', semana: 'Últimos 7 días', treinta: 'Últimos 30 días', mes_pasado: 'Mes pasado' };
+let periodoInicio = 'mes';
+
+const fmtEntero = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
+const moneyCorto = (n) => fmtEntero.format(Math.round(Number(n) || 0));
+const moneyEje = (v) => v >= 1000 ? '$' + (v / 1000).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + 'K' : '$' + v;
+const nfmt = (n) => Number(n).toLocaleString('es-MX');
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+// Rango [ini, fin) del periodo elegido y el periodo anterior con el que se compara.
+function rangoPeriodo(clave) {
+  const h = new Date();
+  const Y = h.getFullYear(), M = h.getMonth(), D = h.getDate();
+  const dia = (y, m, d) => new Date(y, m, d);
+  const manana = dia(Y, M, D + 1);
+  if (clave === 'semana') return { ini: dia(Y, M, D - 6), fin: manana, cIni: dia(Y, M, D - 13), cFin: dia(Y, M, D - 6), vs: 'vs. los 7 días anteriores' };
+  if (clave === 'treinta') return { ini: dia(Y, M, D - 29), fin: manana, cIni: dia(Y, M, D - 59), cFin: dia(Y, M, D - 29), vs: 'vs. los 30 días anteriores' };
+  if (clave === 'mes_pasado') return { ini: dia(Y, M - 1, 1), fin: dia(Y, M, 1), cIni: dia(Y, M - 2, 1), cFin: dia(Y, M - 1, 1), vs: 'vs. el mes anterior' };
+  // Este mes: se compara contra los mismos días del mes anterior (del 1 al día de hoy).
+  const cFin = dia(Y, M - 1, D + 1);
+  return { ini: dia(Y, M, 1), fin: manana, cIni: dia(Y, M - 1, 1), cFin: cFin > dia(Y, M, 1) ? dia(Y, M, 1) : cFin, vs: 'vs. los mismos días del mes anterior' };
+}
+
+function resumenVentas(lista) {
+  let total = 0, piezas = 0, utilidad = 0, sinCosto = false;
+  for (const v of lista) {
+    total += Number(v.total);
+    for (const i of v.venta_items) {
+      piezas += i.cantidad;
+      if (S.costos.has(i.producto_id)) utilidad += i.cantidad * (Number(i.precio_unitario) - S.costos.get(i.producto_id));
+      else sinCosto = true;
+    }
+  }
+  return { total, n: lista.length, piezas, utilidad, sinCosto, ticket: lista.length ? total / lista.length : 0 };
+}
+
+// Cambio contra el periodo anterior: flecha + porcentaje + texto (nunca solo color).
+function cambio(actual, anterior, vs, fmt) {
+  if (!anterior) return `<small class="delta">${actual ? 'Sin datos del periodo anterior para comparar' : 'Sin movimiento todavía'}</small>`;
+  const pct = (actual - anterior) / Math.abs(anterior) * 100;
+  if (Math.abs(pct) < 0.5) return `<small class="delta"><b>= Igual</b> ${esc(vs)} (${fmt(anterior)})</small>`;
+  const sube = pct > 0;
+  return `<small class="delta ${sube ? 'sube' : 'baja'}"><b><span aria-hidden="true">${sube ? '▲' : '▼'}</span> ${sube ? 'Subió' : 'Bajó'} ${Math.abs(pct).toFixed(0)}%</b> ${esc(vs)} (${fmt(anterior)})</small>`;
+}
+
+// Barras horizontales ordenadas de mayor a menor (un solo color).
+function ranking(filas, fmt, conFoto = false) {
+  if (!filas.length) return '<p class="vacio">Sin ventas en este periodo.</p>';
+  const max = Math.max(...filas.map((f) => f.valor)) || 1;
+  return `<ul class="ranking${conFoto ? ' con-foto' : ''}">${filas.map((f) => `<li>
+      ${conFoto ? foto(f.producto) : ''}
+      <span class="r-nombre">${esc(f.nombre)}</span>
+      <span class="r-barra" aria-hidden="true"><span style="width:${(f.valor / max * 100).toFixed(1)}%"></span></span>
+      <span class="r-valor">${fmt(f.valor)}</span>
+    </li>`).join('')}</ul>`;
+}
+
+// Paso "limpio" para las líneas guía del eje (1, 2 o 5 × 10^n).
+function pasoLimpio(max) {
+  if (max <= 0) return 500;
+  const crudo = max / 4;
+  const e = Math.pow(10, Math.floor(Math.log10(crudo)));
+  const f = crudo / e;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e;
+}
+
+// Gráfica de columnas: ventas por día. datos = [{ fecha: Date, total, n }]
+function graficaDias(cont, datos) {
+  cont._datos = datos;
+  const W = Math.max(cont.clientWidth, 280), H = 210;
+  const izq = 46, der = 6, arriba = 18, abajo = 24;
+  const plotW = W - izq - der, plotH = H - arriba - abajo, base = arriba + plotH;
+  const max = Math.max(0, ...datos.map((d) => d.total));
+  const paso = pasoLimpio(max);
+  const tope = Math.max(paso, Math.ceil(max / paso) * paso);
+  const y = (v) => base - (v / tope) * plotH;
+  const slot = plotW / datos.length;
+  const ancho = Math.min(24, Math.max(3, slot * 0.66));
+  const cadaEtiqueta = Math.max(1, Math.ceil(36 / slot));
+  const iMax = max > 0 ? datos.findIndex((d) => d.total === max) : -1;
+  const barra = (x, yTop, w) => {
+    const r = Math.min(4, w / 2, base - yTop);
+    return `M${x},${base}V${yTop + r}Q${x},${yTop} ${x + r},${yTop}H${x + w - r}Q${x + w},${yTop} ${x + w},${yTop + r}V${base}Z`;
+  };
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Ventas por día">`;
+  for (let t = 0; t <= tope + 0.001; t += paso) {
+    svg += `<line class="g-guia" x1="${izq}" x2="${W - der}" y1="${y(t)}" y2="${y(t)}"/>
+      <text class="g-eje" x="${izq - 8}" y="${y(t) + 4}" text-anchor="end">${moneyEje(t)}</text>`;
+  }
+  datos.forEach((d, i) => {
+    const x = izq + i * slot + (slot - ancho) / 2;
+    if (d.total > 0) svg += `<path class="g-barra" data-i="${i}" d="${barra(x, y(d.total), ancho)}"/>`;
+    if (i % cadaEtiqueta === 0) {
+      const etiqueta = d.fecha.getDate() + (i === 0 || d.fecha.getDate() === 1 ? ' ' + MESES[d.fecha.getMonth()] : '');
+      svg += `<text class="g-eje" x="${izq + i * slot + slot / 2}" y="${H - 6}" text-anchor="middle">${etiqueta}</text>`;
+    }
+  });
+  if (iMax >= 0) { // solo se rotula el día más alto
+    svg += `<text class="g-valor" x="${izq + iMax * slot + slot / 2}" y="${y(max) - 6}" text-anchor="middle">${moneyEje(Math.round(max))}</text>`;
+  }
+  datos.forEach((d, i) => { // zonas para pasar el cursor / el dedo (toda la columna)
+    svg += `<rect class="g-zona" x="${izq + i * slot}" y="${arriba}" width="${slot}" height="${plotH}" data-i="${i}" tabindex="0"
+      aria-label="${d.fecha.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}: ${money(d.total)}, ${d.n} venta(s)"/>`;
+  });
+  svg += '</svg><div class="g-tip" hidden></div>';
+  cont.innerHTML = svg;
+
+  const tip = cont.querySelector('.g-tip');
+  const mostrar = (e) => {
+    const i = Number(e.target.dataset.i);
+    const d = datos[i];
+    cont.querySelectorAll('.g-barra.activa').forEach((b) => b.classList.remove('activa'));
+    cont.querySelector(`.g-barra[data-i="${i}"]`)?.classList.add('activa');
+    tip.innerHTML = `<b>${money(d.total)}</b><span>${d.fecha.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.n} venta(s)</span>`;
+    tip.hidden = false;
+    const cx = izq + i * slot + slot / 2;
+    tip.style.left = Math.min(Math.max(cx - tip.offsetWidth / 2, 0), W - tip.offsetWidth) + 'px';
+    tip.style.top = Math.max(y(d.total) - tip.offsetHeight - 10, 0) + 'px';
+  };
+  const ocultar = () => { tip.hidden = true; cont.querySelectorAll('.g-barra.activa').forEach((b) => b.classList.remove('activa')); };
+  cont.querySelectorAll('.g-zona').forEach((z) => {
+    z.addEventListener('pointerenter', mostrar);
+    z.addEventListener('focus', mostrar);
+    z.addEventListener('pointerleave', ocultar);
+    z.addEventListener('blur', ocultar);
+  });
+}
+
+// Al cambiar el tamaño de la ventana, la gráfica se vuelve a dibujar al nuevo ancho.
+let esperaRedibujo;
+window.addEventListener('resize', () => {
+  clearTimeout(esperaRedibujo);
+  esperaRedibujo = setTimeout(() => {
+    const g = document.querySelector('.grafica-dias');
+    if (g?._datos) graficaDias(g, g._datos);
+  }, 150);
+});
+
 async function vistaInicio() {
-  const ahora = new Date();
-  const iniDia = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
-  const iniMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
-  const [mes, pendientes] = await Promise.all([
-    q(sb.from('ventas').select('fecha,total').eq('cancelada', false).gte('fecha', iniMes.toISOString())),
+  app.querySelector('.inicio')?.classList.add('recargando'); // al cambiar de periodo se queda la vista anterior, atenuada
+  const r = rangoPeriodo(periodoInicio);
+  const hoy = new Date();
+  const hace30 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 29);
+  const desde = r.cIni < hace30 ? r.cIni : hace30;
+  const [ventas, pendientes] = await Promise.all([
+    q(sb.from('ventas').select('fecha,total,canal,ubicacion_id,venta_items(producto_id,cantidad,precio_unitario)')
+      .eq('cancelada', false).gte('fecha', desde.toISOString()).order('fecha')),
     q(sb.from('ventas').select('id,fecha,total,ubicacion_id').eq('cancelada', false).eq('estado_pago', 'pendiente').order('fecha'))
   ]);
-  const suma = (a) => a.reduce((s, v) => s + Number(v.total), 0);
-  const deHoy = mes.filter((v) => new Date(v.fecha) >= iniDia);
-  const bajos = activos().filter((p) => totalProducto(p.id) <= p.stock_minimo);
-  const nombre = (S.perfil.nombre || '').split(' ')[0];
 
-  app.innerHTML = `
+  const entre = (a, b) => ventas.filter((v) => { const f = new Date(v.fecha); return f >= a && f < b; });
+  const actuales = entre(r.ini, r.fin);
+  const R = resumenVentas(actuales);
+  const P = resumenVentas(entre(r.cIni, r.cFin));
+
+  // Ventas por día del periodo
+  const porDia = [];
+  for (let d = new Date(r.ini); d < r.fin; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    porDia.push({ fecha: d, total: 0, n: 0 });
+  }
+  for (const v of actuales) {
+    const f = new Date(v.fecha);
+    const i = Math.round((new Date(f.getFullYear(), f.getMonth(), f.getDate()) - r.ini) / 864e5);
+    if (porDia[i]) { porDia[i].total += Number(v.total); porDia[i].n++; }
+  }
+
+  // Por canal, por ubicación y más vendidos
+  const agrupar = (clave) => {
+    const m = new Map();
+    for (const v of actuales) m.set(v[clave], (m.get(v[clave]) || 0) + Number(v.total));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  const porCanal = agrupar('canal').map(([k, valor]) => ({ nombre: CANALES[k] || k, valor }));
+  const porUbic = agrupar('ubicacion_id').map(([k, valor]) => ({ nombre: ubicNombre(k), valor }));
+  const piezas = new Map();
+  for (const v of actuales) for (const i of v.venta_items) piezas.set(i.producto_id, (piezas.get(i.producto_id) || 0) + i.cantidad);
+  const top = [...piezas.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
+    .map(([id, valor]) => ({ producto: prod(id), nombre: etiqueta(prod(id)), valor }));
+
+  // Inventario hoy
+  let piezasInv = 0, valorCosto = 0, sinCostoInv = 0, piezasPV = 0, valorPV = 0;
+  const pvIds = new Set(puntosVenta().map((u) => u.id));
+  for (const p of activos()) {
+    const t = totalProducto(p.id);
+    if (t <= 0) continue;
+    piezasInv += t;
+    if (S.costos.has(p.id)) valorCosto += t * S.costos.get(p.id); else sinCostoInv++;
+    for (const id of pvIds) { const n = hay(p.id, id); piezasPV += n; valorPV += n * Number(p.precio); }
+  }
+  const agotados = activos().filter((p) => totalProducto(p.id) <= 0);
+  const porAgotarse = activos().filter((p) => { const t = totalProducto(p.id); return t > 0 && t <= p.stock_minimo; });
+  const vendidos30 = new Set();
+  for (const v of ventas) if (new Date(v.fecha) >= hace30) for (const i of v.venta_items) vendidos30.add(i.producto_id);
+  const detenidos = activos()
+    .filter((p) => totalProducto(p.id) > 0 && !vendidos30.has(p.id) && new Date(p.creado_en) < hace30)
+    .sort((a, b) => totalProducto(b.id) - totalProducto(a.id));
+  const porCobrar = pendientes.reduce((s, v) => s + Number(v.total), 0);
+  const nombre = (S.perfil.nombre || '').split(' ')[0];
+  const alertas = [...agotados, ...porAgotarse];
+
+  app.innerHTML = `<div class="inicio">
     <h1>Hola${nombre ? ', ' + esc(nombre) : ''}</h1>
-    <div class="kpis">
-      <div class="kpi"><span>Ventas de hoy</span><b>${money(suma(deHoy))}</b><small>${deHoy.length} venta(s)</small></div>
-      <div class="kpi"><span>Ventas del mes</span><b>${money(suma(mes))}</b><small>${mes.length} venta(s)</small></div>
-      <div class="kpi"><span>Por cobrar</span><b>${money(suma(pendientes))}</b><small>${pendientes.length} venta(s) pendientes</small></div>
-    </div>
     <div class="acciones">
       <a class="btn" href="#vender">Registrar venta</a>
       <a class="btn ghost" href="#mercancia">Entrada de mercancía</a>
       <a class="btn ghost" href="#cortes">Corte de punto de venta</a>
     </div>
+
+    <div class="periodos" role="group" aria-label="Periodo">
+      ${Object.entries(PERIODOS).map(([k, t]) => `<button type="button" data-periodo="${k}" aria-pressed="${k === periodoInicio}">${t}</button>`).join('')}
+    </div>
+
+    <h2 class="seccion">Ventas · ${esc(PERIODOS[periodoInicio].toLowerCase())}</h2>
+    <div class="kpis">
+      <div class="kpi hero"><span>Vendido</span><b>${moneyCorto(R.total)}</b>${cambio(R.total, P.total, r.vs, moneyCorto)}</div>
+      ${esDueno() ? `<div class="kpi"><span>Utilidad</span><b>${moneyCorto(R.utilidad)}</b>
+        <small>Margen ${R.total ? Math.round(R.utilidad / R.total * 100) : 0}%${R.sinCosto ? ' · hay productos sin costo capturado' : ''}</small>
+        ${cambio(R.utilidad, P.utilidad, r.vs, moneyCorto)}</div>` : ''}
+      <div class="kpi"><span>Ventas</span><b>${nfmt(R.n)}</b><small>Ticket promedio ${moneyCorto(R.ticket)}</small>${cambio(R.n, P.n, r.vs, nfmt)}</div>
+      <div class="kpi"><span>Piezas vendidas</span><b>${nfmt(R.piezas)}</b>${cambio(R.piezas, P.piezas, r.vs, nfmt)}</div>
+    </div>
+
     <section class="panel">
-      <h2>Productos por agotarse</h2>
-      ${bajos.length ? `<div class="tabla-wrap"><table>
-        <thead><tr><th>Producto</th><th class="num">Hay</th><th class="num">Mínimo</th></tr></thead>
-        <tbody>${bajos.map((p) => `<tr class="bajo"><td>${celdaProducto(p)}</td><td class="num">${totalProducto(p.id)}</td><td class="num">${p.stock_minimo}</td></tr>`).join('')}</tbody>
-      </table></div>` : `<p class="vacio">${activos().length ? 'Todo en orden: ningún producto está por debajo de su mínimo.' : 'Todavía no hay productos. Empieza en la sección Productos.'}</p>`}
+      <h2>Ventas por día</h2>
+      <div class="grafica-dias"></div>
+      <details class="tabla-vista"><summary>Ver como tabla</summary>
+        <div class="tabla-wrap"><table>
+          <thead><tr><th>Día</th><th class="num">Ventas</th><th class="num">Monto</th></tr></thead>
+          <tbody>${porDia.filter((d) => d.n).map((d) => `<tr><td>${d.fecha.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })}</td><td class="num">${d.n}</td><td class="num">${money(d.total)}</td></tr>`).join('') || '<tr><td colspan="3" class="vacio">Sin ventas en este periodo.</td></tr>'}</tbody>
+        </table></div>
+      </details>
     </section>
+
+    <div class="cols">
+      <section class="panel"><h2>Por canal</h2>${ranking(porCanal, moneyCorto)}</section>
+      <section class="panel"><h2>Por ubicación</h2>${ranking(porUbic, moneyCorto)}</section>
+    </div>
+    <section class="panel"><h2>Más vendidos <small>(piezas)</small></h2>${ranking(top, nfmt, true)}</section>
+
+    <h2 class="seccion">Inventario hoy</h2>
+    <div class="kpis">
+      <div class="kpi"><span>Piezas en inventario</span><b>${nfmt(piezasInv)}</b>
+        <small>${esDueno() ? `Valor a costo ${moneyCorto(valorCosto)}${sinCostoInv ? ` · ${sinCostoInv} sin costo` : ''}` : 'Almacén y puntos de venta'}</small></div>
+      <div class="kpi"><span>En puntos de venta</span><b>${moneyCorto(valorPV)}</b><small>${nfmt(piezasPV)} pieza(s) en consignación, a precio de venta</small></div>
+      <div class="kpi"><span>Por cobrar</span><b>${moneyCorto(porCobrar)}</b><small>${pendientes.length} venta(s) pendientes</small></div>
+      <div class="kpi"><span>Alertas de existencia</span>
+        <p class="estado critico"><span aria-hidden="true">⛔</span> ${agotados.length} agotado(s)</p>
+        <p class="estado aviso-est"><span aria-hidden="true">⚠</span> ${porAgotarse.length} por agotarse</p></div>
+    </div>
+
+    <div class="cols">
+      <section class="panel">
+        <h2>Agotados y por agotarse</h2>
+        ${alertas.length ? `<div class="tabla-wrap"><table>
+          <thead><tr><th>Producto</th><th class="num">Hay</th><th class="num">Mín.</th></tr></thead>
+          <tbody>${alertas.map((p) => { const t = totalProducto(p.id); return `<tr class="bajo"><td>${celdaProducto(p, t <= 0 ? '⛔ Agotado' : '⚠ Por agotarse')}</td><td class="num">${t}</td><td class="num">${p.stock_minimo}</td></tr>`; }).join('')}</tbody>
+        </table></div>` : `<p class="vacio">${activos().length ? 'Todo en orden: ningún producto está por debajo de su mínimo.' : 'Todavía no hay productos. Empieza en la sección Productos.'}</p>`}
+      </section>
+      <section class="panel">
+        <h2>Sin ventas en 30 días</h2>
+        <p class="nota">Producto con existencia que no se ha vendido: buen candidato para promoción.</p>
+        ${detenidos.length ? `<div class="tabla-wrap"><table>
+          <thead><tr><th>Producto</th><th class="num">Hay</th></tr></thead>
+          <tbody>${detenidos.slice(0, 10).map((p) => `<tr><td>${celdaProducto(p)}</td><td class="num">${totalProducto(p.id)}</td></tr>`).join('')}</tbody>
+        </table></div>${detenidos.length > 10 ? `<p class="nota" style="margin-top:8px">Y ${detenidos.length - 10} más.</p>` : ''}`
+        : '<p class="vacio">Todo lo que tienes en existencia se vendió en los últimos 30 días.</p>'}
+      </section>
+    </div>
+
     <section class="panel">
       <h2>Pendientes de cobro</h2>
       ${pendientes.length ? `<div class="tabla-wrap"><table>
@@ -263,7 +501,18 @@ async function vistaInicio() {
         <tbody>${pendientes.map((v) => `<tr><td>${fecha(v.fecha)}</td><td>${esc(ubicNombre(v.ubicacion_id))}</td><td class="num">${money(v.total)}</td></tr>`).join('')}</tbody>
       </table></div><p class="nota" style="margin-top:10px">Márcalas como cobradas en <a href="#ventas">Ventas</a> o en <a href="#cortes">Cortes</a>.</p>`
       : '<p class="vacio">No hay ventas pendientes de cobro.</p>'}
-    </section>`;
+    </section>
+  </div>`;
+
+  graficaDias(app.querySelector('.grafica-dias'), porDia);
+  app.querySelectorAll('[data-periodo]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.periodo === periodoInicio) return;
+    periodoInicio = b.dataset.periodo;
+    vistaInicio().catch((e) => {
+      app.querySelector('.inicio')?.classList.remove('recargando');
+      aviso(errorMsg(e), 'error');
+    });
+  }));
 }
 
 // ------------------------------------------------------------------- Vender

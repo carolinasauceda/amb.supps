@@ -97,8 +97,8 @@ main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 60px }
 
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px }
 .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px }
-.kpi span { display: block; color: var(--mute); font-size: .85rem }
-.kpi b { display: block; font-size: 1.45rem; margin: 2px 0 }
+.kpi > span { display: block; color: var(--mute); font-size: .85rem }
+.kpi > b { display: block; font-size: 1.45rem; margin: 2px 0 }
 
 .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px }
 
@@ -300,3 +300,93 @@ input[type=file] { padding: 8px; font-size: .85rem }
 dialog.visor { width: auto; max-width: 94vw; text-align: center; padding: 14px }
 dialog.visor img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 10px; background: #fff }
 dialog.visor p { margin: 10px 0 }
+
+/* ---------------------------------------------------------------- Inicio: KPIs y gráficas */
+:root {
+  --bueno: #0aac23;     /* estados: siempre con ícono y texto, nunca solo color */
+  --critico: #dc3c3d;
+  --advertencia: #fbb315;
+  --acc-pista: rgba(242, 194, 48, .16)
+}
+
+.inicio { transition: opacity .2s }
+.inicio.recargando { opacity: .5; pointer-events: none }
+
+h2.seccion { font-size: 1.2rem; margin: 26px 0 12px }
+h2.seccion:first-of-type { margin-top: 8px }
+
+.periodos { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px }
+.periodos button {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: .88rem;
+  cursor: pointer
+}
+.periodos button[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--acc-ink) }
+
+.kpi.hero { grid-column: 1 / -1 }
+.kpi.hero > b { font-size: 3rem; line-height: 1.1; letter-spacing: -.01em }
+.kpi small { display: block }
+.delta { margin-top: 4px; color: var(--mute) }
+.delta b { font-weight: 800; color: var(--ink) }
+.delta.sube b { color: var(--bueno) }
+.delta.baja b { color: var(--critico) }
+
+.kpi .estado { margin: 6px 0 0; font-weight: 700 }
+.estado span { display: inline-block; width: 1.3em }
+.estado.critico span { color: var(--critico) }
+.estado.aviso-est span { color: var(--advertencia) }
+
+/* Barras ordenadas (canal, ubicación, más vendidos) */
+.ranking { list-style: none; margin: 0; padding: 0 }
+.ranking li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(70px, 1.3fr) auto;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 7px 0
+}
+.ranking.con-foto li { grid-template-columns: 42px minmax(0, 1fr) minmax(70px, 1fr) auto }
+.r-nombre { overflow-wrap: anywhere }
+.r-barra { height: 8px; border-radius: 999px; background: var(--acc-pista) }
+.r-barra span { display: block; height: 100%; min-width: 3px; border-radius: 999px; background: var(--acc) }
+.r-valor { text-align: right; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums }
+@media (max-width: 520px) {
+  /* En celular la barra baja debajo del nombre */
+  .ranking li { grid-template-columns: minmax(0, 1fr) auto }
+  .ranking.con-foto li { grid-template-columns: 42px minmax(0, 1fr) auto }
+  .ranking .r-barra { grid-row: 2; grid-column: 1 / -1 }
+  .ranking.con-foto .r-barra { grid-column: 2 / -1 }
+}
+
+/* Gráfica de ventas por día */
+.grafica-dias { position: relative; width: 100% }
+.grafica-dias svg { display: block; max-width: 100%; overflow: visible }
+.g-guia { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges }
+.g-eje { fill: var(--mute); font-size: 11px; font-variant-numeric: tabular-nums }
+.g-valor { fill: var(--ink); font-size: 12px; font-weight: 700 }
+.g-barra { fill: var(--acc); transition: fill .15s }
+.g-barra.activa { fill: #ffd968 }
+.g-zona { fill: transparent; cursor: default; outline: none }
+.g-zona:focus-visible { stroke: var(--acc); stroke-width: 1 }
+.g-tip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: .85rem;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .4)
+}
+.g-tip b { display: block; font-size: 1rem }
+.g-tip span { color: var(--mute) }
+
+.tabla-vista { margin-top: 10px }
+.tabla-vista summary { cursor: pointer; color: var(--mute); font-size: .88rem }
