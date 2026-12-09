@@ -155,7 +155,7 @@ legend { font-weight: 800; padding: 0 6px }
 
 .partida {
   display: grid;
-  grid-template-columns: 1fr 78px 36px;
+  grid-template-columns: 42px 1fr 78px 36px;
   gap: 8px;
   align-items: end;
   padding-bottom: 10px;
@@ -163,11 +163,16 @@ legend { font-weight: 800; padding: 0 6px }
   border-bottom: 1px dashed var(--line)
 }
 
-.partida.con-precio { grid-template-columns: 1fr 70px 100px 36px }
+.partida.con-precio { grid-template-columns: 42px 1fr 70px 100px 36px }
 @media (max-width: 520px) {
-  .partida, .partida.con-precio { grid-template-columns: 1fr 1fr 36px }
-  .partida .p-prod { grid-column: 1 / -1 }
+  /* En celular: foto + producto arriba; cantidad, precio y quitar abajo */
+  .partida, .partida.con-precio { grid-template-columns: 42px 1fr 1fr 36px }
+  .partida .p-prod { grid-column: 2 / -1 }
+  .partida label:first-of-type { grid-column: 1 / 3 }
+  .partida .quitar { grid-column: -2 }
 }
+
+.p-foto { display: flex; align-self: center }
 
 .partida label { margin: 0; font-size: .8rem }
 .partida select { margin-top: 0 }
@@ -253,3 +258,45 @@ dialog::backdrop { background: rgba(0, 0, 10, .7) }
 .aviso.ok, .aviso.error { transform: translate(-50%, 0); opacity: 1; visibility: visible }
 .aviso.ok { border-color: var(--ok) }
 .aviso.error { border-color: var(--err); color: var(--err) }
+
+/* Fotos de productos */
+.foto {
+  display: block;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #fff;
+  border: 1px solid var(--line)
+}
+
+img.foto { cursor: zoom-in }
+.foto.sin-foto { background: var(--card-2) }
+.prod-celda { display: flex; align-items: center; gap: 10px; min-width: 200px }
+
+.foto-editor { display: flex; gap: 14px; align-items: center; margin-bottom: 14px }
+.foto-editor > div:last-child { flex: 1 }
+.foto-editor label { margin-bottom: 8px }
+
+.foto-vista {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--mute);
+  font-size: .8rem
+}
+
+.foto-vista img { width: 100%; height: 100%; object-fit: cover; background: #fff }
+input[type=file] { padding: 8px; font-size: .85rem }
+
+dialog.visor { width: auto; max-width: 94vw; text-align: center; padding: 14px }
+dialog.visor img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 10px; background: #fff }
+dialog.visor p { margin: 10px 0 }

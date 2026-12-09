@@ -85,6 +85,66 @@ const puntosVenta = () => ubicActivas().filter((u) => u.tipo === 'punto_venta');
 const opcionesUbic = (sel, lista = ubicActivas()) =>
   lista.map((u) => `<option value="${u.id}"${u.id === Number(sel) ? ' selected' : ''}>${esc(u.nombre)}</option>`).join('');
 
+// ---------------------------------------------------------------- fotos
+const BUCKET = 'productos';
+
+// Miniatura del producto (o un cuadro vacío si no tiene foto).
+const foto = (p, clase = 'foto') => p?.imagen_url
+  ? `<img class="${clase}" src="${esc(p.imagen_url)}" alt="${esc(etiqueta(p))}" loading="lazy" data-grande>`
+  : `<span class="${clase} sin-foto" aria-hidden="true"></span>`;
+
+// Celda de tabla con miniatura + nombre (y un texto chico opcional debajo).
+const celdaProducto = (p, extra) =>
+  `<div class="prod-celda">${foto(p)}<span>${esc(etiqueta(p))}${extra ? `<br><small>${esc(extra)}</small>` : ''}</span></div>`;
+
+// Reduce la foto (máx. 900 px) y la convierte a WebP (o JPEG si el navegador no puede).
+async function comprimirImagen(archivo, max = 900) {
+  const bmp = await createImageBitmap(archivo, { imageOrientation: 'from-image' });
+  const escala = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.round(bmp.width * escala);
+  lienzo.height = Math.round(bmp.height * escala);
+  lienzo.getContext('2d').drawImage(bmp, 0, 0, lienzo.width, lienzo.height);
+  bmp.close();
+  const aBlob = (tipo, calidad) => new Promise((r) => lienzo.toBlob(r, tipo, calidad));
+  const webp = await aBlob('image/webp', 0.82);
+  return webp?.type === 'image/webp' ? webp : aBlob('image/jpeg', 0.85);
+}
+
+// Ruta dentro de la carpeta a partir del enlace público guardado.
+const rutaFoto = (url) => {
+  const marca = '/object/public/' + BUCKET + '/';
+  const i = (url || '').indexOf(marca);
+  return i >= 0 ? decodeURIComponent(url.slice(i + marca.length)) : null;
+};
+
+async function subirFoto(productoId, archivo) {
+  const blob = await comprimirImagen(archivo);
+  const ruta = `${productoId}/${Date.now()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+  const { error } = await sb.storage.from(BUCKET).upload(ruta, blob, { contentType: blob.type, cacheControl: '31536000' });
+  if (error) throw new Error('No se pudo subir la foto: ' + error.message);
+  return sb.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
+}
+
+async function borrarFoto(url) {
+  const ruta = rutaFoto(url);
+  if (ruta) await sb.storage.from(BUCKET).remove([ruta]); // si falla, solo queda un archivo sin usar
+}
+
+// Tocar cualquier miniatura la muestra en grande.
+document.addEventListener('click', (e) => {
+  const img = e.target.closest('img[data-grande]');
+  if (!img) return;
+  const dlg = document.createElement('dialog');
+  dlg.className = 'visor';
+  dlg.innerHTML = `<img src="${esc(img.src)}" alt="${esc(img.alt)}"><p>${esc(img.alt)}</p>
+    <form method="dialog"><button class="btn ghost chico">Cerrar</button></form>`;
+  dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.appendChild(dlg);
+  dlg.showModal();
+});
+
 // Lista de productos agrupada por categoría. Con "restringir", los que no
 // tienen existencia en la ubicación aparecen deshabilitados.
 function opcionesProductos(ubicId, sel, restringir) {
@@ -113,12 +173,14 @@ function editorPartidas(cont, { ubicacion, conPrecio = false, restringir = true,
     const div = document.createElement('div');
     div.className = 'partida' + (conPrecio ? ' con-precio' : '');
     div.innerHTML = `
+      <span class="p-foto">${foto(null)}</span>
       <select class="p-prod" aria-label="Producto">${opcionesProductos(ubicacion(), null, restringir)}</select>
       <label>Cant.<input class="p-cant" type="number" min="1" step="1" value="1" required></label>
       ${conPrecio ? '<label>Precio<input class="p-precio" type="number" min="0" step="0.01" required></label>' : ''}
       <button type="button" class="quitar" aria-label="Quitar producto">✕</button>`;
     div.querySelector('.p-prod').addEventListener('change', (e) => {
       const p = prod(e.target.value);
+      div.querySelector('.p-foto').innerHTML = foto(p);
       if (conPrecio && p) div.querySelector('.p-precio').value = p.precio;
       alCambiar();
     });
@@ -191,7 +253,7 @@ async function vistaInicio() {
       <h2>Productos por agotarse</h2>
       ${bajos.length ? `<div class="tabla-wrap"><table>
         <thead><tr><th>Producto</th><th class="num">Hay</th><th class="num">Mínimo</th></tr></thead>
-        <tbody>${bajos.map((p) => `<tr class="bajo"><td>${esc(etiqueta(p))}</td><td class="num">${totalProducto(p.id)}</td><td class="num">${p.stock_minimo}</td></tr>`).join('')}</tbody>
+        <tbody>${bajos.map((p) => `<tr class="bajo"><td>${celdaProducto(p)}</td><td class="num">${totalProducto(p.id)}</td><td class="num">${p.stock_minimo}</td></tr>`).join('')}</tbody>
       </table></div>` : `<p class="vacio">${activos().length ? 'Todo en orden: ningún producto está por debajo de su mínimo.' : 'Todavía no hay productos. Empieza en la sección Productos.'}</p>`}
     </section>
     <section class="panel">
@@ -305,7 +367,7 @@ function vistaExistencias() {
     const lista = activos().filter((p) => (!texto || etiqueta(p).toLowerCase().includes(texto)) && (!soloBajos || totalProducto(p.id) <= p.stock_minimo));
     app.querySelector('#cuerpo').innerHTML = lista.length ? lista.map((p) => {
       const t = totalProducto(p.id);
-      return `<tr class="${t <= p.stock_minimo ? 'bajo' : ''}"><td>${esc(etiqueta(p))}</td>${ubics.map((u) => `<td class="num">${hay(p.id, u.id) || '·'}</td>`).join('')}<td class="num"><b>${t}</b></td><td class="num">${p.stock_minimo}</td></tr>`;
+      return `<tr class="${t <= p.stock_minimo ? 'bajo' : ''}"><td>${celdaProducto(p)}</td>${ubics.map((u) => `<td class="num">${hay(p.id, u.id) || '·'}</td>`).join('')}<td class="num"><b>${t}</b></td><td class="num">${p.stock_minimo}</td></tr>`;
     }).join('') : `<tr><td colspan="${ubics.length + 3}" class="vacio">No hay productos que coincidan.</td></tr>`;
   };
   app.querySelector('#buscar').addEventListener('input', pintar);
@@ -481,7 +543,7 @@ async function vistaCortes() {
         <tbody>${conProducto.map((p) => {
           const n = hay(p.id, corteUbic);
           return `<tr data-id="${p.id}" data-hay="${n}">
-            <td>${esc(etiqueta(p))}</td><td class="num">${n}</td>
+            <td>${celdaProducto(p)}</td><td class="num">${n}</td>
             <td class="num"><input class="queda" type="number" min="0" max="${n}" step="1" value="${n}" aria-label="Quedan"></td>
             <td class="num vendidos">0</td>
             <td class="num"><input class="precio" type="number" min="0" step="0.01" value="${Number(p.precio)}" aria-label="Precio"></td>
@@ -681,7 +743,7 @@ function vistaProductos() {
     <div class="panel tabla-wrap"><table>
       <thead><tr><th>Producto</th><th>Categoría</th><th class="num">Precio</th>${esDueno() ? '<th class="num">Costo</th>' : ''}<th class="num">Hay</th><th class="num">Mín.</th>${esDueno() ? '<th></th>' : ''}</tr></thead>
       <tbody id="cuerpo">${lista.length ? lista.map((p) => `<tr class="${p.activo ? '' : 'inactivo'}" data-texto="${esc(etiqueta(p).toLowerCase())}">
-        <td>${esc(etiqueta(p))}${p.sku ? `<br><small>${esc(p.sku)}</small>` : ''}</td>
+        <td>${celdaProducto(p, p.sku)}</td>
         <td>${esc(CATEGORIAS[p.categoria] || p.categoria)}</td>
         <td class="num">${money(p.precio)}</td>
         ${esDueno() ? `<td class="num">${S.costos.has(p.id) ? money(S.costos.get(p.id)) : '<small>—</small>'}</td>` : ''}
@@ -703,11 +765,18 @@ function vistaProductos() {
 
 function dialogoProducto(p) {
   const nuevo = !p;
-  p = p || { categoria: 'proteina', stock_minimo: 2, activo: true };
+  p = p ? { ...p } : { categoria: 'proteina', stock_minimo: 2, activo: true };
   const dlg = document.createElement('dialog');
   dlg.innerHTML = `
     <form method="dialog" class="form">
       <h2>${nuevo ? 'Nuevo producto' : 'Editar producto'}</h2>
+      <div class="foto-editor">
+        <div class="foto-vista">${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="">` : '<span>Sin foto</span>'}</div>
+        <div>
+          <label>Foto del producto <small>(opcional)</small><input name="foto" type="file" accept="image/*"></label>
+          ${p.imagen_url ? '<label class="check"><input name="quitar_foto" type="checkbox"> Quitar la foto actual</label>' : ''}
+        </div>
+      </div>
       <div class="fila2">
         <label>Marca<input name="marca" required value="${esc(p.marca)}" placeholder="Dymatize"></label>
         <label>Producto<input name="nombre" required value="${esc(p.nombre)}" placeholder="Elite Whey"></label>
@@ -729,6 +798,19 @@ function dialogoProducto(p) {
   document.body.appendChild(dlg);
   dlg.addEventListener('close', () => dlg.remove());
   const f = dlg.querySelector('form');
+  let creado = !nuevo; // si la foto falla después de crear el producto, reintentar no lo duplica
+
+  // Vista previa al elegir una foto
+  f.elements.foto.addEventListener('change', () => {
+    const archivo = f.elements.foto.files[0];
+    const vista = f.querySelector('.foto-vista');
+    if (!archivo) return;
+    vista.innerHTML = '<img alt="">';
+    const img = vista.querySelector('img');
+    img.src = URL.createObjectURL(archivo);
+    img.onload = () => URL.revokeObjectURL(img.src);
+    if (f.elements.quitar_foto) f.elements.quitar_foto.checked = false;
+  });
 
   f.addEventListener('submit', (e) => {
     if (e.submitter?.value !== 'guardar') return;
@@ -746,15 +828,28 @@ function dialogoProducto(p) {
       ...(nuevo ? {} : { activo: el.activo.checked })
     };
     enviando(e.submitter, async () => {
-      let id = p.id;
-      if (nuevo) id = (await q(sb.from('productos').insert(datos).select('id').single())).id;
-      else await q(sb.from('productos').update(datos).eq('id', id));
-      if (el.costo.value !== '') {
-        await q(sb.from('costos_producto').upsert({ producto_id: id, costo: Number(el.costo.value), actualizado_en: new Date().toISOString() }));
+      if (!creado) {
+        p.id = (await q(sb.from('productos').insert(datos).select('id').single())).id;
+        creado = true;
+        const inicial = Number(el.inicial.value) || 0;
+        if (inicial > 0 && almacen()) {
+          await q(sb.rpc('registrar_entrada', { p_producto_id: p.id, p_ubicacion_id: almacen().id, p_cantidad: inicial, p_notas: 'Existencia inicial' }));
+        }
+        el.inicial.value = 0;
+      } else {
+        await q(sb.from('productos').update(datos).eq('id', p.id));
       }
-      const inicial = nuevo ? Number(el.inicial.value) || 0 : 0;
-      if (inicial > 0 && almacen()) {
-        await q(sb.rpc('registrar_entrada', { p_producto_id: id, p_ubicacion_id: almacen().id, p_cantidad: inicial, p_notas: 'Existencia inicial' }));
+      if (el.costo.value !== '') {
+        await q(sb.from('costos_producto').upsert({ producto_id: p.id, costo: Number(el.costo.value), actualizado_en: new Date().toISOString() }));
+      }
+      // Foto: subir la nueva (y borrar la anterior) o quitarla
+      const archivo = el.foto.files[0];
+      if (archivo || el.quitar_foto?.checked) {
+        const anterior = p.imagen_url;
+        const nueva = archivo ? await subirFoto(p.id, archivo) : null;
+        await q(sb.from('productos').update({ imagen_url: nueva }).eq('id', p.id));
+        p.imagen_url = nueva;
+        if (anterior) await borrarFoto(anterior);
       }
       aviso(nuevo ? 'Producto dado de alta' : 'Producto actualizado');
       dlg.close();
