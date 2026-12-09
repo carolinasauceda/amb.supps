@@ -606,6 +606,21 @@ grant execute on function
 to authenticated;
 
 
+-- Permisos de tabla para usuarios con sesión (los proyectos nuevos de
+-- Supabase no los dan solos). Mismo contenido que 02_permisos.sql.
+grant select on
+  public.perfiles, public.ubicaciones, public.productos, public.costos_producto,
+  public.clientes, public.ventas, public.venta_items, public.movimientos,
+  public.pedidos, public.pedido_items, public.existencias, public.existencias_resumen
+to authenticated;
+grant update (nombre, rol, activo) on public.perfiles to authenticated;
+grant insert, update on public.ubicaciones     to authenticated;
+grant insert, update on public.productos       to authenticated;
+grant insert, update on public.costos_producto to authenticated;
+grant insert, update on public.clientes        to authenticated;
+grant update on public.pedidos                 to authenticated;
+
+
 -- ---------------------------------------------------------------------
 -- 9. Datos iniciales
 -- ---------------------------------------------------------------------
