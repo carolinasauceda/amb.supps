@@ -302,6 +302,13 @@ footer {
   text-align: center
 }
 
+.credit {
+  margin: 14px 0 0;
+  font-size: .72rem;
+  letter-spacing: .08em;
+  opacity: .7
+}
+
 .fab {
   position: fixed;
   left: 16px;
