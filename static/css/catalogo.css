@@ -591,3 +591,100 @@
     padding: 8px
   }
 }
+
+/* ----- Catálogo completo: marca, entrega inmediata, notas y paginación ----- */
+.cat-filtros {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap
+}
+
+.cat-marca-wrap select {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 9px 14px;
+  font: inherit;
+  font-weight: 700;
+  font-size: .92rem;
+  max-width: 70vw
+}
+
+.cat-marca-wrap select:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px
+}
+
+.cat-resultados {
+  margin: -8px 0 14px;
+  color: var(--mute);
+  font-size: .85rem;
+  min-height: 0
+}
+
+.cat-resultados:empty {
+  display: none
+}
+
+.cat-nota {
+  margin: 0;
+  align-self: flex-start;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: var(--acc-ink);
+  background: var(--acc);
+  border-radius: 6px;
+  padding: 2px 7px
+}
+
+.cat-mas-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 22px 0 8px
+}
+
+.cat-mas {
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800
+}
+
+.cart-pedido {
+  color: var(--ink);
+  font-weight: 700
+}
+
+@media (max-width: 560px) {
+  .cat-toolbar {
+    gap: 8px;
+    padding: 10px 0 8px
+  }
+
+  .cat-buscar input {
+    padding: 10px 16px
+  }
+
+  .cat-filtros {
+    flex-wrap: nowrap
+  }
+
+  .cat-marca-wrap {
+    flex: 1;
+    min-width: 0
+  }
+
+  .cat-marca-wrap select {
+    width: 100%;
+    max-width: none;
+    padding: 8px 12px;
+    font-size: .85rem
+  }
+
+  .cat-inmediata {
+    font-size: .85rem;
+    padding: 8px 12px
+  }
+}

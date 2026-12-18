@@ -88,7 +88,7 @@
         <div class="hero-body">
           <span class="tag"><span aria-hidden="true">📍</span> Matamoros · Entrega a domicilio</span>
           <h1>Catálogo y precios. <em>Arma tu pedido.</em></h1>
-          <p>Elige tus productos, revisa el total y envía tu pedido por WhatsApp. Te confirmamos disponibilidad y coordinamos la entrega.</p>
+          <p>Lo que tenemos en bodega se entrega de inmediato, y conseguimos más de 3,000 productos bajo pedido. Elige, revisa el total y envía tu pedido por WhatsApp.</p>
         </div>
       </div>
     </div>
@@ -102,8 +102,13 @@
             <input id="cat-q" type="search" placeholder="Buscar marca, producto o sabor" autocomplete="off" enterkeyhint="search">
           </label>
           <div class="chips cat-chips" id="cat-chips" role="group" aria-label="Filtrar por categoría"></div>
+          <div class="cat-filtros">
+            <label class="cat-marca-wrap" hidden><span class="sr-only">Marca</span><select id="cat-marca"></select></label>
+            <button type="button" class="chip cat-chip cat-inmediata" id="cat-inmediata" aria-pressed="false">Entrega inmediata</button>
+          </div>
         </div>
         <p class="sub cat-estado" id="cat-estado" role="status" aria-live="polite">Cargando catálogo…</p>
+        <p class="cat-resultados" id="cat-resultados"></p>
 
         <div class="cat-grid" id="cat-grid" aria-busy="true">
           <!-- CAT:START (no editar a mano: scripts/build-catalogo.js pone aquí los productos al publicar) -->
@@ -113,6 +118,7 @@
           <div class="cat-card cat-skel" aria-hidden="true"></div>
           <!-- CAT:END -->
         </div>
+        <div class="cat-mas-wrap"><button type="button" class="btn ghost cat-mas" id="cat-mas" hidden>Ver más productos</button></div>
 
         <noscript>
           <div class="contact">
@@ -164,6 +170,7 @@
     <ul class="cart-list" id="cart-list"></ul>
     <div class="cart-foot">
       <p class="cart-sum"><span>Total estimado</span><b id="cart-sum">$0</b></p>
+      <p class="cart-nota cart-pedido" id="cart-pedido" hidden></p>
       <p class="cart-nota">Te confirmamos disponibilidad y costo de envío por WhatsApp antes de cobrar.</p>
       <a class="btn wa cart-send" id="cart-send" href="#" target="_blank" rel="noopener" data-wa="catalogo_pedido">Enviar pedido por WhatsApp</a>
       <button type="button" class="cart-vaciar" id="cart-clear">Vaciar pedido</button>
