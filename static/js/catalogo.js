@@ -169,11 +169,28 @@
       .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
       .finally(function () { clearTimeout(timer); });
   }
-  var FOTOS_LOCALES = {}; // código del proveedor → /static/img/productos/<archivo> (fotos subidas a GitHub)
+  var FOTOS_LOCALES = {}; // código → foto de ese sabor/tamaño (GitHub o link del Excel)
+  var FOTOS_LINEA = {};   // "marca|producto" → foto general de la línea
+  /*
+   * Cada sabor y tamaño usa su propia foto. Si no la tiene, se usa (en este orden):
+   * la de otro tamaño del mismo sabor → la de otro sabor del mismo tamaño → la general de la línea.
+   * Así, al cambiar de sabor o tamaño en la tarjeta o en la ficha, cambia la foto.
+   */
   function fotosPorLinea(P) {
-    var porLinea = {};
-    P.forEach(function (p) { if (p.foto) { var k = (p.marca + "|" + p.nombre).toLowerCase(); if (!porLinea[k]) porLinea[k] = p.foto; } });
-    P.forEach(function (p) { if (!p.foto) p.foto = porLinea[(p.marca + "|" + p.nombre).toLowerCase()] || ""; });
+    var porSabor = {}, porPres = {}, porLinea = {};
+    function lin(p) { return (p.marca + "|" + p.nombre).toLowerCase(); }
+    P.forEach(function (p) {
+      if (!p.foto) return;
+      var k = lin(p);
+      if (p.sabor && !porSabor[k + "|" + p.sabor.toLowerCase()]) porSabor[k + "|" + p.sabor.toLowerCase()] = p.foto;
+      if (p.pres && !porPres[k + "|" + p.pres.toLowerCase()]) porPres[k + "|" + p.pres.toLowerCase()] = p.foto;
+      if (!porLinea[k]) porLinea[k] = p.foto;
+    });
+    P.forEach(function (p) {
+      if (p.foto) return;
+      var k = lin(p);
+      p.foto = (p.sabor && porSabor[k + "|" + p.sabor.toLowerCase()]) || (p.pres && porPres[k + "|" + p.pres.toLowerCase()]) || foto(FOTOS_LINEA[k]) || porLinea[k] || "";
+    });
   }
   function limpiarProveedor(meta, filas) {
     var dias = txt(meta.dias, 40) || "10–12 días";
@@ -200,7 +217,15 @@
   function cargarFotosLocales() {
     return fetch("/static/img/productos/index.json", { cache: "no-cache" })
       .then(function (r) { return r.ok ? r.json() : {}; })
-      .then(function (m) { if (m && typeof m === "object" && !Array.isArray(m)) FOTOS_LOCALES = m; })
+      .then(function (m) {
+        if (!m || typeof m !== "object" || Array.isArray(m)) return;
+        if (m.productos || m.lineas) {
+          FOTOS_LOCALES = m.productos && typeof m.productos === "object" ? m.productos : {};
+          var L = m.lineas && typeof m.lineas === "object" ? m.lineas : {};
+          FOTOS_LINEA = {};
+          Object.keys(L).forEach(function (k) { FOTOS_LINEA[k.toLowerCase()] = L[k]; });
+        } else FOTOS_LOCALES = m; // formato anterior
+      })
       .catch(function () { /* sin fotos locales: no pasa nada */ });
   }
   function cargarProveedor() {

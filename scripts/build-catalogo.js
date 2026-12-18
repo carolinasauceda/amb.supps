@@ -63,28 +63,34 @@ function fotosLocales() {
       if (m) mapa[m[1]] = '/static/img/productos/' + f;
     }
   }
-  // Links de imagen pegados en el Excel de fotos (content/fotos-links.json: código → https://...).
+  // Links de imagen del Excel de fotos (content/fotos-links.json):
+  //   "productos": código → link (foto de ese sabor/tamaño)
+  //   "lineas":    "marca|producto" → link (foto general, para los sabores que no tienen la suya)
   // Una foto subida a GitHub gana sobre el link.
-  const links = path.join(ROOT, 'content', 'fotos-links.json');
+  const archivo = path.join(ROOT, 'content', 'fotos-links.json');
+  const ok = (u) => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(u);
+  const lineas = {};
   let n = 0;
-  if (fs.existsSync(links)) {
+  if (fs.existsSync(archivo)) {
     try {
-      const l = JSON.parse(fs.readFileSync(links, 'utf8'));
-      for (const [cod, url] of Object.entries(l)) {
-        if (!mapa[cod] && typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(url)) { mapa[cod] = url; n++; }
-      }
+      const l = JSON.parse(fs.readFileSync(archivo, 'utf8'));
+      const prod = l.productos || (l.lineas ? {} : l); // también acepta el formato anterior (solo códigos)
+      for (const [cod, url] of Object.entries(prod)) if (!mapa[cod] && ok(url)) { mapa[cod] = url; n++; }
+      for (const [k, url] of Object.entries(l.lineas || {})) if (ok(url)) lineas[k.toLowerCase()] = url;
     } catch (e) { console.warn('[cat] aviso: content/fotos-links.json no se pudo leer: ' + e.message); }
   }
-  console.log('[cat] fotos por link: ' + n);
+  console.log('[cat] fotos por link: ' + n + ' sabores/tamaños y ' + Object.keys(lineas).length + ' líneas');
+  LINEAS = lineas;
   const out = path.join(DIST, 'static', 'img', 'productos');
   fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(mapa));
+  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ productos: mapa, lineas: LINEAS }));
   console.log('[cat] fotos de productos en GitHub: ' + Object.keys(mapa).length);
   return mapa;
 }
 
 // Lee la lista del proveedor (publico/proveedor + partes) y la deja con el formato de limpiar()
 let FOTOS = {};
+let LINEAS = {};
 async function leer() {
   if (process.env.CAT_DATA) return JSON.parse(fs.readFileSync(path.resolve(process.env.CAT_DATA), 'utf8'));
   if (typeof fetch !== 'function') throw new Error('esta versión de Node no tiene fetch');
@@ -139,9 +145,19 @@ function limpiar(raw) {
 }
 
 function agrupar(prods) {
-  const porLinea = {};
-  for (const p of prods) if (p.foto) { const k = (p.marca + '|' + p.nombre).toLowerCase(); if (!porLinea[k]) porLinea[k] = p.foto; }
-  for (const p of prods) if (!p.foto) p.foto = porLinea[(p.marca + '|' + p.nombre).toLowerCase()] || '';
+  // Sin foto propia: la del mismo sabor, luego la del mismo tamaño, luego la general de la línea
+  const porSabor = {}, porPres = {}, porLinea = {};
+  const lin = (p) => (p.marca + '|' + p.nombre).toLowerCase();
+  for (const p of prods) if (p.foto) {
+    const k = lin(p);
+    if (p.sabor && !porSabor[k + '|' + p.sabor.toLowerCase()]) porSabor[k + '|' + p.sabor.toLowerCase()] = p.foto;
+    if (p.pres && !porPres[k + '|' + p.pres.toLowerCase()]) porPres[k + '|' + p.pres.toLowerCase()] = p.foto;
+    if (!porLinea[k]) porLinea[k] = p.foto;
+  }
+  for (const p of prods) if (!p.foto) {
+    const k = lin(p);
+    p.foto = (p.sabor && porSabor[k + '|' + p.sabor.toLowerCase()]) || (p.pres && porPres[k + '|' + p.pres.toLowerCase()]) || LINEAS[k] || porLinea[k] || '';
+  }
   const grupos = new Map();
   for (const p of prods) {
     // una tarjeta por producto (igual que en la página): tamaños y sabores van dentro
