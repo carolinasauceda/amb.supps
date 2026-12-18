@@ -62,7 +62,23 @@ async function leer() {
   if (!partes || partes > 20) throw new Error('el índice del catálogo no trae partes');
   let filas = [];
   for (let i = 1; i <= partes; i++) filas = filas.concat(JSON.parse(campo(await getDoc('proveedor_' + i), 'json') || '[]'));
-  return { productos: filas.map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], estado: 'Bajo pedido' })) };
+  return {
+    actualizado: campo(idx, 'actualizado'),
+    productos: filas.map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], estado: 'Bajo pedido' }))
+  };
+}
+
+// <lastmod> del catálogo en dist/sitemap.xml = cuándo AMB Control actualizó la lista (campo "actualizado").
+// Si la fecha no es válida se deja la del sitemap.xml del repositorio.
+function fechaSitemap(actualizado) {
+  const d = new Date(actualizado);
+  if (!actualizado || isNaN(d) || d > Date.now() + 864e5) return;
+  const sm = path.join(DIST, 'sitemap.xml');
+  if (!fs.existsSync(sm)) return;
+  const xml = fs.readFileSync(sm, 'utf8');
+  const re = new RegExp('(<loc>' + PAGE_URL.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '</loc>\\s*<lastmod>)[^<]*(</lastmod>)');
+  if (!re.test(xml)) { warn('el sitemap no tiene <lastmod> para el catálogo; no se actualiza la fecha.'); return; }
+  fs.writeFileSync(sm, xml.replace(re, (m, a, b) => a + d.toISOString().replace(/\.\d{3}Z$/, '+00:00') + b));
 }
 
 function limpiar(raw) {
@@ -160,7 +176,9 @@ function reemplazar(html, re, valor) {
   if (!fs.existsSync(page)) { warn('no existe dist/catalogo/index.html; se omite.'); return; }
   let grupos;
   try {
-    grupos = agrupar(limpiar(await leer())).slice(0, MAX_PRECARGA);
+    const raw = await leer();
+    fechaSitemap(raw && raw.actualizado);
+    grupos = agrupar(limpiar(raw)).slice(0, MAX_PRECARGA);
     if (!grupos.length) throw new Error('el catálogo publicado está vacío');
   } catch (e) {
     warn(e.message + '. La página del catálogo se publica sin productos precargados (se cargan en vivo).');

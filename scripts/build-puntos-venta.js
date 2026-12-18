@@ -207,5 +207,29 @@ function replaceBetween(file, re, value, label) {
       }
     }
   }
+  updateLlms(points);
   console.log('[pv] listo: ' + points.length + ' punto(s) de venta' + (points.length ? '.' : ' (página oculta: noindex y sin sección en el inicio).'));
 })().catch((e) => fail(e.stack || e.message));
+
+// llms.txt (resumen para asistentes de IA): los puntos de venta salen de la misma lista del panel.
+// Si faltan los marcadores solo se avisa: este archivo nunca debe detener la publicación.
+function updateLlms(points) {
+  const file = path.join(DIST, 'llms.txt');
+  if (!fs.existsSync(file)) return;
+  let s = fs.readFileSync(file, 'utf8');
+  const nl = s.includes('\r\n') ? '\r\n' : '\n';
+  const frase = (v) => txt(v).replace(/\s+/g, ' ').replace(/[.\s]+$/, '');
+  const conCiudad = (d) => (/matamoros/i.test(d) ? d : d + ', Matamoros, Tamaulipas');
+  const lista = points.map((p) => '- ' + frase(p.nombre) + ' (' + frase(p.tipo).toLowerCase() + '): ' + conCiudad(frase(p.direccion)) + '.' +
+    (p.horario ? ' Horario: ' + frase(p.horario) + '.' : '') + (p.telefono ? ' Tel. ' + frase(p.telefono) + '.' : ''));
+  const bloques = {
+    'PV-LLMS-NOTA': points.length ? 'También se puede comprar en persona en los puntos de venta aliados (' + PAGE_URL + ').' : '',
+    'PV-LLMS': points.length ? ['Puntos de venta aliados:'].concat(lista).join(nl) : '',
+  };
+  for (const k of Object.keys(bloques)) {
+    const re = new RegExp('(<!-- ' + k + ':START[^>]*-->)[\\s\\S]*?(<!-- ' + k + ':END -->)');
+    if (!re.test(s)) { warn('llms.txt no tiene los marcadores ' + k + '; no se actualiza esa parte.'); continue; }
+    s = s.replace(re, (m, a, b) => a + nl + (bloques[k] ? bloques[k] + nl : '') + b);
+  }
+  fs.writeFileSync(file, s);
+}

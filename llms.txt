@@ -24,14 +24,18 @@ Precios y disponibilidad actualizados: https://ambsuplementos.com/catalogo/
 2. AMB confirma disponibilidad y orienta sobre qué suplemento conviene.
 3. Se coordina la entrega en Matamoros.
 
+<!-- PV-LLMS-NOTA:START (lo actualiza scripts/build-puntos-venta.js desde el panel /admin) -->
 También se puede comprar en persona en los puntos de venta aliados.
+<!-- PV-LLMS-NOTA:END -->
 
 ## Dónde
 Matamoros, Tamaulipas, México. Entregas dentro de Matamoros.
 
+<!-- PV-LLMS:START (lo actualiza scripts/build-puntos-venta.js desde el panel /admin) -->
 Puntos de venta aliados:
 - Ores Gym - Girls: Av. División del Norte #16-A, Col. Delicias, 87360 Heroica Matamoros, Tamps. Lunes a viernes de 5:00 a 22:00, sábado de 10:00 a 14:00.
 - Elevate Sportswear: Voz de La Frontera, Treviño Zapata, 87450 Heroica Matamoros, Tamps. Lunes a sábado de 12:00 a 20:00, domingo de 12:00 a 17:00.
+<!-- PV-LLMS:END -->
 
 ## Asesoría
 La información de producto la revisa Abreu González, entrenador certificado por AFFET e INAF.
