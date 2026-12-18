@@ -582,3 +582,8 @@ a.card-link:focus-visible {
 .resena-actions {
   flex: 0 0 auto
 }
+
+/* Botón al catálogo con precios (inicio) */
+.cta-catalogo {
+  margin: -8px 0 22px
+}
