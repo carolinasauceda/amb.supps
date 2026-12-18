@@ -129,11 +129,20 @@
   <main>
     <div class="hero hero-sm">
       <div class="wrap">
-        <header>
+        <header class="site-header">
           <a class="logo" href="/">
             <img src="/static/img/logo-icono.png" alt="Logo de AMB Mind and Body" width="80" height="60">
             <div>AMB<small>MIND AND BODY</small></div>
           </a>
+          <nav class="site-nav" aria-label="Menú principal">
+            <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menú">☰</button>
+            <ul class="nav-links" id="nav-links">
+              <li><a href="/#catalogo" aria-current="true">Productos</a></li>
+              <li><a href="/puntos-de-venta/">Puntos de venta</a></li>
+              <li><a href="/#preguntas">Dudas</a></li>
+            </ul>
+            <a class="btn nav-cta" href="/catalogo/">Catálogo</a>
+          </nav>
         </header>
         <nav class="crumbs" aria-label="Ruta de navegación">
           <a href="/">Inicio</a> <span aria-hidden="true">›</span> <a href="/#catalogo">Productos</a> <span aria-hidden="true">›</span> <span aria-current="page">Proteína</span>

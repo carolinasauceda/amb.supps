@@ -130,11 +130,20 @@
   <main>
     <div class="hero">
       <div class="wrap">
-        <header>
-          <div class="logo">
+        <header class="site-header">
+          <a class="logo" href="/">
             <img src="/static/img/logo-icono.png" alt="Logo de AMB Mind and Body" width="80" height="60">
             <div>AMB<small>MIND AND BODY</small></div>
-          </div>
+          </a>
+          <nav class="site-nav" aria-label="Menú principal">
+            <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menú">☰</button>
+            <ul class="nav-links" id="nav-links">
+              <li><a href="/#catalogo">Productos</a></li>
+              <li><a href="/puntos-de-venta/">Puntos de venta</a></li>
+              <li><a href="/#preguntas">Dudas</a></li>
+            </ul>
+            <a class="btn nav-cta" href="/catalogo/">Catálogo</a>
+          </nav>
         </header>
         <div class="hero-body">
           <span class="tag"><span aria-hidden="true">📍</span> Matamoros · Entrenador certificado</span>
@@ -142,6 +151,7 @@
           <p>Te oriento según tu objetivo y te ayudo a elegir tu suplemento. Conoce el catálogo y haz tu pedido directo por WhatsApp.</p>
           <div class="cta">
             <a class="btn wa" href="https://wa.me/528683627506?text=Hola%2C%20vi%20su%20p%C3%A1gina%20web%20y%20quiero%20que%20me%20orienten%20para%20elegir%20mi%20suplemento." target="_blank" rel="noopener" data-msg="Hola, vi su página web y quiero que me orienten para elegir mi suplemento." data-wa="hero">Pide tu asesoría por WhatsApp</a>
+            <a class="btn ghost" href="/catalogo/">Ver catálogo con precios</a>
           </div>
         </div>
       </div>
@@ -160,7 +170,6 @@
       <section id="catalogo">
         <h2>Proteína, creatina y pre-entreno en Matamoros</h2>
         <p class="sub">Consulta disponibilidad, sabores y presentaciones por WhatsApp.</p>
-        <p class="cta-catalogo"><a class="btn" href="/catalogo/" data-cat="inicio">Ver catálogo con precios</a></p>
         <div class="grid">
           <article class="card"><span class="k">PROTEÍNA</span>
             <h3>Proteína whey en Matamoros</h3>

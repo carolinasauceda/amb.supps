@@ -583,7 +583,123 @@ a.card-link:focus-visible {
   flex: 0 0 auto
 }
 
-/* Botón al catálogo con precios (inicio) */
-.cta-catalogo {
-  margin: -8px 0 22px
+/* ===== Menú principal (todas las páginas) ===== */
+.site-header {
+  position: relative;
+  gap: 16px
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px
+}
+
+.nav-links {
+  list-style: none;
+  display: flex;
+  gap: 24px;
+  margin: 0;
+  padding: 0
+}
+
+.nav-links a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: .95rem;
+  opacity: .85
+}
+
+.nav-links a:hover,
+.nav-links a:focus-visible,
+.nav-links a[aria-current] {
+  color: var(--acc);
+  opacity: 1
+}
+
+.nav-cta {
+  padding: 9px 20px;
+  font-size: .92rem
+}
+
+.nav-toggle {
+  display: none;
+  width: 42px;
+  height: 42px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: rgba(var(--bg-rgb), .6);
+  color: var(--ink);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer
+}
+
+@media (max-width: 760px) {
+  .site-nav {
+    gap: 10px
+  }
+
+  .nav-cta {
+    order: 1
+  }
+
+  .nav-toggle {
+    display: block;
+    order: 2
+  }
+
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: calc(100% - 6px);
+    right: 0;
+    z-index: 30;
+    flex-direction: column;
+    gap: 0;
+    min-width: 220px;
+    padding: 8px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .5)
+  }
+
+  .nav-links.abierto {
+    display: flex
+  }
+
+  .site-header .logo small {
+    white-space: nowrap;
+    letter-spacing: .16em;
+    font-size: .62rem
+  }
+
+  .nav-cta {
+    padding: 8px 14px
+  }
+
+  .nav-links a {
+    display: block;
+    padding: 12px 14px;
+    border-radius: 10px
+  }
+}
+
+@media (max-width: 400px) {
+  .logo img {
+    width: 60px;
+    height: auto
+  }
+
+  .logo {
+    font-size: 1.25rem
+  }
+}
+
+@media (max-width: 359px) {
+  .site-header .logo small {
+    display: none
+  }
 }

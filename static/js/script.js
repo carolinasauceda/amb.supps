@@ -51,3 +51,19 @@ function resenaTrack(e){
 }
 document.addEventListener("click", resenaTrack);
 document.addEventListener("auxclick", resenaTrack);
+
+/* Menú principal en celular: abre y cierra la lista con el botón ☰ */
+(function () {
+  var t = document.querySelector(".nav-toggle"), l = document.getElementById("nav-links");
+  if (!t || !l) return;
+  function set(abierto) {
+    l.classList.toggle("abierto", abierto);
+    t.setAttribute("aria-expanded", String(abierto));
+    t.setAttribute("aria-label", abierto ? "Cerrar menú" : "Abrir menú");
+    t.textContent = abierto ? "✕" : "☰";
+  }
+  t.addEventListener("click", function (e) { e.stopPropagation(); set(!l.classList.contains("abierto")); });
+  document.addEventListener("click", function (e) { if (!l.contains(e.target)) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+  l.addEventListener("click", function (e) { if (e.target.closest("a")) set(false); });
+})();
