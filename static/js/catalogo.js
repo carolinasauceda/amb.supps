@@ -496,6 +496,18 @@
   function nombreItem(p) {
     return [p.marca, p.nombre, p.pres].filter(Boolean).join(" ") + (p.sabor ? " (" + p.sabor + ")" : "");
   }
+  // Folio corto para identificar el pedido en el chat (sin letras que se confunden: 0/O, 1/I/L)
+  function nuevoFolio() {
+    var c = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", s = "";
+    for (var i = 0; i < 4; i++) s += c.charAt(Math.floor(Math.random() * c.length));
+    return s;
+  }
+  var FOLIO = nuevoFolio();
+  // Código con el que el dueño busca el producto (los combos no tienen)
+  function codigoItem(id) {
+    if (id.indexOf("combo:") === 0) return "";
+    return id.indexOf("p:") === 0 ? id.slice(2) : id;
+  }
   function waLink(msg) { return "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg); }
 
   function agregar(id) {
@@ -559,9 +571,16 @@
     if (!items.length) ul.appendChild(el("li", "cart-vacio", "Tu pedido está vacío."));
 
     var hayPedido = items.some(function (it) { return it.pedido; });
-    var lineas = items.map(function (it) { return "• " + it.q + " × " + it.nombre + (it.pedido && !SOLO_PROVEEDOR ? " [bajo pedido]" : "") + " — " + money(it.q * it.precio); });
-    var msg = "Hola, quiero hacer este pedido desde la página:\n" + lineas.join("\n") +
-      "\n\nTotal estimado: " + money(total) + "\n¿Me confirman disponibilidad y entrega?";
+    if (!items.length) FOLIO = nuevoFolio(); // pedido nuevo, folio nuevo
+    var lineas = items.map(function (it, i) {
+      var cod = codigoItem(it.id);
+      return (i + 1) + ". " + it.q + " × " + it.nombre + (it.pedido && !SOLO_PROVEEDOR ? " [bajo pedido]" : "") +
+        " — " + money(it.q * it.precio) + (cod ? "\n    Código: " + cod : "");
+    });
+    var msg = "🧾 *Pedido web #" + FOLIO + "*  (" + new Date().toLocaleDateString("es-MX") + ")\n\n" +
+      lineas.join("\n") +
+      "\n\n*Piezas:* " + n + "\n*Total estimado:* " + money(total) +
+      "\n\n¿Me confirman disponibilidad y entrega?";
     var notaPed = $("cart-pedido");
     if (notaPed) {
       notaPed.hidden = !hayPedido;

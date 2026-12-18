@@ -67,3 +67,20 @@ document.addEventListener("auxclick", resenaTrack);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
   l.addEventListener("click", function (e) { if (e.target.closest("a")) set(false); });
 })();
+
+/* Submenú "Productos": abre con clic o teclado en computadora */
+(function () {
+  var sub = document.querySelector(".nav-sub"), b = sub && sub.querySelector(".nav-sub-toggle");
+  if (!b) return;
+  function set(abierto) {
+    sub.classList.toggle("abierto", abierto);
+    b.setAttribute("aria-expanded", String(abierto));
+  }
+  b.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (window.matchMedia("(max-width: 760px)").matches) return;
+    set(!sub.classList.contains("abierto"));
+  });
+  document.addEventListener("click", function (e) { if (!sub.contains(e.target)) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { set(false); } });
+})();
