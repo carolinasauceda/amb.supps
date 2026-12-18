@@ -28,6 +28,9 @@
   var MAX_QTY = 20;
 
   var ORDEN_ESTADO = { "Disponible": 0, "Últimas piezas": 1, "En tienda": 2, "Bajo pedido": 3 };
+  var DESTACADOS = "Destacados";
+  // Marcas que salen primero en Destacados y en las recomendaciones
+  var MARCAS_TOP = ["Raw Nutrition", "Dymatize", "Optimum Nutrition", "Ghost", "Cellucor", "BHP", "Dragon Pharma", "Mutant", "Blackbear", "Bucked Up", "Ronnie Coleman", "Universal Nutrition"];
   var ORDEN_CAT = ["Proteínas", "Creatinas", "Preentrenos", "Aminoácidos", "Quemadores", "Vitaminas", "Vitaminas y salud", "Snacks y bebidas", "Accesorios", "Outlet", "Otros"];
 
   var $ = function (id) { return document.getElementById(id); };
@@ -60,6 +63,7 @@
     if (typeof v !== "string") return "";
     if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(v)) return v;
     if (/^https:\/\//i.test(v)) return fotoApp(v);
+    if (/^\/static\/img\/productos\/[\w.-]+\.(webp|jpe?g|png)$/i.test(v)) return v;
     return "";
   }
   // Las fotos de AMB Control están guardadas en minúsculas (fotos/on-cc.webp) y el servidor distingue
@@ -165,6 +169,12 @@
       .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
       .finally(function () { clearTimeout(timer); });
   }
+  var FOTOS_LOCALES = {}; // código del proveedor → /static/img/productos/<archivo> (fotos subidas a GitHub)
+  function fotosPorLinea(P) {
+    var porLinea = {};
+    P.forEach(function (p) { if (p.foto) { var k = (p.marca + "|" + p.nombre).toLowerCase(); if (!porLinea[k]) porLinea[k] = p.foto; } });
+    P.forEach(function (p) { if (!p.foto) p.foto = porLinea[(p.marca + "|" + p.nombre).toLowerCase()] || ""; });
+  }
   function limpiarProveedor(meta, filas) {
     var dias = txt(meta.dias, 40) || "10–12 días";
     var P = [], vistos = {};
@@ -181,13 +191,20 @@
         precio: precio, pres: txt(f[5], 60),
         sabor: /^s\/?s$|^sin sabor$/i.test(txt(f[6], 80)) ? "" : txt(f[6], 80),
         nota: txt(f[7], 120),
-        estado: "Bajo pedido", donde: "Llega en " + dias, foto: foto(f[8])
+        estado: "Bajo pedido", donde: "Llega en " + dias, foto: foto(FOTOS_LOCALES[codigo]) || foto(f[8])
       });
     });
+    fotosPorLinea(P);
     return { productos: P, dias: dias, anticipo: txt(meta.anticipo, 10) || "50%", actualizado: txt(meta.actualizado, 40) };
   }
+  function cargarFotosLocales() {
+    return fetch("/static/img/productos/index.json", { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (m) { if (m && typeof m === "object" && !Array.isArray(m)) FOTOS_LOCALES = m; })
+      .catch(function () { /* sin fotos locales: no pasa nada */ });
+  }
   function cargarProveedor() {
-    return getDoc("proveedor").then(function (doc) {
+    return cargarFotosLocales().then(function () { return getDoc("proveedor"); }).then(function (doc) {
       var f = doc.fields || {};
       var meta = { partes: Number(campo(f, "partes")) || 0, dias: campo(f, "dias"), anticipo: campo(f, "anticipo"), actualizado: campo(f, "actualizado") };
       if (!meta.partes || meta.partes > 20) throw new Error("sin partes");
@@ -216,21 +233,33 @@
   function agrupar(prods) {
     var grupos = {}, orden = [];
     prods.forEach(function (p) {
-      var k = (p.marca + "|" + p.nombre + "|" + p.pres).toLowerCase();
+      // Una tarjeta por producto: tamaños y sabores van dentro (1 lb, 5 lb… · fresa, vainilla…)
+      var k = (p.marca + "|" + p.nombre).toLowerCase();
       if (p.prov) k = "p|" + k; // lo del proveedor no se mezcla con lo que hay en bodega
       if (!grupos[k]) { grupos[k] = { key: k, cat: p.cat, marca: p.marca, nombre: p.nombre, pres: p.pres, vars: [] }; orden.push(k); }
       grupos[k].vars.push(p);
     });
     return orden.map(function (k) {
       var g = grupos[k];
-      g.vars.sort(function (a, b) { return (ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado]) || a.sabor.localeCompare(b.sabor, "es"); });
+      // tamaños del más barato al más caro; dentro de cada tamaño, sabores en orden alfabético
+      var minPres = {};
+      g.vars.forEach(function (v) { if (!(v.pres in minPres) || (v.precio && v.precio < minPres[v.pres])) minPres[v.pres] = v.precio || 1e9; });
+      g.vars.sort(function (a, b) { return (ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado]) || (minPres[a.pres] - minPres[b.pres]) || a.pres.localeCompare(b.pres, "es") || a.sabor.localeCompare(b.sabor, "es"); });
+      g.presList = Object.keys(minPres).sort(function (a, b) { return minPres[a] - minPres[b]; });
+      g.pres = g.presList.length === 1 ? g.presList[0] : "";
+      var precios = g.vars.map(function (v) { return v.precio; }).filter(Boolean);
+      g.desde = precios.length ? Math.min.apply(null, precios) : 0;
+      g.varios = precios.some(function (x) { return x !== g.desde; });
       g.mejor = ORDEN_ESTADO[g.vars[0].estado];
-      g.texto = sinAcentos((g.marca + " " + g.nombre + " " + g.pres + " " + g.cat + " " + g.vars.map(function (v) { return v.sabor + " " + (v.nota || ""); }).join(" ")).toLowerCase());
+      g.conFoto = g.vars.some(function (v) { return v.foto; }) ? 0 : 1;
+      g.top = MARCAS_TOP.indexOf(g.marca); if (g.top < 0) g.top = 99;
+      g.linea = (g.marca + "|" + g.nombre).toLowerCase();
+      g.texto = sinAcentos((g.marca + " " + g.nombre + " " + g.presList.join(" ") + " " + g.cat + " " + g.vars.map(function (v) { return v.sabor + " " + (v.nota || ""); }).join(" ")).toLowerCase());
       return g;
     }).sort(function (a, b) {
       var ca = ORDEN_CAT.indexOf(a.cat), cb = ORDEN_CAT.indexOf(b.cat);
       if (ca < 0) ca = 99; if (cb < 0) cb = 99;
-      return (a.mejor - b.mejor) || (ca - cb) || a.marca.localeCompare(b.marca, "es") || a.nombre.localeCompare(b.nombre, "es");
+      return (a.mejor - b.mejor) || (a.conFoto - b.conFoto) || (ca - cb) || a.marca.localeCompare(b.marca, "es") || a.nombre.localeCompare(b.nombre, "es");
     });
   }
 
@@ -286,17 +315,33 @@
 
   function tarjetaProducto(g) {
     var card = el("article", "cat-card");
-    var sel = g.vars[0];
+    // arranca en la opción más barata (el precio que se ve es el "desde")
+    var sel = g.vars.filter(function (v) { return v.precio === g.desde; })[0] || g.vars[0];
     var alt = (g.marca ? g.marca + " " : "") + g.nombre;
     var fotoBox = imagen(sel.foto || (g.vars.filter(function (v) { return v.foto; })[0] || {}).foto, g);
-    card.appendChild(fotoBox);
+    var abrirFoto = el("a", "cat-abrir");
+    abrirFoto.href = urlFicha(sel.sku);
+    abrirFoto.tabIndex = -1;
+    abrirFoto.setAttribute("aria-hidden", "true");
+    abrirFoto.appendChild(fotoBox);
+    card.appendChild(abrirFoto);
 
     var body = el("div", "cat-body");
     var top = el("div", "cat-top");
     top.appendChild(el("span", "k", g.marca || g.cat));
     var b = badge(sel.estado); top.appendChild(b);
     body.appendChild(top);
-    body.appendChild(el("h3", null, g.nombre));
+    var h3 = el("h3"), aNom = el("a", "cat-nombre", g.nombre);
+    aNom.href = urlFicha(sel.sku);
+    h3.appendChild(aNom);
+    body.appendChild(h3);
+    function verFicha(e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // abrir en pestaña nueva
+      e.preventDefault();
+      abrirFicha(sel.sku);
+    }
+    abrirFoto.addEventListener("click", verFicha);
+    aNom.addEventListener("click", verFicha);
 
     // presentación y sabor en una sola línea; si hay varios sabores, un menú compacto
     var saborSel = null;
@@ -305,14 +350,15 @@
       lab.appendChild(el("span", "sr-only", "Sabor de " + alt));
       saborSel = el("select");
       g.vars.forEach(function (v) {
-        var o = el("option", null, (g.pres ? g.pres + " · " : "") + (v.sabor || "Sin sabor") + (v.estado !== "Disponible" && !(SOLO_PROVEEDOR && v.estado === "Bajo pedido") ? " · " + v.estado : ""));
+        var o = el("option", null, [v.pres, v.sabor || (g.vars.some(function (x) { return x.sabor; }) ? "Sin sabor" : "")].filter(Boolean).join(" · ") + (v.estado !== "Disponible" && !(SOLO_PROVEEDOR && v.estado === "Bajo pedido") ? " · " + v.estado : ""));
         o.value = v.sku;
         saborSel.appendChild(o);
       });
+      saborSel.value = sel.sku;
       lab.appendChild(saborSel);
       body.appendChild(lab);
     } else {
-      var meta = [g.pres, sel.sabor].filter(Boolean).join(" · ");
+      var meta = [sel.pres, sel.sabor].filter(Boolean).join(" · ");
       body.appendChild(el("p", "cat-pres", meta || "\u00a0"));
     }
 
@@ -332,11 +378,12 @@
       if (sel.foto) {
         var img = fotoBox.querySelector("img");
         if (img) { if (img.getAttribute("src") !== sel.foto) img.src = sel.foto; }
-        else { var nuevo = imagen(sel.foto, g); card.replaceChild(nuevo, fotoBox); fotoBox = nuevo; }
+        else { var nuevo = imagen(sel.foto, g); abrirFoto.replaceChild(nuevo, fotoBox); fotoBox = nuevo; }
       }
       var q = cart[sel.sku] || 0;
-      if (!sel.precio) { btn.textContent = "?"; }
-      else { btn.textContent = q ? String(q) : "+"; }
+      abrirFoto.href = aNom.href = urlFicha(sel.sku);
+      if (!sel.precio) { btn.textContent = "Preguntar"; }
+      else { btn.textContent = q ? "✓ " + q : "Agregar"; }
       btn.classList.toggle("en-pedido", q > 0);
       btn.setAttribute("aria-label", (sel.precio ? "Agregar al pedido: " : "Preguntar precio por WhatsApp: ") + alt + (sel.sabor ? " sabor " + sel.sabor : "") + (q ? " (llevas " + q + ")" : ""));
       btn.title = sel.precio ? (q ? "Llevas " + q + " · toca para agregar otro" : "Agregar al pedido") : "Preguntar precio";
@@ -393,6 +440,36 @@
     return card;
   }
 
+  /* ---------- links directos: /catalogo/?cat=Creatinas&marca=Raw Nutrition&q=cbum ---------- */
+  var URL_INICIAL = (function () {
+    try { var p = new URLSearchParams(location.search); return { cat: p.get("cat") || "", marca: p.get("marca") || "", q: p.get("q") || "", p: p.get("p") || "" }; }
+    catch (e) { return { cat: "", marca: "", q: "", p: "" }; }
+  })();
+  var URL_APLICADA = false;
+  function clave(s) { return sinAcentos(String(s || "").toLowerCase()).replace(/[^a-z0-9]+/g, ""); }
+  function aplicarURL() {
+    if (URL_APLICADA) return;
+    URL_APLICADA = true;
+    if (URL_INICIAL.cat) {
+      var c = clave(URL_INICIAL.cat), cats = [DESTACADOS].concat(GRUPOS.map(function (g) { return g.cat; })).concat(DATA.combos.length ? ["Combos"] : []);
+      for (var i = 0; i < cats.length; i++) if (clave(cats[i]) === c) { FILTRO = cats[i]; break; }
+    }
+    if (URL_INICIAL.marca) {
+      var m = clave(URL_INICIAL.marca);
+      for (var j = 0; j < GRUPOS.length; j++) if (clave(GRUPOS[j].marca) === m) { MARCA = GRUPOS[j].marca; break; }
+    }
+    if (URL_INICIAL.q) { Q = URL_INICIAL.q.slice(0, 80); var inp = $("cat-q"); if (inp) inp.value = Q; }
+  }
+  function escribirURL() {
+    if (!URL_APLICADA || !window.history || !history.replaceState) return;
+    var p = [];
+    if (FILTRO !== "Todos") p.push("cat=" + encodeURIComponent(FILTRO === DESTACADOS ? "destacados" : FILTRO));
+    if (MARCA) p.push("marca=" + encodeURIComponent(MARCA));
+    if (Q.trim()) p.push("q=" + encodeURIComponent(Q.trim()));
+    if (FICHA_SKU) p.push("p=" + encodeURIComponent(codigoItem(FICHA_SKU)));
+    try { history.replaceState(history.state, "", location.pathname + (p.length ? "?" + p.join("&") : "") + location.hash); } catch (e) { /* sin historial: no pasa nada */ }
+  }
+
   function chips() {
     var box = $("cat-chips");
     box.textContent = "";
@@ -403,6 +480,7 @@
       var ia = ORDEN_CAT.indexOf(a), ib = ORDEN_CAT.indexOf(b);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
+    if (GRUPOS.some(function (g) { return !g.conFoto; })) cats.splice(1, 0, DESTACADOS);
     if (DATA.combos.length) cats.push("Combos");
     marcas();
     if (cats.indexOf(FILTRO) < 0) FILTRO = "Todos";
@@ -412,6 +490,7 @@
       b.setAttribute("aria-pressed", String(c === FILTRO));
       b.addEventListener("click", function () {
         FILTRO = c;
+        track("catalogo_categoria", { categoria: c });
         chips();
         pintarGrid();
         if (c === "Combos") { var s = $("combos"); if (s && s.scrollIntoView) s.scrollIntoView({ behavior: "smooth", block: "start" }); }
@@ -438,17 +517,19 @@
     var grid = $("cat-grid");
     grid.textContent = "";
     grid.removeAttribute("aria-busy");
-    if (!mantener) LIMITE = POR_PAGINA;
+    if (!mantener) { LIMITE = POR_PAGINA; escribirURL(); }
     var q = sinAcentos(Q.toLowerCase().trim());
     var palabras = q.split(/\s+/).filter(Boolean);
     var lista = GRUPOS.filter(function (g) {
       if (FILTRO === "Combos") return false;
-      if (FILTRO !== "Todos" && g.cat !== FILTRO) return false;
+      if (FILTRO === DESTACADOS) { if (g.conFoto) return false; }
+      else if (FILTRO !== "Todos" && g.cat !== FILTRO) return false;
       if (MARCA && g.marca !== MARCA) return false;
       if (INMEDIATA && g.mejor >= ORDEN_ESTADO["Bajo pedido"]) return false;
       for (var i = 0; i < palabras.length; i++) if (g.texto.indexOf(palabras[i]) < 0) return false;
       return true;
     });
+    if (FILTRO === DESTACADOS) lista.sort(function (a, b) { return (a.top - b.top) || (ORDEN_CAT.indexOf(a.cat) - ORDEN_CAT.indexOf(b.cat)); });
     lista.slice(0, LIMITE).forEach(function (g) { grid.appendChild(tarjetaProducto(g)); });
     var mas = $("cat-mas");
     if (mas) {
@@ -483,6 +564,240 @@
       grid.appendChild(vacio);
     }
   }
+
+
+  /* ---------- ficha del producto (se abre al tocar la foto o el nombre) ---------- */
+  var FICHA_SKU = "", FICHA_Q = 1, FICHA_EMPUJO = false;
+  function urlFicha(sku) { return "/catalogo/?p=" + encodeURIComponent(codigoItem(sku)); }
+  function grupoDe(sku) {
+    for (var i = 0; i < GRUPOS.length; i++) for (var j = 0; j < GRUPOS[i].vars.length; j++) if (GRUPOS[i].vars[j].sku === sku) return GRUPOS[i];
+    return null;
+  }
+  function skuDeCodigo(c) {
+    c = String(c || "").trim();
+    if (!c) return "";
+    if (IDX[c]) return c;
+    if (IDX["p:" + c]) return "p:" + c;
+    return "";
+  }
+  // Textos cortos y honestos por categoría: no prometen resultados.
+  var DESC = {
+    "Proteínas": "Proteína en polvo para completar lo que comes en el día. Se toma después de entrenar o entre comidas, con agua o leche.",
+    "Creatinas": "Creatina, uno de los suplementos más estudiados para el entrenamiento de fuerza. Se toma diario en una porción pequeña, entrenes o no.",
+    "Preentrenos": "Preentreno para tomar unos 20 a 30 minutos antes de entrenar. La mayoría lleva cafeína: revisa la etiqueta, empieza con media porción y no lo tomes de noche.",
+    "Aminoácidos": "Aminoácidos para tomar durante o después del entrenamiento. Prácticos para hidratarte mientras entrenas.",
+    "Quemadores": "Apoyo para tu etapa de definición: funciona junto con tu alimentación y tu entrenamiento, no en lugar de ellos. Suele llevar estimulantes, revisa la etiqueta.",
+    "Vitaminas y salud": "Suplemento para complementar tu alimentación. No sustituye una dieta variada ni el consejo de tu médico.",
+    "Snacks y bebidas": "Snack o bebida práctica para llevar al gym, al trabajo o a la escuela.",
+    "Accesorios": "Accesorio para tu entrenamiento.",
+    "Outlet": "Producto en outlet: precio especial. Pregúntanos por la fecha de caducidad o el detalle del empaque antes de pedirlo."
+  };
+  var COMBINA = {
+    "Proteínas": ["Creatinas", "Preentrenos"],
+    "Creatinas": ["Proteínas", "Preentrenos"],
+    "Preentrenos": ["Creatinas", "Aminoácidos"],
+    "Aminoácidos": ["Proteínas", "Creatinas"],
+    "Quemadores": ["Proteínas", "Aminoácidos"],
+    "Vitaminas y salud": ["Proteínas", "Creatinas"],
+    "Snacks y bebidas": ["Proteínas", "Creatinas"],
+    "Accesorios": ["Proteínas", "Creatinas"],
+    "Outlet": ["Proteínas", "Creatinas"]
+  };
+  function descripcion(g, v) {
+    var base = [g.marca, g.nombre].filter(Boolean).join(" ") + (v.pres ? ", presentación de " + v.pres : "") + ".";
+    var sab = g.vars.filter(function (x) { return x.sabor; }).length;
+    var extra = sab > 1 ? " Disponible en " + sab + " sabores." : "";
+    return base + " " + (DESC[g.cat] || "Producto original de marca reconocida.") + extra;
+  }
+  // Puntaje para elegir recomendaciones: con foto, marca conocida y precio parecido salen primero
+  function puntaje(g, ref, mismaMarca) {
+    var s = 0;
+    if (!g.conFoto) s += 4;
+    if (g.top < 99) s += 2 - g.top / 20;
+    if (mismaMarca && g.marca === ref.marca) s += 3;
+    var pr = g.vars[0].precio, pref = ref.vars[0].precio;
+    if (pr && pref) s += Math.max(0, 1.5 - Math.abs(pr - pref) / pref);
+    return s;
+  }
+  function mejores(lista, ref, n, mismaMarca) {
+    var vistos = {};
+    return lista.map(function (g) { return { g: g, s: puntaje(g, ref, mismaMarca) }; })
+      .sort(function (a, b) { return b.s - a.s; })
+      .filter(function (x) { if (vistos[x.g.linea]) return false; vistos[x.g.linea] = 1; return true; }) // una presentación por línea
+      .slice(0, n).map(function (x) { return x.g; });
+  }
+  function recomendar(g) {
+    var combina = [];
+    (COMBINA[g.cat] || []).forEach(function (cat) {
+      var c = mejores(GRUPOS.filter(function (o) { return o.cat === cat && o.vars[0].precio; }), g, 2, true);
+      combina = combina.concat(c);
+    });
+    var rel = mejores(GRUPOS.filter(function (o) { return o.cat === g.cat && o.linea !== g.linea && o.vars[0].precio; }), g, 8, true);
+    return { combina: combina.slice(0, 4), rel: rel };
+  }
+  function mini(g) {
+    var v = g.vars[0];
+    var a = el("a", "mini");
+    a.href = urlFicha(v.sku);
+    a.appendChild(imagen((g.vars.filter(function (x) { return x.foto; })[0] || {}).foto, g));
+    var t = el("span", "mini-txt");
+    t.appendChild(el("span", "mini-marca", g.marca || g.cat));
+    t.appendChild(el("span", "mini-nombre", g.nombre + (g.pres ? " · " + g.pres : "")));
+    t.appendChild(el("b", "mini-precio", g.desde ? (g.varios ? "Desde " : "") + money(g.desde) : "Pregunta"));
+    a.appendChild(t);
+    a.addEventListener("click", function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      track("catalogo_recomendacion", { desde: FICHA_SKU, hacia: v.sku });
+      abrirFicha(v.sku);
+      var sc = document.querySelector("#ficha .ficha-scroll"); if (sc) sc.scrollTop = 0;
+    });
+    return a;
+  }
+  function pintarFicha() {
+    var v = IDX[FICHA_SKU], g = v && grupoDe(FICHA_SKU);
+    if (!g) return;
+    var nombreCompleto = [g.marca, g.nombre].filter(Boolean).join(" ");
+    var catA = $("ficha-cat");
+    catA.textContent = g.cat;
+    catA.setAttribute("data-ficha-cat", g.cat);
+    catA.href = "/catalogo/?cat=" + encodeURIComponent(g.cat);
+    var fb = $("ficha-foto"); fb.textContent = "";
+    fb.appendChild(imagen(v.foto || (g.vars.filter(function (x) { return x.foto; })[0] || {}).foto, g));
+    $("ficha-marca").textContent = g.marca || "";
+    $("ficha-nombre").textContent = g.nombre;
+    $("ficha-precio").textContent = v.precio ? money(v.precio) : "Precio por WhatsApp";
+
+    // tamaños del producto (1 lb, 2 lb, 5 lb…) y sabores de ese tamaño
+    var pw = $("ficha-pres-wrap"), pb = $("ficha-pres");
+    pb.textContent = "";
+    pw.hidden = !g.presList.length || (g.presList.length === 1 && !g.presList[0]);
+    g.presList.forEach(function (pr) {
+      var b = el("button", "ficha-pres-btn", pr || "Única");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(pr === v.pres));
+      b.addEventListener("click", function () {
+        if (pr === v.pres) return;
+        var deEse = g.vars.filter(function (x) { return x.pres === pr; });
+        var mismo = deEse.filter(function (x) { return x.sabor === v.sabor; })[0];
+        abrirFicha((mismo || deEse[0]).sku, true);
+      });
+      pb.appendChild(b);
+    });
+
+    var sw = $("ficha-sabor-wrap"), ss = $("ficha-sabor");
+    var sabores = g.vars.filter(function (x) { return x.pres === v.pres; });
+    ss.textContent = "";
+    sw.hidden = sabores.length < 2;
+    sabores.forEach(function (x) { var o = el("option", null, x.sabor || "Sin sabor"); o.value = x.sku; ss.appendChild(o); });
+    ss.value = v.sku;
+
+    var q = cart[v.sku] || 0;
+    $("ficha-q").textContent = String(FICHA_Q);
+    var add = $("ficha-add");
+    add.textContent = v.precio ? (q ? "Agregar otro (llevas " + q + ")" : "Agregar al pedido") : "Preguntar precio por WhatsApp";
+    $("ficha-llega").textContent = v.precio ? "Producto original · llega en " + ((PROV && PROV.dias) || "10–12 días") + " · se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo." : "";
+    $("ficha-desc").textContent = descripcion(g, v);
+    $("ficha-asesor").href = waLink("Hola, estoy viendo " + nombreItem(v) + " en su página. ¿Me ayudas a saber si me conviene para mi objetivo?");
+
+    var r = recomendar(g);
+    [["ficha-combina", "ficha-combina-sec", r.combina], ["ficha-rel", "ficha-rel-sec", r.rel]].forEach(function (x) {
+      var box = $(x[0]); box.textContent = "";
+      x[2].forEach(function (o) { box.appendChild(mini(o)); });
+      $(x[1]).hidden = !x[2].length;
+    });
+    document.title = nombreCompleto + (v.pres ? " " + v.pres : "") + " | AMB Mind and Body";
+  }
+  var TITULO = document.title;
+  function abrirFicha(sku, reemplazar, desdeHistorial) {
+    if (!IDX[sku] || !grupoDe(sku)) return;
+    var cambio = sku !== FICHA_SKU;
+    FICHA_SKU = sku;
+    if (cambio) FICHA_Q = 1;
+    pintarFicha();
+    var d = $("ficha");
+    if (!d.open) {
+      if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+      document.body.classList.add("ficha-abierta");
+      track("catalogo_ficha", { sku: sku, producto: nombreItem(IDX[sku]) });
+    }
+    if (!desdeHistorial && window.history && history.pushState) {
+      try {
+        if (reemplazar || FICHA_EMPUJO) history.replaceState({ ficha: sku }, "", urlConFicha(sku));
+        else { history.pushState({ ficha: sku }, "", urlConFicha(sku)); FICHA_EMPUJO = true; }
+      } catch (e) { /* sin historial */ }
+    }
+  }
+  function urlConFicha(sku) {
+    var p = new URLSearchParams(location.search);
+    p.set("p", codigoItem(sku));
+    return location.pathname + "?" + p.toString();
+  }
+  function cerrarFicha(desdeHistorial) {
+    var d = $("ficha");
+    if (!FICHA_SKU && !d.open) return;
+    FICHA_SKU = "";
+    if (typeof d.close === "function" && d.open) d.close(); else d.removeAttribute("open");
+    document.body.classList.remove("ficha-abierta");
+    document.title = TITULO;
+    if (!desdeHistorial) {
+      if (FICHA_EMPUJO && history.state && history.state.ficha) { FICHA_EMPUJO = false; history.back(); return; }
+      escribirURL();
+    }
+    FICHA_EMPUJO = false;
+  }
+  function iniciarFicha() {
+    var d = $("ficha");
+    if (!d) return;
+    $("ficha-x").addEventListener("click", function () { cerrarFicha(); });
+    d.addEventListener("cancel", function (e) { e.preventDefault(); cerrarFicha(); });
+    d.addEventListener("click", function (e) { if (e.target === d) cerrarFicha(); });
+    $("ficha-sabor").addEventListener("change", function () { abrirFicha(this.value, true); });
+    $("ficha-menos").addEventListener("click", function () { FICHA_Q = Math.max(1, FICHA_Q - 1); $("ficha-q").textContent = String(FICHA_Q); });
+    $("ficha-mas").addEventListener("click", function () { FICHA_Q = Math.min(MAX_QTY, FICHA_Q + 1); $("ficha-q").textContent = String(FICHA_Q); });
+    $("ficha-add").addEventListener("click", function () {
+      var v = IDX[FICHA_SKU];
+      if (!v) return;
+      if (!v.precio) {
+        window.open(waLink("Hola, vi el catálogo de su página web. ¿Qué precio tiene " + nombreItem(v) + "?"), "_blank", "noopener");
+        return;
+      }
+      cart[v.sku] = Math.min(MAX_QTY, (cart[v.sku] || 0) + FICHA_Q);
+      guardarCart();
+      refrescarTarjetas();
+      track("catalogo_agregar", { sku: v.sku, producto: nombreItem(v), precio: v.precio, desde: "ficha", piezas: FICHA_Q });
+      FICHA_Q = 1;
+      pintarFicha();
+      var b = $("ficha-add"); b.classList.add("ok"); setTimeout(function () { b.classList.remove("ok"); }, 900);
+    });
+    // "Catálogo" y la categoría de la ruta filtran sin recargar
+    d.querySelector(".ficha-ruta").addEventListener("click", function (e) {
+      var a = e.target.closest("a[data-ficha-cat]");
+      if (!a) return;
+      e.preventDefault();
+      var cat = a.getAttribute("data-ficha-cat");
+      cerrarFicha();
+      filtrarDesdeFuera(cat);
+    });
+    window.addEventListener("popstate", function () {
+      var c = "";
+      try { c = new URLSearchParams(location.search).get("p") || ""; } catch (e) { /* nada */ }
+      var sku = skuDeCodigo(c);
+      if (sku) abrirFicha(sku, false, true); else cerrarFicha(true);
+    });
+  }
+  // Filtros que llegan del menú lateral o de la ficha
+  function filtrarDesdeFuera(cat) {
+    if (!DATA) return;
+    var k = clave(cat), nuevo = "Todos";
+    if (k === "destacados") nuevo = DESTACADOS;
+    else if (k) GRUPOS.forEach(function (g) { if (clave(g.cat) === k) nuevo = g.cat; });
+    FILTRO = nuevo; MARCA = ""; Q = "";
+    var inp = $("cat-q"); if (inp) inp.value = "";
+    chips(); pintarGrid();
+    var sec = $("productos"); if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  document.addEventListener("amb:filtro", function (e) { filtrarDesdeFuera(e.detail && e.detail.cat); });
 
   /* ---------- pedido ---------- */
   function itemDe(id) {
@@ -519,6 +834,7 @@
     if (q <= 0) delete cart[id]; else cart[id] = Math.min(MAX_QTY, q);
     guardarCart();
     refrescarTarjetas();
+    if (FICHA_SKU) pintarFicha();
   }
   function refrescarTarjetas() {
     document.querySelectorAll(".cat-card").forEach(function (c) { if (c._pintar) c._pintar(); });
@@ -665,6 +981,7 @@
   }
 
   function iniciar() {
+    iniciarFicha();
     $("cart-open").addEventListener("click", abrirCart);
     $("cart-close").addEventListener("click", cerrarCart);
     $("cart").addEventListener("click", function (e) { if (e.target === this) cerrarCart(); });
@@ -693,12 +1010,15 @@
     });
 
     var bodega = null;
-    function armar() {
+    function armarDatos() {
       var base = bodega ? bodega.data : { productos: [], combos: [], actualizado: "" };
       DATA = { productos: base.productos.concat(PROV ? PROV.productos : []), combos: base.combos, actualizado: base.actualizado };
       IDX = {};
       DATA.productos.forEach(function (p) { IDX[p.sku] = p; });
       GRUPOS = agrupar(DATA.productos);
+    }
+    function armar() {
+      armarDatos();
       chips();
       pintarGrid();
       guardarCart();
@@ -725,8 +1045,11 @@
     }).then(function (origenProv) {
       LISTO = true;
       if (!bodega && !PROV) { error(); return; }
+      if (!URL_APLICADA) { DATA = DATA || { productos: [], combos: [] }; armarDatos(); aplicarURL(); }
       armar();
       estado(textoEstado(origenProv) + (PROV ? "" : " No pudimos cargar el catálogo completo; inténtalo más tarde."));
+      var inicial = skuDeCodigo(URL_INICIAL.p);
+      if (inicial) { FICHA_EMPUJO = false; abrirFicha(inicial, true); }
     });
   }
 

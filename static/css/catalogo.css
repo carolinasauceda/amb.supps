@@ -890,3 +890,149 @@
   height: 100%;
   box-sizing: border-box
 }
+
+/* =====================================================================
+   Catálogo v3 (dic 2026): menos "plantilla", más tienda real
+   - Productos sin caja oscura: foto blanca y texto directo sobre el fondo
+   - Categorías como pestañas subrayadas (no píldoras)
+   - Sin foto: cuadro gris claro con la marca, mismo tono que las fotos
+   - Tipografía Unbounded en precios y títulos
+   ===================================================================== */
+.pagina-catalogo .wrap { max-width: 1180px }
+.hero .cat-lugar, .cat-lugar { margin: 0 0 14px; color: var(--mute); font-size: .88rem; letter-spacing: .02em }
+.cat-hero .hero-body p:not(.cat-lugar) { font-size: 1.02rem }
+
+/* buscador y filtros */
+.cat-buscar input {
+  border-radius: 10px;
+  padding-left: 44px;
+  background: #07071f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 15px center / 18px no-repeat;
+  font-family: var(--f-txt)
+}
+.cat-chips { gap: 0; border-bottom: 1px solid var(--line); padding-bottom: 0 }
+.cat-chip, .cat-chip[aria-pressed="true"] {
+  border: 0; border-radius: 0; background: transparent;
+  color: var(--mute); font-weight: 600; font-size: .95rem;
+  padding: 12px 14px; margin-bottom: -1px;
+  box-shadow: inset 0 -2px 0 transparent
+}
+.cat-chip:hover { color: var(--ink) }
+.cat-chip[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--acc) }
+.cat-marca-wrap select { border-radius: 10px }
+
+/* rejilla */
+.cat-grid { gap: 34px 20px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) }
+.cat-card, .cat-card:hover {
+  background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; transform: none
+}
+.cat-abrir { display: block; border-radius: 8px; overflow: hidden; outline-offset: 3px }
+.cat-foto { border-radius: 8px; transition: transform .25s ease }
+.cat-foto img { padding: 9%; transition: transform .35s ease }
+.cat-abrir:hover .cat-foto img { transform: scale(1.04) }
+.cat-body { padding: 12px 2px 0; gap: 2px }
+.cat-top .k { color: var(--mute); font-size: .7rem; font-weight: 600; letter-spacing: .14em }
+.cat-card h3 { font-size: 1rem; font-weight: 600; min-height: 2.5em; margin: 1px 0 2px }
+.cat-nombre { color: var(--ink); text-decoration: none }
+.cat-nombre:hover, .cat-nombre:focus-visible { color: var(--acc) }
+.cat-pres, .cat-sabor select { color: var(--mute); font-family: var(--f-txt) }
+.cat-sabor select { border-bottom-style: solid }
+.cat-pie { padding-top: 10px; align-items: center }
+.cat-precio { font: 800 1.02rem var(--f-tit); letter-spacing: -.01em }
+.cat-add, .cat-add.en-pedido {
+  width: auto; height: 36px; padding: 0 14px; border-radius: 8px;
+  font: 700 .86rem var(--f-txt); letter-spacing: .01em
+}
+.cat-add:hover { background: #ffd24a }
+.cat-add.en-pedido { background: transparent; color: var(--acc); box-shadow: inset 0 0 0 1.5px var(--acc) }
+
+/* sin foto: gris claro y plano, con la marca */
+.cat-foto.sin-foto { background: #ececf0 }
+.cat-foto.sin-foto::after { content: none }
+.cat-foto.sin-foto .cat-etiqueta { justify-content: center; padding: 14px }
+.cat-et-marca {
+  color: #12123a; opacity: 1; font: 800 .82rem/1.25 var(--f-tit); letter-spacing: .02em; text-transform: uppercase
+}
+.cat-et-marca::after {
+  content: "Foto próximamente"; display: block; margin-top: 8px;
+  font: 600 .66rem var(--f-txt); letter-spacing: .12em; color: #6d6d80
+}
+
+.cat-mas { border-radius: 10px }
+.cat-estado { font-size: .88rem }
+
+@media (max-width: 560px) {
+  .cat-grid { gap: 26px 12px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .cat-card h3 { font-size: .92rem }
+  .cat-pie { flex-wrap: wrap; gap: 8px }
+  .cat-add, .cat-add.en-pedido { width: 100%; height: 38px }
+  .cat-precio { font-size: .95rem }
+  .cat-chip { padding: 12px 11px; font-size: .92rem }
+}
+
+/* ===== Ficha del producto ===== */
+.ficha {
+  width: min(1040px, 100vw - 32px); max-width: none; max-height: calc(100dvh - 48px);
+  padding: 0; border: 1px solid var(--line); border-radius: 14px;
+  background: #05051c; color: var(--ink); overflow: hidden
+}
+.ficha[open] { display: flex; flex-direction: column }
+.ficha::backdrop { background: rgba(0, 0, 8, .7) }
+.ficha-barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 10px 22px; border-bottom: 1px solid var(--line); flex: none }
+.ficha-ruta { font-size: .86rem; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ficha-ruta a { color: var(--mute); text-decoration: none }
+.ficha-ruta a:hover, .ficha-ruta a:focus-visible { color: var(--acc) }
+.ficha-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 26px 26px 30px }
+.ficha-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px; align-items: start }
+.ficha-foto .cat-foto { border-radius: 10px }
+.ficha-foto .cat-foto img { padding: 7% }
+.ficha-marca { margin: 0 0 4px; color: var(--mute); font-size: .78rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase }
+.ficha h2 { margin: 0 0 10px; font-size: clamp(1.25rem, 2.4vw, 1.7rem); line-height: 1.15; text-transform: none }
+.ficha-precio { margin: 0 0 18px; font: 800 1.7rem var(--f-tit); color: var(--acc) }
+.ficha-opc { margin: 0 0 16px }
+.ficha-lbl { display: block; margin: 0 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--mute) }
+.ficha-botones { display: flex; flex-wrap: wrap; gap: 8px }
+.ficha-pres-btn {
+  min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1.5px solid var(--line);
+  background: transparent; color: var(--ink); font: 600 .92rem var(--f-txt); cursor: pointer
+}
+.ficha-pres-btn:hover { border-color: #55556a }
+.ficha-pres-btn[aria-pressed="true"] { border-color: var(--acc); color: var(--acc) }
+.ficha select {
+  width: 100%; height: 44px; padding: 0 12px; border-radius: 8px; border: 1.5px solid var(--line);
+  background: #0a0a26; color: var(--ink); font: 500 .98rem var(--f-txt)
+}
+.ficha-comprar { display: flex; gap: 10px; margin: 20px 0 10px }
+.ficha-qty { display: flex; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; flex: none }
+.ficha-qty button { width: 42px; height: 48px; border: 0; background: transparent; color: var(--ink); font-size: 1.2rem; cursor: pointer }
+.ficha-qty output { min-width: 26px; text-align: center; font-weight: 700 }
+.ficha-add { flex: 1; border-radius: 10px; height: 51px; border: 0; font-size: 1rem; cursor: pointer; transition: background .2s }
+.ficha-add:hover { background: #ffd24a }
+.ficha-add.ok { background: #36c47a; color: #04210f }
+.ficha-llega { margin: 0 0 20px; font-size: .86rem; color: var(--mute) }
+.ficha-desc { border-top: 1px solid var(--line); padding-top: 16px }
+.ficha h3 { margin: 0 0 8px; font: 800 .85rem var(--f-tit); letter-spacing: .03em; text-transform: uppercase }
+.ficha-desc p { margin: 0 0 12px; color: #c9c9d1; line-height: 1.6 }
+.ficha-asesor { color: var(--acc); font-weight: 600; text-decoration: none; font-size: .95rem }
+.ficha-asesor:hover { text-decoration: underline }
+.ficha-sec { margin-top: 34px }
+.ficha-fila { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 180px); gap: 14px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory }
+.mini { display: block; color: var(--ink); text-decoration: none; scroll-snap-align: start }
+.mini .cat-foto { border-radius: 8px }
+.mini .cat-foto img { padding: 10% }
+.mini .cat-et-marca { font-size: .7rem }
+.mini .cat-et-marca::after { content: none }
+.mini-txt { display: flex; flex-direction: column; gap: 2px; padding-top: 8px }
+.mini-marca { font-size: .66rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--mute) }
+.mini-nombre { font-size: .88rem; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.mini-precio { font: 800 .9rem var(--f-tit); margin-top: 2px }
+.mini:hover .mini-nombre, .mini:focus-visible .mini-nombre { color: var(--acc) }
+body.ficha-abierta { overflow: hidden }
+
+@media (max-width: 760px) {
+  .ficha { width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border-radius: 0; border: 0 }
+  .ficha-scroll { padding: 16px 16px calc(28px + env(safe-area-inset-bottom, 0px)) }
+  .ficha-main { grid-template-columns: 1fr; gap: 18px }
+  .ficha-foto { max-width: 420px; margin: 0 auto; width: 100% }
+  .ficha-barra { padding-left: 16px }
+  .ficha-fila { grid-auto-columns: 46% }
+}

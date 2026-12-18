@@ -53,7 +53,25 @@ async function getDoc(nombre) {
 }
 const campo = (f, k) => { const v = f[k]; return !v ? '' : v.stringValue != null ? v.stringValue : v.integerValue != null ? v.integerValue : ''; };
 
+// Fotos subidas a GitHub en static/img/productos/<código>.webp → índice para la página (dist/static/img/productos/index.json)
+function fotosLocales() {
+  const dir = path.join(ROOT, 'static', 'img', 'productos');
+  const mapa = {};
+  if (fs.existsSync(dir)) {
+    for (const f of fs.readdirSync(dir)) {
+      const m = /^([\w-]+)\.(webp|jpe?g|png)$/i.exec(f);
+      if (m) mapa[m[1]] = '/static/img/productos/' + f;
+    }
+  }
+  const out = path.join(DIST, 'static', 'img', 'productos');
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(mapa));
+  console.log('[cat] fotos de productos en GitHub: ' + Object.keys(mapa).length);
+  return mapa;
+}
+
 // Lee la lista del proveedor (publico/proveedor + partes) y la deja con el formato de limpiar()
+let FOTOS = {};
 async function leer() {
   if (process.env.CAT_DATA) return JSON.parse(fs.readFileSync(path.resolve(process.env.CAT_DATA), 'utf8'));
   if (typeof fetch !== 'function') throw new Error('esta versión de Node no tiene fetch');
@@ -64,7 +82,7 @@ async function leer() {
   for (let i = 1; i <= partes; i++) filas = filas.concat(JSON.parse(campo(await getDoc('proveedor_' + i), 'json') || '[]'));
   return {
     actualizado: campo(idx, 'actualizado'),
-    productos: filas.map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], estado: 'Bajo pedido' }))
+    productos: filas.map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
   };
 }
 
@@ -101,21 +119,27 @@ function limpiar(raw) {
       pres: txt(p.pres || p.presentacion, 40),
       precio: num(p.precio),
       estado: Object.prototype.hasOwnProperty.call(ORDEN_ESTADO, estado) ? estado : 'Bajo pedido',
-      foto: /^https:\/\//i.test(foto) ? foto.replace(/^(https:\/\/amb-control\.netlify\.app)(\/fotos\/[^?#]+)/i, (m, a, b) => a + b.toLowerCase()) : ''
+      foto: /^\/static\/img\/productos\//.test(foto) ? foto : /^https:\/\//i.test(foto) ? foto.replace(/^(https:\/\/amb-control\.netlify\.app)(\/fotos\/[^?#]+)/i, (m, a, b) => a + b.toLowerCase()) : ''
     });
   }
   return out;
 }
 
 function agrupar(prods) {
+  const porLinea = {};
+  for (const p of prods) if (p.foto) { const k = (p.marca + '|' + p.nombre).toLowerCase(); if (!porLinea[k]) porLinea[k] = p.foto; }
+  for (const p of prods) if (!p.foto) p.foto = porLinea[(p.marca + '|' + p.nombre).toLowerCase()] || '';
   const grupos = new Map();
   for (const p of prods) {
-    const k = (p.marca + '|' + p.nombre + '|' + p.pres).toLowerCase();
+    // una tarjeta por producto (igual que en la página): tamaños y sabores van dentro
+    const k = (p.marca + '|' + p.nombre).toLowerCase();
     if (!grupos.has(k)) grupos.set(k, { cat: p.cat, marca: p.marca, nombre: p.nombre, pres: p.pres, vars: [] });
     grupos.get(k).vars.push(p);
   }
   return [...grupos.values()].map((g) => {
-    g.vars.sort((a, b) => ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado]);
+    g.vars.sort((a, b) => (ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado]) || ((a.precio || 1e9) - (b.precio || 1e9)));
+    const tam = [...new Set(g.vars.map((v) => v.pres).filter(Boolean))];
+    g.pres = tam.length === 1 ? tam[0] : tam.length > 1 ? tam.length + ' tamaños' : '';
     g.mejor = g.vars[0];
     const precios = g.vars.map((v) => v.precio).filter(Boolean);
     g.desde = precios.length ? Math.min(...precios) : 0;
@@ -124,7 +148,8 @@ function agrupar(prods) {
   }).sort((a, b) => {
     const ca = ORDEN_CAT.indexOf(a.cat) < 0 ? 99 : ORDEN_CAT.indexOf(a.cat);
     const cb = ORDEN_CAT.indexOf(b.cat) < 0 ? 99 : ORDEN_CAT.indexOf(b.cat);
-    return (ORDEN_ESTADO[a.mejor.estado] - ORDEN_ESTADO[b.mejor.estado]) || (ca - cb) || a.marca.localeCompare(b.marca, 'es');
+    const fa = a.vars.some((v) => v.foto) ? 0 : 1, fb = b.vars.some((v) => v.foto) ? 0 : 1;
+    return (ORDEN_ESTADO[a.mejor.estado] - ORDEN_ESTADO[b.mejor.estado]) || (fa - fb) || (ca - cb) || a.marca.localeCompare(b.marca, 'es');
   });
 }
 
@@ -133,11 +158,13 @@ function tarjeta(g) {
   const sabores = g.vars.map((v) => v.sabor).filter(Boolean);
   const meta = [g.pres, sabores.length === 1 ? sabores[0] : sabores.length > 1 ? sabores.length + ' sabores' : ''].filter(Boolean).join(' · ');
   const alt = [g.marca, g.nombre, g.pres].filter(Boolean).join(' ');
+  const foto = g.vars.map((v) => v.foto).filter(Boolean)[0] || '';
+  const href = '/catalogo/?p=' + encodeURIComponent(String(g.mejor.sku || '').replace(/^p:/, ''));
   return `          <article class="cat-card">
-            <div class="cat-foto sin-foto" role="img" aria-label="${esc(alt)}"><div class="cat-etiqueta"><span class="cat-et-marca">${esc(g.marca || 'AMB')}</span></div></div>
+            <a class="cat-abrir" href="${esc(href)}" tabindex="-1" aria-hidden="true">${foto ? `<div class="cat-foto"><img src="${esc(foto)}" alt="${esc(alt)}" loading="lazy" decoding="async" width="400" height="400"></div>` : `<div class="cat-foto sin-foto" role="img" aria-label="${esc(alt)}"><div class="cat-etiqueta"><span class="cat-et-marca">${esc(g.marca || 'AMB')}</span></div></div>`}</a>
             <div class="cat-body">
               <div class="cat-top"><span class="k">${esc(g.marca || g.cat)}</span>${e === 'Bajo pedido' ? '' : `<span class="cat-badge ${BADGE[e]}">${esc(e)}</span>`}</div>
-              <h3>${esc(g.nombre)}</h3>
+              <h3><a class="cat-nombre" href="${esc(href)}">${esc(g.nombre)}</a></h3>
               <p class="cat-pres">${esc(meta) || '&nbsp;'}</p>
               <div class="cat-pie"><span class="cat-precio${g.desde ? '' : ' sin-precio'}">${g.desde ? (g.varios ? 'Desde ' : '') + money(g.desde) : 'Precio por WhatsApp'}</span></div>
             </div>
@@ -174,9 +201,11 @@ function reemplazar(html, re, valor) {
 (async () => {
   const page = path.join(DIST, 'catalogo', 'index.html');
   if (!fs.existsSync(page)) { warn('no existe dist/catalogo/index.html; se omite.'); return; }
+  try { FOTOS = fotosLocales(); } catch (e) { warn('no se pudieron leer las fotos de productos: ' + e.message); }
   let grupos;
   try {
     const raw = await leer();
+    if (raw && Array.isArray(raw.productos)) raw.productos.forEach((p) => { const c = String(p.sku || '').replace(/^p:/, ''); if (FOTOS[c]) p.foto = FOTOS[c]; });
     fechaSitemap(raw && raw.actualizado);
     grupos = agrupar(limpiar(raw)).slice(0, MAX_PRECARGA);
     if (!grupos.length) throw new Error('el catálogo publicado está vacío');
