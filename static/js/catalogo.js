@@ -20,6 +20,7 @@
   var FUENTE = BASE_FS + "catalogo";
   var PROV_CACHE_KEY = "amb_proveedor_v1";
   var POR_PAGINA = 24;
+  var SOLO_PROVEEDOR = true;
   var WA = "528683627506";
   var CACHE_KEY = "amb_catalogo_v1";
   var CART_KEY = "amb_pedido_v1";
@@ -180,7 +181,7 @@
         precio: precio, pres: txt(f[5], 60),
         sabor: /^s\/?s$|^sin sabor$/i.test(txt(f[6], 80)) ? "" : txt(f[6], 80),
         nota: txt(f[7], 120),
-        estado: "Bajo pedido", donde: "Bajo pedido · llega en " + dias, foto: ""
+        estado: "Bajo pedido", donde: "Llega en " + dias, foto: foto(f[8])
       });
     });
     return { productos: P, dias: dias, anticipo: txt(meta.anticipo, 10) || "50%", actualizado: txt(meta.actualizado, 40) };
@@ -248,6 +249,7 @@
   }
 
   function badge(estado) {
+    if (SOLO_PROVEEDOR && estado === "Bajo pedido") { var v = el("span", "cat-badge"); v.hidden = true; return v; }
     var map = { "Disponible": "ok", "Últimas piezas": "warn", "En tienda": "tienda", "Bajo pedido": "pedido" };
     return el("span", "cat-badge " + (map[estado] || "pedido"), estado);
   }
@@ -260,9 +262,7 @@
     box.classList.add("sin-foto");
     box.textContent = "";
     var t = el("div", "cat-etiqueta");
-    if (info.marca) t.appendChild(el("span", "cat-et-marca", info.marca));
-    t.appendChild(el("span", "cat-et-nombre", info.nombre));
-    if (info.pres) t.appendChild(el("span", "cat-et-pres", info.pres));
+    t.appendChild(el("span", "cat-et-marca", info.marca || "AMB"));
     box.appendChild(t);
   }
 
@@ -293,37 +293,33 @@
 
     var body = el("div", "cat-body");
     var top = el("div", "cat-top");
-    top.appendChild(el("span", "k", (g.marca || g.cat).toUpperCase()));
+    top.appendChild(el("span", "k", g.marca || g.cat));
     var b = badge(sel.estado); top.appendChild(b);
     body.appendChild(top);
     body.appendChild(el("h3", null, g.nombre));
-    if (g.pres) body.appendChild(el("p", "cat-pres", g.pres));
 
+    // presentación y sabor en una sola línea; si hay varios sabores, un menú compacto
     var saborSel = null;
     if (g.vars.length > 1) {
       var lab = el("label", "cat-sabor");
       lab.appendChild(el("span", "sr-only", "Sabor de " + alt));
       saborSel = el("select");
       g.vars.forEach(function (v) {
-        var o = el("option", null, (v.sabor || "Sin sabor") + (v.estado !== "Disponible" ? " · " + v.estado : ""));
+        var o = el("option", null, (g.pres ? g.pres + " · " : "") + (v.sabor || "Sin sabor") + (v.estado !== "Disponible" && !(SOLO_PROVEEDOR && v.estado === "Bajo pedido") ? " · " + v.estado : ""));
         o.value = v.sku;
         saborSel.appendChild(o);
       });
       lab.appendChild(saborSel);
       body.appendChild(lab);
-    } else if (sel.sabor) {
-      body.appendChild(el("p", "cat-pres", sel.sabor));
+    } else {
+      var meta = [g.pres, sel.sabor].filter(Boolean).join(" · ");
+      body.appendChild(el("p", "cat-pres", meta || "\u00a0"));
     }
-
-    var donde = el("p", "cat-donde", sel.donde);
-    body.appendChild(donde);
-    var nota = el("p", "cat-nota", "");
-    body.appendChild(nota);
 
     var pie = el("div", "cat-pie");
     var precio = el("span", "cat-precio");
     pie.appendChild(precio);
-    var btn = el("button", "btn cat-add");
+    var btn = el("button", "cat-add");
     btn.type = "button";
     pie.appendChild(btn);
     body.appendChild(pie);
@@ -333,20 +329,17 @@
       precio.textContent = sel.precio ? money(sel.precio) : "Precio por WhatsApp";
       precio.classList.toggle("sin-precio", !sel.precio);
       var nb = badge(sel.estado); top.replaceChild(nb, top.lastChild);
-      donde.textContent = sel.donde || "";
-      donde.hidden = !sel.donde;
-      nota.textContent = sel.nota || "";
-      nota.hidden = !sel.nota;
       if (sel.foto) {
         var img = fotoBox.querySelector("img");
         if (img) { if (img.getAttribute("src") !== sel.foto) img.src = sel.foto; }
         else { var nuevo = imagen(sel.foto, g); card.replaceChild(nuevo, fotoBox); fotoBox = nuevo; }
       }
       var q = cart[sel.sku] || 0;
-      if (!sel.precio) { btn.textContent = "Preguntar"; }
-      else { btn.textContent = q ? "Agregado (" + q + ")" : "Agregar"; }
+      if (!sel.precio) { btn.textContent = "?"; }
+      else { btn.textContent = q ? String(q) : "+"; }
       btn.classList.toggle("en-pedido", q > 0);
-      btn.setAttribute("aria-label", (sel.precio ? "Agregar al pedido: " : "Preguntar por: ") + alt + (sel.sabor ? " sabor " + sel.sabor : ""));
+      btn.setAttribute("aria-label", (sel.precio ? "Agregar al pedido: " : "Preguntar precio por WhatsApp: ") + alt + (sel.sabor ? " sabor " + sel.sabor : "") + (q ? " (llevas " + q + ")" : ""));
+      btn.title = sel.precio ? (q ? "Llevas " + q + " · toca para agregar otro" : "Agregar al pedido") : "Preguntar precio";
     }
     if (saborSel) saborSel.addEventListener("change", function () { sel = IDX[saborSel.value] || g.vars[0]; pintar(); });
     btn.addEventListener("click", function () {
@@ -390,9 +383,9 @@
     card.appendChild(body);
     function pintar() {
       var q = cart[k.id] || 0;
-      btn.textContent = q ? "Agregado (" + q + ")" : "Agregar";
+      btn.textContent = q ? String(q) : "+";
       btn.classList.toggle("en-pedido", q > 0);
-      btn.setAttribute("aria-label", "Agregar al pedido: " + k.nombre);
+      btn.setAttribute("aria-label", "Agregar al pedido: " + k.nombre + (q ? " (llevas " + q + ")" : ""));
     }
     btn.addEventListener("click", function () { agregar(k.id); track("catalogo_agregar", { sku: k.id, producto: k.nombre, precio: k.precio }); pintar(); });
     card._pintar = pintar;
@@ -566,7 +559,7 @@
     if (!items.length) ul.appendChild(el("li", "cart-vacio", "Tu pedido está vacío."));
 
     var hayPedido = items.some(function (it) { return it.pedido; });
-    var lineas = items.map(function (it) { return "• " + it.q + " × " + it.nombre + (it.pedido ? " [bajo pedido]" : "") + " — " + money(it.q * it.precio); });
+    var lineas = items.map(function (it) { return "• " + it.q + " × " + it.nombre + (it.pedido && !SOLO_PROVEEDOR ? " [bajo pedido]" : "") + " — " + money(it.q * it.precio); });
     var msg = "Hola, quiero hacer este pedido desde la página:\n" + lineas.join("\n") +
       "\n\nTotal estimado: " + money(total) + "\n¿Me confirman disponibilidad y entrega?";
     var notaPed = $("cart-pedido");
@@ -697,12 +690,13 @@
       var f = fechaBonita((PROV && PROV.actualizado) || DATA.actualizado);
       var partes = [];
       if (nb) partes.push(plural(nb, "producto", "productos") + " con entrega inmediata");
-      if (np) partes.push(np.toLocaleString("es-MX") + " más bajo pedido");
+      if (np) partes.push(nb ? np.toLocaleString("es-MX") + " más bajo pedido" : np.toLocaleString("es-MX") + " productos · llegan en " + ((PROV && PROV.dias) || "10–12 días"));
       var t = partes.join(" y ") + (DATA.combos.length ? " · " + plural(DATA.combos.length, "combo", "combos") : "") + (f ? " · precios del " + f : "") + ".";
       if ((bodega && bodega.origen === "cache") || origenProv === "cache") t += " Sin conexión: es la última lista guardada; confirma precios por WhatsApp.";
       return t;
     }
-    cargar().then(function (r) { bodega = r; }, function () { bodega = null; }).then(function () {
+    // El catálogo es solo la lista del proveedor (el inventario propio ya no se muestra aquí)
+    Promise.resolve(SOLO_PROVEEDOR ? null : cargar().then(function (r) { return r; }, function () { return null; })).then(function (r) { bodega = r; }).then(function () {
       if (bodega) {
         armar();
         if (bodega.origen === "vivo") schemaEnVivo();

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Catálogo con precios. Corre DESPUÉS de build-instagram.js (que crea dist/).
- *  1. Lee la copia pública del catálogo que publica AMB Control en Firebase (publico/catalogo).
+ *  1. Lee la lista del proveedor que publica AMB Control en Firebase (publico/proveedor y sus partes).
  *  2. Escribe las tarjetas en dist/catalogo/index.html, entre <!-- CAT:START --> y <!-- CAT:END -->,
  *     para que Google y los asistentes de IA vean los productos aunque no ejecuten JavaScript.
  *  3. Agrega los datos estructurados (Product + Offer) entre <!-- CAT:SCHEMA --> y <!-- CAT:SCHEMA:END -->.
@@ -20,7 +20,6 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-const FUENTE = 'https://firestore.googleapis.com/v1/projects/amb-control/databases/(default)/documents/publico/catalogo';
 const PAGE_URL = 'https://ambsuplementos.com/catalogo/';
 const ORDEN_ESTADO = { 'Disponible': 0, 'Últimas piezas': 1, 'En tienda': 2, 'Bajo pedido': 3 };
 const ORDEN_CAT = ['Proteínas', 'Preentrenos', 'Creatinas', 'Quemadores', 'Aminoácidos', 'Vitaminas', 'Accesorios', 'Otros'];
@@ -38,21 +37,32 @@ const txt = (v, max) => (typeof v === 'string' ? v.trim() : typeof v === 'number
 const num = (v) => { const n = Number(v); return isFinite(n) && n > 0 ? Math.round(n) : 0; };
 const money = (n) => '$' + n.toLocaleString('es-MX');
 
+const BASE = 'https://firestore.googleapis.com/v1/projects/amb-control/databases/(default)/documents/publico/';
+const MAX_PRECARGA = 150; // tarjetas escritas en el HTML; el resto se carga en vivo
+
+async function getDoc(nombre) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const r = await fetch(BASE + nombre, { signal: ctrl.signal });
+    if (r.status === 404) throw new Error('AMB Control todavía no publica ' + nombre);
+    if (r.status === 403) throw new Error('Firebase no permite leer ' + nombre + ': revisa las reglas');
+    if (!r.ok) throw new Error('Firebase respondió ' + r.status);
+    return (await r.json()).fields || {};
+  } finally { clearTimeout(t); }
+}
+const campo = (f, k) => { const v = f[k]; return !v ? '' : v.stringValue != null ? v.stringValue : v.integerValue != null ? v.integerValue : ''; };
+
+// Lee la lista del proveedor (publico/proveedor + partes) y la deja con el formato de limpiar()
 async function leer() {
   if (process.env.CAT_DATA) return JSON.parse(fs.readFileSync(path.resolve(process.env.CAT_DATA), 'utf8'));
   if (typeof fetch !== 'function') throw new Error('esta versión de Node no tiene fetch');
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 10000);
-  try {
-    const r = await fetch(FUENTE, { signal: ctrl.signal });
-    if (r.status === 404) throw new Error('AMB Control todavía no publica el catálogo (publico/catalogo no existe)');
-    if (r.status === 403) throw new Error('Firebase no permite leer publico/catalogo: revisa las reglas');
-    if (!r.ok) throw new Error('Firebase respondió ' + r.status);
-    const doc = await r.json();
-    const s = doc && doc.fields && doc.fields.json && doc.fields.json.stringValue;
-    if (!s) throw new Error('el documento no tiene el campo "json"');
-    return JSON.parse(s);
-  } finally { clearTimeout(t); }
+  const idx = await getDoc('proveedor');
+  const partes = Number(campo(idx, 'partes')) || 0;
+  if (!partes || partes > 20) throw new Error('el índice del catálogo no trae partes');
+  let filas = [];
+  for (let i = 1; i <= partes; i++) filas = filas.concat(JSON.parse(campo(await getDoc('proveedor_' + i), 'json') || '[]'));
+  return { productos: filas.map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], estado: 'Bajo pedido' })) };
 }
 
 function limpiar(raw) {
@@ -105,13 +115,14 @@ function agrupar(prods) {
 function tarjeta(g) {
   const e = g.mejor.estado;
   const sabores = g.vars.map((v) => v.sabor).filter(Boolean);
+  const meta = [g.pres, sabores.length === 1 ? sabores[0] : sabores.length > 1 ? sabores.length + ' sabores' : ''].filter(Boolean).join(' · ');
+  const alt = [g.marca, g.nombre, g.pres].filter(Boolean).join(' ');
   return `          <article class="cat-card">
-            <div class="cat-foto sin-foto" role="img" aria-label="${esc([g.marca, g.nombre, g.pres].filter(Boolean).join(' '))}"><div class="cat-etiqueta">${g.marca ? `<span class="cat-et-marca">${esc(g.marca)}</span>` : ''}<span class="cat-et-nombre">${esc(g.nombre)}</span>${g.pres ? `<span class="cat-et-pres">${esc(g.pres)}</span>` : ''}</div></div>
+            <div class="cat-foto sin-foto" role="img" aria-label="${esc(alt)}"><div class="cat-etiqueta"><span class="cat-et-marca">${esc(g.marca || 'AMB')}</span></div></div>
             <div class="cat-body">
-              <div class="cat-top"><span class="k">${esc((g.marca || g.cat).toUpperCase())}</span><span class="cat-badge ${BADGE[e]}">${esc(e)}</span></div>
+              <div class="cat-top"><span class="k">${esc(g.marca || g.cat)}</span>${e === 'Bajo pedido' ? '' : `<span class="cat-badge ${BADGE[e]}">${esc(e)}</span>`}</div>
               <h3>${esc(g.nombre)}</h3>
-              ${g.pres ? `<p class="cat-pres">${esc(g.pres)}</p>` : ''}
-              ${sabores.length ? `<p class="cat-donde">${sabores.length > 1 ? 'Sabores' : 'Sabor'}: ${esc(sabores.join(', '))}</p>` : ''}
+              <p class="cat-pres">${esc(meta) || '&nbsp;'}</p>
               <div class="cat-pie"><span class="cat-precio${g.desde ? '' : ' sin-precio'}">${g.desde ? (g.varios ? 'Desde ' : '') + money(g.desde) : 'Precio por WhatsApp'}</span></div>
             </div>
           </article>`;
@@ -119,26 +130,23 @@ function tarjeta(g) {
 
 function schema(grupos) {
   const items = [];
-  grupos.forEach((g) => g.vars.forEach((v) => {
-    if (!v.precio) return;
+  grupos.forEach((g) => {
+    const precios = g.vars.map((v) => v.precio).filter(Boolean);
+    if (!precios.length) return;
+    const lo = Math.min(...precios), hi = Math.max(...precios);
     const prod = {
       '@type': 'Product',
-      name: [v.marca, v.nombre, v.pres].filter(Boolean).join(' ') + (v.sabor ? ' sabor ' + v.sabor : ''),
-      sku: v.sku,
-      category: v.cat,
-      offers: {
-        '@type': 'Offer',
-        price: String(v.precio),
-        priceCurrency: 'MXN',
-        availability: DISPONIBILIDAD[v.estado],
-        url: PAGE_URL,
-        seller: { '@id': 'https://ambsuplementos.com/#negocio' }
-      }
+      name: [g.marca, g.nombre, g.pres].filter(Boolean).join(' '),
+      category: g.cat,
+      offers: lo === hi
+        ? { '@type': 'Offer', price: String(lo), priceCurrency: 'MXN', availability: DISPONIBILIDAD[g.mejor.estado], url: PAGE_URL, seller: { '@id': 'https://ambsuplementos.com/#negocio' } }
+        : { '@type': 'AggregateOffer', lowPrice: String(lo), highPrice: String(hi), offerCount: g.vars.length, priceCurrency: 'MXN', availability: DISPONIBILIDAD[g.mejor.estado], url: PAGE_URL }
     };
-    if (v.marca) prod.brand = { '@type': 'Brand', name: v.marca };
-    if (v.foto) prod.image = v.foto;
+    if (g.marca) prod.brand = { '@type': 'Brand', name: g.marca };
+    const foto = g.vars.map((v) => v.foto).filter(Boolean)[0];
+    if (foto) prod.image = foto;
     items.push({ '@type': 'ListItem', position: items.length + 1, item: prod });
-  }));
+  });
   return { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Catálogo AMB Mind and Body', itemListElement: items };
 }
 
@@ -152,7 +160,7 @@ function reemplazar(html, re, valor) {
   if (!fs.existsSync(page)) { warn('no existe dist/catalogo/index.html; se omite.'); return; }
   let grupos;
   try {
-    grupos = agrupar(limpiar(await leer()));
+    grupos = agrupar(limpiar(await leer())).slice(0, MAX_PRECARGA);
     if (!grupos.length) throw new Error('el catálogo publicado está vacío');
   } catch (e) {
     warn(e.message + '. La página del catálogo se publica sin productos precargados (se cargan en vivo).');
@@ -161,7 +169,7 @@ function reemplazar(html, re, valor) {
   let html = fs.readFileSync(page, 'utf8');
   html = reemplazar(html, /(<!-- CAT:START[^>]*-->)[\s\S]*?(<!-- CAT:END -->)/, '\n' + grupos.map(tarjeta).join('\n') + '\n          ');
   html = reemplazar(html, /(<!-- CAT:SCHEMA[^>]*-->)[\s\S]*?(<!-- CAT:SCHEMA:END -->)/,
-    '\n  <script type="application/ld+json" id="cat-schema">\n' + JSON.stringify(schema(grupos), null, 2).replace(/</g, '\\u003c') + '\n  </script>\n  ');
+    '\n  <script type="application/ld+json" id="cat-schema">\n' + JSON.stringify(schema(grupos)).replace(/</g, '\\u003c') + '\n  </script>\n  ');
   html = html.replace('aria-busy="true"', 'aria-busy="false"');
   fs.writeFileSync(page, html);
   console.log('[cat] listo: ' + grupos.length + ' productos precargados en /catalogo/.');
