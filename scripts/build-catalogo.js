@@ -63,6 +63,19 @@ function fotosLocales() {
       if (m) mapa[m[1]] = '/static/img/productos/' + f;
     }
   }
+  // Links de imagen pegados en el Excel de fotos (content/fotos-links.json: código → https://...).
+  // Una foto subida a GitHub gana sobre el link.
+  const links = path.join(ROOT, 'content', 'fotos-links.json');
+  let n = 0;
+  if (fs.existsSync(links)) {
+    try {
+      const l = JSON.parse(fs.readFileSync(links, 'utf8'));
+      for (const [cod, url] of Object.entries(l)) {
+        if (!mapa[cod] && typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(url)) { mapa[cod] = url; n++; }
+      }
+    } catch (e) { console.warn('[cat] aviso: content/fotos-links.json no se pudo leer: ' + e.message); }
+  }
+  console.log('[cat] fotos por link: ' + n);
   const out = path.join(DIST, 'static', 'img', 'productos');
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(mapa));
