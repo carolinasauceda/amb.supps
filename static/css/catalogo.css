@@ -343,10 +343,10 @@
   font-weight: 800
 }
 
-/* ----- Barra del pedido (abajo a la izquierda, mismo lugar que el botón de WhatsApp) ----- */
+/* ----- Barra del pedido (abajo a la derecha, mismo lugar que el botón de WhatsApp) ----- */
 .cart-bar {
   position: fixed;
-  left: 16px;
+  right: 16px;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 21
 }
