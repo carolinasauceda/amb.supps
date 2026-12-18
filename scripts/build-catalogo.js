@@ -83,7 +83,17 @@ function fotosLocales() {
   LINEAS = lineas;
   const out = path.join(DIST, 'static', 'img', 'productos');
   fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ productos: mapa, lineas: LINEAS }));
+  // Productos elegidos para la página (content/catalogo-curado.json → "Sí" del Excel). Vacío = se muestra todo.
+  const curado = path.join(ROOT, 'content', 'catalogo-curado.json');
+  MOSTRAR = [];
+  if (fs.existsSync(curado)) {
+    try {
+      const c = JSON.parse(fs.readFileSync(curado, 'utf8'));
+      MOSTRAR = (Array.isArray(c) ? c : c.mostrar || []).filter((k) => typeof k === 'string' && k.includes('|')).map((k) => k.toLowerCase());
+    } catch (e) { console.warn('[cat] aviso: content/catalogo-curado.json no se pudo leer: ' + e.message); }
+  }
+  console.log('[cat] productos elegidos para la página: ' + (MOSTRAR.length || 'todos'));
+  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ productos: mapa, lineas: LINEAS, mostrar: MOSTRAR }));
   console.log('[cat] fotos de productos en GitHub: ' + Object.keys(mapa).length);
   return mapa;
 }
@@ -91,6 +101,7 @@ function fotosLocales() {
 // Lee la lista del proveedor (publico/proveedor + partes) y la deja con el formato de limpiar()
 let FOTOS = {};
 let LINEAS = {};
+let MOSTRAR = [];
 async function leer() {
   if (process.env.CAT_DATA) return JSON.parse(fs.readFileSync(path.resolve(process.env.CAT_DATA), 'utf8'));
   if (typeof fetch !== 'function') throw new Error('esta versión de Node no tiene fetch');
@@ -236,7 +247,8 @@ function reemplazar(html, re, valor) {
     const raw = await leer();
     if (raw && Array.isArray(raw.productos)) raw.productos.forEach((p) => { const c = String(p.sku || '').replace(/^p:/, ''); if (FOTOS[c]) p.foto = FOTOS[c]; });
     fechaSitemap(raw && raw.actualizado);
-    grupos = agrupar(limpiar(raw)).slice(0, MAX_PRECARGA);
+    const sel = new Set(MOSTRAR);
+    grupos = agrupar(limpiar(raw)).filter((g) => !sel.size || sel.has((g.marca + '|' + g.nombre).toLowerCase())).slice(0, MAX_PRECARGA);
     if (!grupos.length) throw new Error('el catálogo publicado está vacío');
   } catch (e) {
     warn(e.message + '. La página del catálogo se publica sin productos precargados (se cargan en vivo).');

@@ -1036,3 +1036,9 @@ body.ficha-abierta { overflow: hidden }
   .ficha-barra { padding-left: 16px }
   .ficha-fila { grid-auto-columns: 46% }
 }
+
+/* Aviso: hay más versiones de lo que busca en la lista completa (bajo pedido) */
+.cat-extra { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 16px 18px; border: 1px dashed #3a3a55; border-radius: 10px; color: var(--mute) }
+.cat-extra p { margin: 0 }
+.cat-extra a { color: var(--acc); font-weight: 700; text-decoration: none; white-space: nowrap }
+.cat-extra a:hover { text-decoration: underline }

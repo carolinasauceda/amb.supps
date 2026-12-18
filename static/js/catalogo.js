@@ -171,6 +171,8 @@
   }
   var FOTOS_LOCALES = {}; // código → foto de ese sabor/tamaño (GitHub o link del Excel)
   var FOTOS_LINEA = {};   // "marca|producto" → foto general de la línea
+  var MOSTRAR = null;     // productos elegidos para la página ("marca|producto"); null = se muestra todo
+  var OCULTOS = [];       // el resto de la lista del proveedor: no se muestra, pero se ofrece por WhatsApp al buscarlo
   /*
    * Cada sabor y tamaño usa su propia foto. Si no la tiene, se usa (en este orden):
    * la de otro tamaño del mismo sabor → la de otro sabor del mismo tamaño → la general de la línea.
@@ -224,6 +226,10 @@
           var L = m.lineas && typeof m.lineas === "object" ? m.lineas : {};
           FOTOS_LINEA = {};
           Object.keys(L).forEach(function (k) { FOTOS_LINEA[k.toLowerCase()] = L[k]; });
+          if (Array.isArray(m.mostrar) && m.mostrar.length) {
+            MOSTRAR = {};
+            m.mostrar.forEach(function (k) { MOSTRAR[String(k).toLowerCase()] = 1; });
+          }
         } else FOTOS_LOCALES = m; // formato anterior
       })
       .catch(function () { /* sin fotos locales: no pasa nada */ });
@@ -578,11 +584,27 @@
     cs.hidden = !combos.length;
 
     grid.hidden = FILTRO === "Combos";
+    // ¿Lo que busca está en la lista completa del proveedor aunque no se muestre? Se lo ofrecemos.
+    var extra = !palabras.length ? [] : OCULTOS.filter(function (g) {
+      for (var i = 0; i < palabras.length; i++) if (g.texto.indexOf(palabras[i]) < 0) return false;
+      return true;
+    });
+    if (extra.length && lista.length) {
+      var aviso = el("div", "cat-extra");
+      aviso.appendChild(el("p", null, "¿Buscas otra versión? Conseguimos " + plural(extra.length, "producto más", "productos más") + " de \u201c" + Q.trim() + "\u201d bajo pedido."));
+      var w = el("a", null, "Pregúntanos por WhatsApp →");
+      w.href = waLink("Hola, vi el catálogo de su página web. Busco " + Q.trim() + ", ¿qué opciones tienen?");
+      w.target = "_blank"; w.rel = "noopener"; w.setAttribute("data-wa", "catalogo_bajo_pedido");
+      aviso.appendChild(w);
+      grid.appendChild(aviso);
+    }
     if (!lista.length && !combos.length) {
       grid.hidden = false;
       var vacio = el("div", "cat-vacio");
-      vacio.appendChild(el("p", null, q ? "No encontramos \u201c" + Q.trim() + "\u201d en el catálogo." : "No hay productos con estos filtros por ahora."));
-      var a = el("a", "btn", "Preguntar por WhatsApp");
+      vacio.appendChild(el("p", null, extra.length
+        ? "\u201c" + Q.trim() + "\u201d no está en la página, pero lo conseguimos bajo pedido (" + plural(extra.length, "opción", "opciones") + "). Escríbenos y te pasamos precio y sabores."
+        : q ? "No encontramos \u201c" + Q.trim() + "\u201d en el catálogo, pero pregúntanos: conseguimos más de 3,000 productos." : "No hay productos con estos filtros por ahora."));
+      var a = el("a", "btn", extra.length ? "Pedir precio por WhatsApp" : "Preguntar por WhatsApp");
       a.href = waLink("Hola, vi el catálogo de su página web y busco: " + (Q.trim() || FILTRO));
       a.target = "_blank"; a.rel = "noopener"; a.setAttribute("data-wa", "catalogo_sin_resultados");
       vacio.appendChild(a);
@@ -1040,7 +1062,15 @@
       DATA = { productos: base.productos.concat(PROV ? PROV.productos : []), combos: base.combos, actualizado: base.actualizado };
       IDX = {};
       DATA.productos.forEach(function (p) { IDX[p.sku] = p; });
-      GRUPOS = agrupar(DATA.productos);
+      var todos = agrupar(DATA.productos);
+      if (MOSTRAR) {
+        // Solo los productos elegidos en el Excel ("¿Mostrar en página?" = Sí); lo de bodega siempre se ve
+        GRUPOS = []; OCULTOS = [];
+        todos.forEach(function (g) {
+          var propio = g.vars.some(function (v) { return v.sku.indexOf("p:") !== 0; });
+          (propio || MOSTRAR[g.linea] ? GRUPOS : OCULTOS).push(g);
+        });
+      } else { GRUPOS = todos; OCULTOS = []; }
     }
     function armar() {
       armarDatos();
