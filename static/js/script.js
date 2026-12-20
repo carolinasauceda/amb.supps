@@ -86,19 +86,28 @@ document.addEventListener("auxclick", resenaTrack);
 })();
 
 /*
- * Carrusel de fotos del héroe (solo en el inicio). El texto no cambia.
+ * Carrusel del héroe (solo en el inicio). Cambian la foto, la frase y el segundo botón;
+ * el título y el botón de WhatsApp quedan fijos.
  * La primera foto carga con la página; las demás (data-src) después, para no hacerla lenta.
+ * Espera mientras el cursor, el dedo o el teclado están sobre la frase o los botones.
  * Se detiene con el botón de pausa o al elegir una foto, y no avanza sola si la persona
  * pidió menos animaciones en su equipo. Sin JavaScript se queda la primera foto.
  */
 (function () {
   var caja = document.querySelector(".hero-fotos"), cuerpo = document.querySelector(".hero-carrusel .hero-body");
   if (!caja || !cuerpo) return;
-  var SEGUNDOS = 6.5;
+  var SEGUNDOS = 8;
   var PAUSA = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z"/></svg>';
   var SEGUIR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1l10 6-10 6z"/></svg>';
   var fotos = [caja.querySelector("img.activa")], puntos = [], actual = 0, reloj = null;
-  var controles, boton;
+  var controles, boton, espera = false;
+  var frases = cuerpo.querySelectorAll(".hero-frases > *"), enlaces = cuerpo.querySelectorAll(".hero-enlaces > *");
+
+  // Muestra la frase o el botón de la foto "orden"; si a esa foto le falta, deja el primero.
+  function mostrar(lista, orden) {
+    var cual = lista[orden] ? orden : 0;
+    [].forEach.call(lista, function (el, i) { el.classList.toggle("activa", i === cual); });
+  }
 
   function ver(i) {
     fotos[actual].classList.remove("activa");
@@ -106,11 +115,14 @@ document.addEventListener("auxclick", resenaTrack);
     actual = i;
     fotos[actual].classList.add("activa");
     puntos[actual].setAttribute("aria-current", "true");
+    var orden = [].indexOf.call(caja.querySelectorAll("img"), fotos[actual]);
+    mostrar(frases, orden);
+    mostrar(enlaces, orden);
   }
   function andar(si) {
     clearInterval(reloj);
     reloj = si ? setInterval(function () {
-      if (!document.hidden) ver((actual + 1) % fotos.length);
+      if (!document.hidden && !espera) ver((actual + 1) % fotos.length);
     }, SEGUNDOS * 1000) : null;
     boton.innerHTML = si ? PAUSA : SEGUIR;
     boton.setAttribute("aria-label", si ? "Pausar el cambio de fotos" : "Reanudar el cambio de fotos");
@@ -137,6 +149,15 @@ document.addEventListener("auxclick", resenaTrack);
     });
     puntos[0].setAttribute("aria-current", "true");
     cuerpo.appendChild(controles);
+    function detener() { espera = true; }
+    function soltar() { espera = false; if (reloj) andar(true); } // vuelve a contar desde cero
+    [cuerpo.querySelector(".hero-frases"), cuerpo.querySelector(".cta")].forEach(function (zona) {
+      if (!zona) return;
+      zona.addEventListener("pointerenter", detener);
+      zona.addEventListener("pointerleave", soltar);
+      zona.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) detener(); });
+      zona.addEventListener("focusout", soltar);
+    });
     andar(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
   function cargar() {
@@ -155,3 +176,14 @@ document.addEventListener("auxclick", resenaTrack);
   if (document.readyState === "complete") cargar();
   else window.addEventListener("load", cargar);
 })();
+
+/*
+ * Medición del segundo botón del héroe: manda "hero_click" con hero_boton (data-hero: catalogo, proteina, preentreno, linea_mujer).
+ * Sirve para saber qué foto y frase del carrusel funcionan mejor.
+ */
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest("a[data-hero]");
+  if (!a) return;
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({ event: "hero_click", hero_boton: a.getAttribute("data-hero"), link_url: a.href });
+});

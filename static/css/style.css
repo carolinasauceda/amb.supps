@@ -818,7 +818,7 @@ h1, h2, .logo > div {
   font-weight: 800;
   letter-spacing: -.01em
 }
-.hero h1 { text-transform: uppercase; font-size: clamp(1.75rem, 4.3vw, 2.8rem); line-height: 1.06; font-weight: 800; max-width: 16em }
+.hero h1 { text-transform: uppercase; font-size: clamp(1.75rem, 4.3vw, 2.8rem); line-height: 1.06; font-weight: 800; max-width: 19em }
 h2 { line-height: 1.15 }
 .logo small { font-family: var(--f-txt); font-weight: 600 }
 .btn { font-weight: 700; letter-spacing: .01em }
@@ -858,6 +858,44 @@ button, input, select, textarea { font-family: inherit }
   background:
     linear-gradient(0deg, rgb(var(--bg-rgb)) 0%, rgba(var(--bg-rgb), .92) 8%, rgba(var(--bg-rgb), .7) 18%, rgba(var(--bg-rgb), .35) 30%, rgba(var(--bg-rgb), 0) 42%),
     linear-gradient(90deg, rgb(var(--bg-rgb)) 0%, rgba(var(--bg-rgb), .9) calc(50% + 120px), rgba(var(--bg-rgb), .25) 100%)
+}
+
+/* Frases y segundos botones: todos ocupan la misma celda, así se reserva el espacio
+   del más largo y la página no brinca al cambiar. El oculto no se puede tocar ni leer. */
+.hero-frases,
+.hero-enlaces { display: grid; justify-items: start }
+
+.hero-frases > *,
+.hero-enlaces > * {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .5s ease, visibility .5s
+}
+
+.hero-frases > .activa,
+.hero-enlaces > .activa { opacity: 1; visibility: visible }
+
+/* En computadora: las fotos con "completa" se ven enteras, pegadas a la derecha, sin cortarse
+   abajo (su lado izquierdo ya es del color del fondo). La capa oscura cubre solo la zona del texto. */
+@media (min-width: 701px) {
+  .hero-carrusel { background: var(--bg) }
+
+  .hero-fotos .completa {
+    left: auto;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    height: calc(100% * var(--zoom, 1));
+    width: auto;
+    max-width: none
+  }
+
+  .hero-fotos::after {
+    background:
+      linear-gradient(0deg, rgb(var(--bg-rgb)) 0%, rgba(var(--bg-rgb), .6) 9%, rgba(var(--bg-rgb), 0) 22%),
+      linear-gradient(90deg, rgb(var(--bg-rgb)) 0%, rgba(var(--bg-rgb), .9) calc(50% + 60px), rgba(var(--bg-rgb), .62) calc(50% + 300px), rgba(var(--bg-rgb), .1) calc(50% + 470px))
+  }
 }
 
 .hero-controles {
@@ -900,7 +938,7 @@ button, input, select, textarea { font-family: inherit }
 .hero-pausa svg { width: 14px; height: 14px; fill: currentColor }
 
 @media (max-width: 700px) {
-  .hero-fotos img { object-position: var(--foco, 78%) top }
+  .hero-fotos img { object-position: var(--foco, 78%) top; filter: brightness(var(--brillo, 1)) }
 
   /* Capa más clara que antes para que se note la foto; por eso el texto gris sube de tono */
   .hero-fotos::after {
@@ -918,5 +956,7 @@ button, input, select, textarea { font-family: inherit }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-fotos img,
+  .hero-frases > *,
+  .hero-enlaces > *,
   .hero-punto::before { transition: none }
 }

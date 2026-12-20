@@ -131,11 +131,16 @@
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PJXKDZZ2" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <main>
     <div class="hero hero-carrusel">
-      <!-- Carrusel de fondo: el texto queda fijo y solo cambian las fotos (1920x800, lo importante a la derecha).
-           Para agregar una, copia la segunda línea. --foco es qué parte de la foto se ve en celular (0% izquierda, 100% derecha). -->
+      <!-- Carrusel: el título y el botón de WhatsApp quedan fijos; cambian la foto, la frase y el segundo botón.
+           Para agregar una foto (1920x800, lo importante a la derecha) copia la segunda línea, y agrega también su frase en
+           "hero-frases" y su botón en "hero-enlaces", en el mismo orden. --foco es qué parte de la foto se ve en celular (0% izquierda, 100% derecha);
+           --brillo oscurece en celular las fotos muy claras para que se lea el texto (1 = sin cambio);
+           --zoom agranda en computadora una foto con mucho espacio vacío arriba (1.25 = 25 % más grande, se recorta arriba). -->
       <div class="hero-fotos" aria-hidden="true">
-        <img class="activa" src="/static/img/hero-opcion-a.webp" alt="" width="1920" height="800" fetchpriority="high" style="--foco: 78%">
-        <img data-src="/static/img/hero-opcion-b.webp" alt="" width="1920" height="800" style="--foco: 66%">
+        <img class="activa" src="/static/img/hero-opcion-a.webp" alt="" width="1920" height="800" fetchpriority="high" style="--foco: 78%; --brillo: .6">
+        <img class="completa" data-src="/static/img/hero-proteina-raw-bum.webp" alt="" width="1920" height="800" style="--foco: 77%; --brillo: .6">
+        <img class="completa" data-src="/static/img/hero-trio-preentrenos.webp" alt="" width="1920" height="800" style="--foco: 98%; --brillo: .6">
+        <img class="completa" data-src="/static/img/hero-linea-mujer.webp" alt="" width="1920" height="800" style="--foco: 97%; --brillo: .6; --zoom: 1.25">
       </div>
       <div class="wrap">
         <header class="site-header">
@@ -164,10 +169,20 @@
         <div class="hero-body">
           <span class="tag"><span aria-hidden="true">📍</span> Matamoros · Entrenador certificado</span>
           <h1>Suplementos deportivos en Matamoros. <em>Entrena con la mejor calidad.</em></h1>
-          <p>Te oriento según tu objetivo y te ayudo a elegir tu suplemento. Conoce el catálogo y haz tu pedido directo por WhatsApp.</p>
+          <div class="hero-frases">
+            <p class="activa">Te oriento según tu objetivo y te ayudo a elegir tu suplemento. Conoce el catálogo y haz tu pedido directo por WhatsApp.</p>
+            <p>Completa tu proteína del día con whey de marcas como Raw, Dymatize y Optimum Nutrition. Te ayudo a elegir el tipo y el sabor.</p>
+            <p>Más energía y concentración para entrenar. Hay opciones con y sin cafeína, y te ayudo a elegir según tu tolerancia.</p>
+            <p>Proteína, creatina, inositol y colágeno de marcas pensadas para mujeres: She Fit, Meta Nutrition y Natural Health.</p>
+          </div>
           <div class="cta">
             <a class="btn wa" href="https://wa.me/528683627506?text=Hola%2C%20vi%20su%20p%C3%A1gina%20web%20y%20quiero%20que%20me%20orienten%20para%20elegir%20mi%20suplemento." target="_blank" rel="noopener" data-msg="Hola, vi su página web y quiero que me orienten para elegir mi suplemento." data-wa="hero">Pide tu asesoría por WhatsApp</a>
-            <a class="btn ghost" href="/catalogo/">Ver catálogo con precios</a>
+            <div class="hero-enlaces">
+              <a class="btn ghost activa" href="/catalogo/" data-hero="catalogo">Ver catálogo con precios</a>
+              <a class="btn ghost" href="/productos/proteina/" data-hero="proteina">Ver proteínas</a>
+              <a class="btn ghost" href="/productos/pre-entreno/" data-hero="preentreno">Ver pre-entrenos</a>
+              <a class="btn ghost" href="/productos/suplementos-mujer/" data-hero="linea_mujer">Ver línea mujer</a>
+            </div>
           </div>
         </div>
       </div>
