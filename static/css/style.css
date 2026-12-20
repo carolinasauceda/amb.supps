@@ -825,3 +825,98 @@ h2 { line-height: 1.15 }
 .fab svg { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: .35em; fill: currentColor }
 
 button, input, select, textarea { font-family: inherit }
+
+/* ===== Carrusel de fotos en el héroe del inicio ===== */
+.hero-carrusel { background: var(--card) }
+.hero-carrusel > .wrap { position: relative; z-index: 2 }
+.hero-carrusel .hero-body { position: relative }
+
+.hero-fotos {
+  position: absolute;
+  inset: 0;
+  overflow: hidden
+}
+
+.hero-fotos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+  opacity: 0;
+  transition: opacity 1.2s ease
+}
+
+.hero-fotos img.activa { opacity: 1 }
+
+/* Degradado sobre las fotos para que el texto se lea */
+.hero-fotos::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, rgb(var(--bg-rgb)) 0%, rgba(var(--bg-rgb), .92) 8%, rgba(var(--bg-rgb), .7) 18%, rgba(var(--bg-rgb), .35) 30%, rgba(var(--bg-rgb), 0) 42%),
+    linear-gradient(90deg, rgb(var(--bg-rgb)) 0%, rgba(var(--bg-rgb), .9) calc(50% + 120px), rgba(var(--bg-rgb), .25) 100%)
+}
+
+.hero-controles {
+  display: flex;
+  align-items: center;
+  position: absolute; /* en el espacio libre al pie del héroe: no mueve el contenido al aparecer */
+  top: 100%;
+  left: -10px;
+  margin-top: 12px
+}
+
+.hero-controles button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer
+}
+
+.hero-punto::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--ink);
+  opacity: .45;
+  transition: width .25s, opacity .25s
+}
+
+.hero-punto[aria-current]::before {
+  width: 22px;
+  background: var(--acc);
+  opacity: 1
+}
+
+.hero-pausa svg { width: 14px; height: 14px; fill: currentColor }
+
+@media (max-width: 700px) {
+  .hero-fotos img { object-position: var(--foco, 78%) top }
+
+  /* Capa más clara que antes para que se note la foto; por eso el texto gris sube de tono */
+  .hero-fotos::after {
+    background:
+      linear-gradient(0deg, rgb(var(--bg-rgb)) 0%, rgba(var(--bg-rgb), .92) 8%, rgba(var(--bg-rgb), .7) 18%, rgba(var(--bg-rgb), .35) 30%, rgba(var(--bg-rgb), 0) 42%),
+      linear-gradient(90deg, rgba(var(--bg-rgb), .88) 0%, rgba(var(--bg-rgb), .52) 100%)
+  }
+
+  .hero-carrusel .hero-body p,
+  .hero-carrusel .tag { color: #dcdce0 }
+
+  .hero-carrusel .tag { border-color: rgba(255, 255, 255, .3) }
+  .hero-controles { margin-top: 4px }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-fotos img,
+  .hero-punto::before { transition: none }
+}

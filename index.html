@@ -130,7 +130,13 @@
 <body>
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PJXKDZZ2" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <main>
-    <div class="hero">
+    <div class="hero hero-carrusel">
+      <!-- Carrusel de fondo: el texto queda fijo y solo cambian las fotos (1920x800, lo importante a la derecha).
+           Para agregar una, copia la segunda línea. --foco es qué parte de la foto se ve en celular (0% izquierda, 100% derecha). -->
+      <div class="hero-fotos" aria-hidden="true">
+        <img class="activa" src="/static/img/hero-opcion-a.webp" alt="" width="1920" height="800" fetchpriority="high" style="--foco: 78%">
+        <img data-src="/static/img/hero-opcion-b.webp" alt="" width="1920" height="800" style="--foco: 66%">
+      </div>
       <div class="wrap">
         <header class="site-header">
           <a class="logo" href="/">

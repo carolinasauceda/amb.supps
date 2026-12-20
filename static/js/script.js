@@ -84,3 +84,74 @@ document.addEventListener("auxclick", resenaTrack);
   document.addEventListener("click", function (e) { if (!sub.contains(e.target)) set(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { set(false); } });
 })();
+
+/*
+ * Carrusel de fotos del héroe (solo en el inicio). El texto no cambia.
+ * La primera foto carga con la página; las demás (data-src) después, para no hacerla lenta.
+ * Se detiene con el botón de pausa o al elegir una foto, y no avanza sola si la persona
+ * pidió menos animaciones en su equipo. Sin JavaScript se queda la primera foto.
+ */
+(function () {
+  var caja = document.querySelector(".hero-fotos"), cuerpo = document.querySelector(".hero-carrusel .hero-body");
+  if (!caja || !cuerpo) return;
+  var SEGUNDOS = 6.5;
+  var PAUSA = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z"/></svg>';
+  var SEGUIR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1l10 6-10 6z"/></svg>';
+  var fotos = [caja.querySelector("img.activa")], puntos = [], actual = 0, reloj = null;
+  var controles, boton;
+
+  function ver(i) {
+    fotos[actual].classList.remove("activa");
+    puntos[actual].removeAttribute("aria-current");
+    actual = i;
+    fotos[actual].classList.add("activa");
+    puntos[actual].setAttribute("aria-current", "true");
+  }
+  function andar(si) {
+    clearInterval(reloj);
+    reloj = si ? setInterval(function () {
+      if (!document.hidden) ver((actual + 1) % fotos.length);
+    }, SEGUNDOS * 1000) : null;
+    boton.innerHTML = si ? PAUSA : SEGUIR;
+    boton.setAttribute("aria-label", si ? "Pausar el cambio de fotos" : "Reanudar el cambio de fotos");
+  }
+  function armar() {
+    if (fotos.length < 2) return;
+    controles = document.createElement("div");
+    controles.className = "hero-controles";
+    controles.setAttribute("role", "group");
+    controles.setAttribute("aria-label", "Fotos de portada");
+    boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "hero-pausa";
+    boton.addEventListener("click", function () { andar(!reloj); });
+    controles.appendChild(boton);
+    fotos.forEach(function (f, i) {
+      var p = document.createElement("button");
+      p.type = "button";
+      p.className = "hero-punto";
+      p.setAttribute("aria-label", "Ver foto " + (i + 1) + " de " + fotos.length);
+      p.addEventListener("click", function () { ver(i); andar(false); });
+      controles.appendChild(p);
+      puntos.push(p);
+    });
+    puntos[0].setAttribute("aria-current", "true");
+    cuerpo.appendChild(controles);
+    andar(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function cargar() {
+    var resto = [].slice.call(caja.querySelectorAll("img[data-src]")), faltan = resto.length;
+    function lista() {
+      if (--faltan) return;
+      // Si una foto no cargó, se deja fuera del carrusel
+      fotos = fotos.concat(resto.filter(function (f) { return f.naturalWidth > 0; }));
+      armar();
+    }
+    resto.forEach(function (f) {
+      f.onload = f.onerror = lista;
+      f.src = f.getAttribute("data-src");
+    });
+  }
+  if (document.readyState === "complete") cargar();
+  else window.addEventListener("load", cargar);
+})();
