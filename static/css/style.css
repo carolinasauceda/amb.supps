@@ -877,7 +877,7 @@ button, input, select, textarea { font-family: inherit }
 .hero-enlaces > .activa { opacity: 1; visibility: visible }
 
 /* En computadora: las fotos con "completa" se ven enteras, pegadas a la derecha, sin cortarse
-   abajo (su lado izquierdo ya es del color del fondo). La capa oscura cubre solo la zona del texto. */
+   abajo (su lado izquierdo ya es del color del fondo). Todas usan la misma capa oscura de siempre. */
 @media (min-width: 701px) {
   .hero-carrusel { background: var(--bg) }
 
@@ -889,12 +889,6 @@ button, input, select, textarea { font-family: inherit }
     height: calc(100% * var(--zoom, 1));
     width: auto;
     max-width: none
-  }
-
-  .hero-fotos::after {
-    background:
-      linear-gradient(0deg, rgb(var(--bg-rgb)) 0%, rgba(var(--bg-rgb), .6) 9%, rgba(var(--bg-rgb), 0) 22%),
-      linear-gradient(90deg, rgb(var(--bg-rgb)) 0%, rgba(var(--bg-rgb), .9) calc(50% + 60px), rgba(var(--bg-rgb), .62) calc(50% + 300px), rgba(var(--bg-rgb), .1) calc(50% + 470px))
   }
 }
 
