@@ -954,3 +954,6 @@ button, input, select, textarea { font-family: inherit }
   .hero-enlaces > *,
   .hero-punto::before { transition: none }
 }
+
+/* Botones centrados en el bloque final de las páginas de producto (WhatsApp + catálogo) */
+.cta-centro{justify-content:center;margin-top:14px}

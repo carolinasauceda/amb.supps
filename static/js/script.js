@@ -187,3 +187,14 @@ document.addEventListener("click", function (e) {
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: "hero_click", hero_boton: a.getAttribute("data-hero"), link_url: a.href });
 });
+
+/*
+ * Medición de los botones al catálogo en las páginas de producto: manda "catalogo_click"
+ * con catalogo_origen (data-catalogo: proteina_arriba, proteina_final, creatina_arriba, ...).
+ */
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest("a[data-catalogo]");
+  if (!a) return;
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({ event: "catalogo_click", catalogo_origen: a.getAttribute("data-catalogo"), link_url: a.href });
+});
