@@ -211,11 +211,23 @@ function tarjeta(g) {
           </article>`;
 }
 
+// "/static/img/..." → "https://ambsuplementos.com/static/img/..."; los links https se quedan igual.
+function absoluta(u) {
+  if (!u) return "";
+  if (/^https:\/\//i.test(u)) return u;
+  if (u.charAt(0) === "/") return "https://ambsuplementos.com" + u;
+  return "";
+}
+
 function schema(grupos) {
   const items = [];
   grupos.forEach((g) => {
     const precios = g.vars.map((v) => v.precio).filter(Boolean);
     if (!precios.length) return;
+    // Google exige "image" en cada Product: los productos sin foto no se publican como datos
+    // estructurados (siguen visibles en la página; solo no entran a los resultados enriquecidos).
+    const foto = absoluta(g.vars.map((v) => v.foto).filter(Boolean)[0]);
+    if (!foto) return;
     const lo = Math.min(...precios), hi = Math.max(...precios);
     const prod = {
       '@type': 'Product',
@@ -226,8 +238,7 @@ function schema(grupos) {
         : { '@type': 'AggregateOffer', lowPrice: String(lo), highPrice: String(hi), offerCount: g.vars.length, priceCurrency: 'MXN', availability: DISPONIBILIDAD[g.mejor.estado], url: PAGE_URL }
     };
     if (g.marca) prod.brand = { '@type': 'Brand', name: g.marca };
-    const foto = g.vars.map((v) => v.foto).filter(Boolean)[0];
-    if (foto) prod.image = foto;
+    prod.image = foto;
     items.push({ '@type': 'ListItem', position: items.length + 1, item: prod });
   });
   return { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Catálogo AMB Mind and Body', itemListElement: items };

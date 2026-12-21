@@ -975,6 +975,9 @@
       var items = [];
       DATA.productos.forEach(function (p) {
         if (!p.precio || p.prov) return;
+        // Google exige "image" en cada Product: sin foto no se publica (el producto sigue en la página)
+        var img = /^https:/.test(p.foto) ? p.foto : (/^\//.test(p.foto) ? "https://ambsuplementos.com" + p.foto : "");
+        if (!img) return;
         var prod = {
           "@type": "Product",
           name: [p.marca, p.nombre, p.pres].filter(Boolean).join(" ") + (p.sabor ? " sabor " + p.sabor : ""),
@@ -983,7 +986,7 @@
           offers: { "@type": "Offer", price: String(p.precio), priceCurrency: "MXN", availability: "https://schema.org/" + DISP[p.estado], url: "https://ambsuplementos.com/catalogo/", seller: { "@id": "https://ambsuplementos.com/#negocio" } }
         };
         if (p.marca) prod.brand = { "@type": "Brand", name: p.marca };
-        if (/^https:/.test(p.foto)) prod.image = p.foto;
+        prod.image = img;
         items.push({ "@type": "ListItem", position: items.length + 1, item: prod });
       });
       var s = $("cat-schema");
