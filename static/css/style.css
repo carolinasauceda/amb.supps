@@ -40,7 +40,7 @@ body {
 }
 
 .wrap {
-  max-width: 980px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 0 20px
 }
@@ -957,3 +957,21 @@ button, input, select, textarea { font-family: inherit }
 
 /* Botones centrados en el bloque final de las páginas de producto (WhatsApp + catálogo) */
 .cta-centro{justify-content:center;margin-top:14px}
+
+/* Inicio: marcas e Instagram llenan todo el ancho en tableta y computadora.
+   10 marcas = 2 renglones de 5; 6 publicaciones = 1 renglón de 6 (en tableta, 2 de 3). */
+@media (min-width: 701px) {
+  .brands:not(.brands-cat) { grid-template-columns: repeat(5, 1fr) }
+  .brands:not(.brands-cat) .brand { min-height: 150px }
+  .brands:not(.brands-cat) .brand img { width: auto; max-height: 124px; object-fit: contain }
+  .insta { grid-template-columns: repeat(3, 1fr) }
+}
+@media (min-width: 1000px) {
+  .insta { grid-template-columns: repeat(6, 1fr) }
+}
+
+/* Logos de marcas con enlace al catálogo filtrado: todo el cuadro es clicable */
+.brand:has(> a) { padding: 0 }
+.brand > a { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: inherit; padding: 12px 16px; border-radius: inherit; transition: background .2s ease }
+.brand:has(> a):hover { border-color: var(--acc) }
+.brand > a:hover img, .brand > a:focus-visible img { opacity: 1 }

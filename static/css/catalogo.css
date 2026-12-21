@@ -898,7 +898,6 @@
    - Sin foto: cuadro gris claro con la marca, mismo tono que las fotos
    - Tipografía Unbounded en precios y títulos
    ===================================================================== */
-.pagina-catalogo .wrap { max-width: 1180px }
 .hero .cat-lugar, .cat-lugar { margin: 0 0 14px; color: var(--mute); font-size: .88rem; letter-spacing: .02em }
 .cat-hero .hero-body p:not(.cat-lugar) { font-size: 1.02rem }
 
