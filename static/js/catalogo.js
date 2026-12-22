@@ -1093,12 +1093,64 @@
   }
 
 
+  /* ---------- el pedido se guarda solo en AMB Control (Firestore: pedidosWeb + seguimiento) ---------- */
+  var ULTIMO = null, FS_DOCS = "https://firestore.googleapis.com/v1/projects/amb-control/databases/(default)/documents/";
+  function fsValor(v) {
+    if (v === null || v === undefined) return { nullValue: null };
+    if (typeof v === "boolean") return { booleanValue: v };
+    if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+    if (Array.isArray(v)) return { arrayValue: { values: v.map(fsValor) } };
+    if (typeof v === "object") { var f = {}; Object.keys(v).forEach(function (k) { f[k] = fsValor(v[k]); }); return { mapValue: { fields: f } }; }
+    return { stringValue: String(v) };
+  }
+  function fsCrear(col, id, datos) {
+    var f = {}; Object.keys(datos).forEach(function (k) { f[k] = fsValor(datos[k]); });
+    return fetch(FS_DOCS + col + "?documentId=" + encodeURIComponent(id), { method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: f }) });
+  }
+  function fechaISO(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  // Combos: cada producto va por separado (con su sabor y código) y el precio del combo se reparte
+  function lineasPedido(items) {
+    var out = [];
+    items.forEach(function (it) {
+      if (!it.combo) { out.push({ codigo: codigoItem(it.id), nombre: it.nombre, cantidad: it.q, precio: Math.round(it.precio) }); return; }
+      var precios = it.partes.map(function (p) { var v = IDX[p.elegido || p.sku]; return (v && v.precio) || 1; });
+      var suma = precios.reduce(function (a, b) { return a + b; }, 0), acc = 0;
+      it.partes.forEach(function (p, i) {
+        var ult = i === it.partes.length - 1, sub = ult ? it.precio - acc : Math.round(it.precio * precios[i] / suma);
+        acc += sub;
+        var v = IDX[p.elegido || p.sku];
+        out.push({ codigo: p.elegido ? codigoItem(p.elegido) : (p.sku ? codigoItem(p.sku) : ""), cantidad: it.q, precio: sub, combo: it.nombre,
+          nombre: (v ? [v.marca, v.nombre, v.pres].filter(Boolean).join(" ") : p.nombre) + (p.sabor ? " (" + p.sabor + ")" : (p.ops.length > 1 ? " (sabor por elegir)" : "")),
+          saborPendiente: !p.elegido && p.ops.length > 1 });
+      });
+    });
+    return out;
+  }
+  function registrarPedido() {
+    if (!ULTIMO || !ULTIMO.items.length || !window.fetch) return;
+    var u = ULTIMO, ahora = new Date(), lote = window.AMB_LOTE ? fechaISO(window.AMB_LOTE(ahora).cierre) : "";
+    var id = FOLIO + "-" + ahora.getTime().toString(36);
+    var doc = { folio: FOLIO, token: TOKEN, creado: ahora.toISOString(), lote: lote, nombre: u.datos.nombre, telefono: u.datos.telefono,
+      entrega: u.datos.entrega, envio: u.envio, subtotal: u.total, total: u.total + u.envio, anticipo: u.anticipo, estado: "nuevo", items: lineasPedido(u.items) };
+    try {
+      fsCrear("pedidosWeb", id, doc).catch(function () { /* sin reglas o sin red: el pedido igual va por WhatsApp */ });
+      fsCrear("seguimiento", TOKEN, { folio: FOLIO, estado: "recibido", actualizado: ahora.toISOString(), lote: lote }).catch(function () {});
+    } catch (e) { /* nada */ }
+  }
+
   /* ---------- datos del cliente y comprobante del pedido (/pedido/) ---------- */
   var DATOS_KEY = "amb_cliente_v1";
+  var ENVIO_DOMICILIO = 100;
   function datosCliente() {
-    var n = $("cart-nombre"), e = $("cart-entrega");
-    return { nombre: n ? n.value.trim().slice(0, 40) : "", entrega: e ? e.value : "" };
+    var n = $("cart-nombre"), e = $("cart-entrega"), t = $("cart-tel");
+    return { nombre: n ? n.value.trim().slice(0, 40) : "", entrega: e ? e.value : "",
+      telefono: t ? t.value.replace(/[^\d+]/g, "").slice(0, 15) : "" };
   }
+  function envioDe(datos) { return datos.entrega === "A domicilio" ? ENVIO_DOMICILIO : 0; }
+  // Token secreto del seguimiento (va en el link del comprobante; sin él nadie ve el estado)
+  function nuevoToken() { var c = "abcdefghijkmnpqrstuvwxyz23456789", s = ""; for (var i = 0; i < 12; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s; }
+  var TOKEN = nuevoToken();
   // Link corto del comprobante: solo folio, fecha, entrega, nombre y "código:cantidad:precio" de cada línea.
   // Los nombres los pone /pedido/ desde nombres.json (los productos fuera de la página llevan su nombre en el link).
   // Sin "_", "~", "*" ni "`": WhatsApp los usa para dar formato y rompían el link.
@@ -1113,12 +1165,15 @@
       return x;
     });
     var e = datos.entrega === "A domicilio" ? "d" : datos.entrega === "Recojo en persona" ? "r" : "";
-    return location.origin + "/pedido/#2." + FOLIO + "." + Date.now().toString(36) + "." + e + "." + enc(datos.nombre || "").replace(/%20/g, "+") + "." + partes.join(",");
+    return location.origin + "/pedido/#3." + FOLIO + "." + Date.now().toString(36) + "." + e + "." + enc(datos.nombre || "").replace(/%20/g, "+") + "." + TOKEN + "." + partes.join(",");
   }
   function iniciarDatosCliente() {
     var n = $("cart-nombre"), e = $("cart-entrega");
     if (!n || !e) return;
     var g = lsGet(DATOS_KEY) || {};
+    var tel = $("cart-tel");
+    if (tel && g.telefono) tel.value = g.telefono;
+    if (tel) { tel.addEventListener("change", function () { lsSet(DATOS_KEY, datosCliente()); guardarCart(); }); }
     if (g.nombre) n.value = g.nombre;
     if (g.entrega) e.value = g.entrega;
     function cambio() { lsSet(DATOS_KEY, datosCliente()); guardarCart(); }
@@ -1193,10 +1248,13 @@
     if (!items.length) ul.appendChild(el("li", "cart-vacio", "Tu pedido está vacío."));
 
     var hayPedido = items.some(function (it) { return it.pedido; });
-    if (!items.length) FOLIO = nuevoFolio(); // pedido nuevo, folio nuevo
+    if (!items.length) { FOLIO = nuevoFolio(); TOKEN = nuevoToken(); } // pedido nuevo, folio nuevo
     // Mensaje corto y fácil de leer; el detalle completo (marcas y códigos) va en el comprobante
     var datos = datosCliente();
+    var envio = items.length ? envioDe(datos) : 0;
     var anticipo = Math.ceil(total / 2);
+    $("cart-sum").textContent = money(total + envio);
+    var ne = $("cart-envio"); if (ne) { ne.hidden = !envio; ne.textContent = envio ? "Incluye envío a domicilio: " + money(envio) + " (se paga al recibir)." : ""; }
     var comp = urlComprobante(items, total, datos);
     var lineas = items.map(function (it) {
       var l = "• " + it.q + " × " + it.corto + " — " + money(it.q * it.precio);
@@ -1207,11 +1265,13 @@
       (datos.nombre ? "Nombre: " + datos.nombre + "\n" : "") +
       (datos.entrega ? "Entrega: " + datos.entrega + "\n" : "") +
       "\n" + lineas.join("\n") +
-      "\n\n*Total: " + money(total) + "* · " + plural(n, "pieza", "piezas") +
-      "\nAnticipo 50%: " + money(anticipo) +
+      (envio ? "\n• Envío a domicilio — " + money(envio) : "") +
+      "\n\n*Total: " + money(total + envio) + "* · " + plural(n, "pieza", "piezas") +
+      "\nAnticipo 50%: " + money(anticipo) + " (transferencia o depósito)" +
       "\nLote: cierra " + loteCuando() +
-      (comp ? "\n\nComprobante: " + comp : "") +
+      (comp ? "\n\nComprobante y datos de pago: " + comp : "") +
       "\n\n¿Me confirman disponibilidad?";
+    ULTIMO = { items: items, total: total, envio: envio, anticipo: anticipo, datos: datos };
     var notaPed = $("cart-pedido");
     if (notaPed) {
       notaPed.hidden = !hayPedido;
@@ -1309,6 +1369,7 @@
     $("cart-send").addEventListener("click", function (e) {
       if (this.getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }
       track("catalogo_pedido", { piezas: Number($("cart-count").textContent) || 0 });
+      registrarPedido();
     });
     var selMarca = $("cat-marca");
     if (selMarca) selMarca.addEventListener("change", function () { MARCA = this.value; if (DATA) pintarGrid(); });

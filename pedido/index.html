@@ -45,6 +45,25 @@
     .tot .a { color: #0f7a43; font-weight: 700 }
     .cond { margin-top: 22px; padding: 14px 16px; border-radius: 10px; background: #fff8df; font-size: .88rem; color: #4a4020 }
     .cond b { color: #2c2510 }
+    .seg { margin-top: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 12px }
+    .seg h3, .pago h3 { margin: 0 0 10px; font: 800 1rem "Unbounded", sans-serif; color: var(--navy) }
+    .pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; counter-reset: p }
+    .pasos li { counter-increment: p; font-size: .78rem; color: var(--mute); text-align: center; padding-top: 30px; position: relative; line-height: 1.25 }
+    .pasos li::before { content: counter(p); position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 50%; background: #e9e9ef; color: var(--mute); font: 700 .78rem/24px "Outfit", sans-serif }
+    .pasos li.hecho::before { content: "✓"; background: #0f7a43; color: #fff }
+    .pasos li.actual { color: var(--navy); font-weight: 700 } .pasos li.actual::before { background: var(--acc); color: #111 }
+    .seg-fecha { margin: 10px 0 0; font-size: .8rem; color: var(--mute) } .seg-cancel { margin: 0; color: #b3261e; font-weight: 600 }
+    .pago { margin-top: 22px; padding: 16px; border-radius: 12px; background: #f1f6ff; border: 1px solid #d6e3fb }
+    .pago-sub { margin: -4px 0 12px; font-size: .88rem; color: #33415c }
+    .cuentas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px }
+    .cuenta { background: #fff; border-radius: 10px; padding: 12px 14px; border: 1px solid #d6e3fb }
+    .cuenta-t { display: block; margin-bottom: 6px; color: var(--navy) }
+    .cfila { display: grid; grid-template-columns: 58px 1fr auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px dashed #e3e9f5 }
+    .cfila small { color: var(--mute); font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em }
+    .cval { font-family: ui-monospace, Menlo, monospace; font-size: .86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .cval.txt { font-family: "Outfit", sans-serif; font-size: .92rem; white-space: normal }
+    .copiar { border: 0; background: var(--navy); color: #fff; border-radius: 999px; padding: 5px 11px; font: 600 .78rem "Outfit", sans-serif; cursor: pointer }
+    @media print { .copiar { display: none } .pago, .seg { -webkit-print-color-adjust: exact; print-color-adjust: exact } }
     .pie { margin-top: 18px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .85rem; color: var(--mute) }
     .vacio { padding: 40px 28px; text-align: center }
     @media (max-width: 600px) { .cab, .cuerpo { padding-left: 16px; padding-right: 16px } .folio { text-align: left } th.cod-h, td.cod { display: none } }
@@ -75,8 +94,9 @@
     }
     // v2 (corto): 2.FOLIO.fecha36.entrega.nombre.items — items: "codigo:cant:precio[:sabores|!nombre]"
     function leerV2(h, nom) {
-      var p = h.split("."); if (p.length < 6) return null;
-      var items = p.slice(5).join(".").split(",").filter(Boolean).slice(0, 60).map(function (x) {
+      var p = h.split("."), v3 = p[0] === "3"; if (p.length < (v3 ? 7 : 6)) return null;
+      var token = v3 ? String(p[5]).replace(/[^a-z0-9]/g, "").slice(0, 20) : "";
+      var items = p.slice(v3 ? 6 : 5).join(".").split(",").filter(Boolean).slice(0, 60).map(function (x) {
         var f = x.split(":"), id = f[0], q = f[1], precio = f[2], extra = f.slice(3).join(":");
         var combo = nom.combos[id];
         if (combo) {
@@ -94,7 +114,7 @@
       if (!items.length) return null;
       var e = p[3] === "d" ? "A domicilio" : p[3] === "r" ? "Recojo en persona" : "";
       var t = parseInt(p[2], 36) || Date.now();
-      return { f: p[1], t: t, e: e, n: decodeURIComponent((p[4] || "").replace(/\+/g, " ")), l: loteDe(new Date(t)), i: items };
+      return { f: p[1], t: t, e: e, n: decodeURIComponent((p[4] || "").replace(/\+/g, " ")), l: loteDe(new Date(t)), i: items, k: token };
     }
     function loteDe(hoy) {
       var d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
@@ -103,12 +123,12 @@
     }
     function hashLimpio() {
       var h = location.hash.slice(1);
-      if (/^2%2E/i.test(h)) { try { h = decodeURIComponent(h); } catch (e) { /* nada */ } } // si el navegador codificó los puntos
+      if (/^[23]%2E/i.test(h)) { try { h = decodeURIComponent(h); } catch (e) { /* nada */ } } // si el navegador codificó los puntos
       return h.replace(/\s+/g, "");
     }
     function cargar(listo) {
       var h = hashLimpio(); if (!h) return listo(null);
-      if (/^2\./.test(h)) {
+      if (/^[23]\./.test(h)) {
         fetch("/pedido/nombres.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : { productos: {}, combos: {} }; })
           .catch(function () { return { productos: {}, combos: {} }; })
           .then(function (nom) { try { listo(leerV2(h, { productos: nom.productos || {}, combos: nom.combos || {} })); } catch (e) { listo(null); } });
@@ -126,6 +146,7 @@
         precio: Math.max(0, Number(x[3]) || 0), det: String(x[4] || "").slice(0, 800) };
     });
     var total = 0, piezas = 0; items.forEach(function (it) { total += it.q * it.precio; piezas += it.q; });
+    var envio = d.e === "A domicilio" ? 100 : 0;
     var anticipo = Math.ceil(total / 2);
     document.title = "Pedido #" + folio + " | AMB Mind and Body";
 
@@ -165,14 +186,55 @@
     var tot = el("div", "tot");
     function fila(a, b, c) { var x = el("div", c); x.appendChild(el("span", null, a)); x.appendChild(el("span", null, b)); tot.appendChild(x); }
     fila("Piezas", String(piezas));
-    fila("Total estimado", money(total), "g");
+    if (envio) { fila("Productos", money(total)); fila("Envío a domicilio", money(envio)); }
+    fila("Total estimado", money(total + envio), "g");
     fila("Anticipo (50%)", money(anticipo), "a");
-    fila("Resta al recibir", money(total - anticipo));
+    fila("Resta al recibir", money(total + envio - anticipo));
     cu.appendChild(tot);
+
+    // Seguimiento (se llena desde AMB Control)
+    if (d.k) {
+      var seg = el("div", "seg"); seg.id = "seg"; seg.hidden = true; cu.appendChild(seg);
+      fetch("https://firestore.googleapis.com/v1/projects/amb-control/databases/(default)/documents/seguimiento/" + d.k, { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (!j || !j.fields || !j.fields.estado) return;
+          var est = j.fields.estado.stringValue, pasos = [["recibido", "Recibido"], ["apartado", "Anticipo confirmado"], ["pedido", "Pedido al proveedor"], ["llego", "Ya llegó"], ["entregado", "Entregado"]];
+          seg.hidden = false;
+          seg.appendChild(el("h3", null, "Estado de tu pedido"));
+          if (est === "cancelado") { seg.appendChild(el("p", "seg-cancel", "Este pedido fue cancelado. Escríbenos por WhatsApp si tienes dudas.")); return; }
+          var idx = pasos.map(function (x) { return x[0]; }).indexOf(est), ol = el("ol", "pasos");
+          pasos.forEach(function (x, i) { ol.appendChild(el("li", i < idx ? "hecho" : i === idx ? "actual" : "", x[1])); });
+          seg.appendChild(ol);
+          var act = j.fields.actualizado && j.fields.actualizado.stringValue;
+          if (act) seg.appendChild(el("p", "seg-fecha", "Actualizado: " + new Date(act).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })));
+        }).catch(function () { /* sin seguimiento */ });
+    }
+
+    // Cómo pagar el anticipo
+    var pago = el("div", "pago");
+    pago.appendChild(el("h3", null, "Paga tu anticipo: " + money(anticipo)));
+    pago.appendChild(el("p", "pago-sub", "Por transferencia o depósito. Pon como concepto: Pedido " + folio + ". Después mándanos tu comprobante por WhatsApp."));
+    var cuentas = el("div", "cuentas");
+    function cuenta(titulo, filas) {
+      var c = el("div", "cuenta"); c.appendChild(el("b", "cuenta-t", titulo));
+      filas.forEach(function (f) {
+        var r = el("div", "cfila"); r.appendChild(el("small", null, f[0]));
+        var v = el("span", f[2] ? "cval" : "cval txt", f[1]); r.appendChild(v);
+        if (f[2]) { var b = el("button", "copiar", "Copiar"); b.type = "button"; b.addEventListener("click", function () {
+          var txt = f[2]; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { b.textContent = "¡Copiado!"; setTimeout(function () { b.textContent = "Copiar"; }, 1500); }, function () { window.prompt("Copia el dato:", txt); });
+        }); r.appendChild(b); }
+        c.appendChild(r);
+      });
+      cuentas.appendChild(c);
+    }
+    cuenta("Transferencia · Nu", [["CLABE", "638180000196999757", "638180000196999757"], ["Cuenta", "00019699975", "00019699975"], ["Titular", "Sebastián Abreu González Vega"]]);
+    cuenta("Depósito en OXXO o Soriana", [["Tarjeta", "5101 2507 5018 1439", "5101250750181439"], ["Titular", "Sebastián Abreu González Vega"]]);
+    pago.appendChild(cuentas);
+    cu.appendChild(pago);
 
     var cond = el("div", "cond");
     cond.appendChild(el("b", null, "Cómo sigue tu pedido: "));
-    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp; apartas con el 50%. Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan en 10–12 días. Producto original. Total sujeto a confirmación; el envío a domicilio se cotiza aparte."));
+    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp; apartas con el 50%. Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan en 10–12 días. Producto original. Recoger en persona no tiene costo; el envío a domicilio es de $100 y se paga al recibir."));
     cu.appendChild(cond);
     var pie = el("div", "pie"); pie.appendChild(el("span", null, "WhatsApp 868 362 7506 · @amb.supps · ambsuplementos.com")); pie.appendChild(el("span", null, "Folio " + folio));
     cu.appendChild(pie);

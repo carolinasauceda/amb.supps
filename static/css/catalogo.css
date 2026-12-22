@@ -1140,3 +1140,4 @@ body.ficha-abierta { overflow: hidden }
 .cart-list { flex: none; overflow: visible }
 .cart-head { position: sticky; top: 0; z-index: 2; background: var(--card) }
 .cart-item { align-items: flex-start } .cart-item .cart-qty { margin-top: 2px } .cart-sabor select { width: 100% }
+.cart-datos .ancho { grid-column: 1 / -1 } .cart-datos small { font-weight: 400 }
