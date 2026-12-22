@@ -1012,8 +1012,22 @@ button, input, select, textarea { font-family: inherit }
 }
 
 /* ---------- Cómo comprar (lote semanal) ---------- */
-.lote-chip { display: inline-block; margin-top: 6px; padding: 3px 12px; border-radius: 999px; background: rgba(242, 194, 48, .12);
-  color: var(--acc); font-weight: 600; font-size: .92rem }
-.como-pie { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 22px }
-.como-pie p { margin: 0; color: var(--mute) }
+.lote-chip { display: block; width: fit-content; margin-top: 10px; padding: 6px 14px; border-radius: 10px; background: rgba(242, 194, 48, .12);
+  color: var(--acc); font-weight: 600; font-size: .92rem; line-height: 1.35 }
+.step-link { display: block; width: fit-content; margin-top: 8px; color: var(--acc); font-weight: 700; text-decoration: none }
+.step-link:hover, .step-link:focus-visible { text-decoration: underline }
+.como-pie { display: flex; align-items: center; justify-content: space-between; gap: 14px 20px; flex-wrap: wrap;
+  margin-top: 32px; padding: 14px 16px 14px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 16px }
+.como-pie p { margin: 0; color: var(--mute); flex: 1 1 240px }
 .como-pie p a { color: var(--acc) }
+
+/* Pasos de "Cómo comprar en línea": 4, 2 o 1 columnas (nunca 3+1) */
+#como-comprar .steps { grid-template-columns: repeat(4, 1fr) }
+@media (max-width: 980px) { #como-comprar .steps { grid-template-columns: repeat(2, 1fr) } }
+@media (max-width: 560px) { #como-comprar .steps { grid-template-columns: 1fr } }
+
+@media (max-width: 560px) {
+  .como-pie { flex-direction: column; align-items: stretch; text-align: center; padding: 16px }
+  .como-pie p { flex: none }
+  .como-pie .btn { text-align: center }
+}
