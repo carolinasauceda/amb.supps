@@ -440,10 +440,10 @@
 
   function tarjetaCombo(k) {
     var card = el("article", "cat-card cat-combo");
-    if (k.imagen) {
-      // Arte del combo hecho en Canva (ya trae nombre, marca y % de descuento)
-      var arte = el("div", "cat-foto combo-arte");
-      var ia = el("img"); ia.src = k.imagen; ia.alt = k.nombre + ": " + k.incluye; ia.loading = "lazy"; ia.decoding = "async"; ia.width = 600; ia.height = 600;
+    if (k.promo || k.imagen) {
+      // Arte del combo hecho en Canva (ya trae nombre, marca, precio y % de descuento); el vertical (promo) va primero
+      var arte = el("div", "cat-foto combo-arte" + (k.promo ? " vertical" : ""));
+      var ia = el("img"); ia.src = k.promo || k.imagen; ia.alt = k.nombre + ": " + k.incluye; ia.loading = "lazy"; ia.decoding = "async"; ia.width = k.promo ? 810 : 600; ia.height = k.promo ? 1080 : 600;
       ia.onerror = function () { arte.remove(); };
       arte.appendChild(ia); card.appendChild(arte);
     } else if (k.fotos && k.fotos.length) {

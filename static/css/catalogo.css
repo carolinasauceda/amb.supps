@@ -1115,3 +1115,5 @@ body.ficha-abierta { overflow: hidden }
 .cmbf-verp { background: none; border: 0; padding: 0; margin-top: 6px; color: var(--acc); font: 600 .88rem var(--f-txt); cursor: pointer }
 .cmbf-verp:hover { text-decoration: underline }
 @media (min-width: 760px) { .cmbf-item { grid-template-columns: 120px 1fr } .cmbf-foto { width: 120px } }
+
+.cat-card.cat-combo .cat-foto.combo-arte.vertical { aspect-ratio: 3 / 4; background: #f5efe4 }
