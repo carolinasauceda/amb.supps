@@ -958,6 +958,7 @@
 
 .cat-mas { border-radius: 10px }
 .cat-estado { font-size: .88rem }
+.cat-aviso { margin: -12px 0 18px; font-size: .82rem; color: var(--mute) }
 
 @media (max-width: 560px) {
   .cat-grid { gap: 26px 12px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
@@ -984,6 +985,8 @@
 .ficha-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px; align-items: start }
 .ficha-foto .cat-foto { border-radius: 10px }
 .ficha-foto .cat-foto img { padding: 7% }
+.ficha-aviso { margin: 10px 0 0; font-size: .8rem; text-align: center; color: var(--mute) }
+.ficha-foto:has(.sin-foto) + .ficha-aviso { display: none }
 .ficha-marca { margin: 0 0 4px; color: var(--mute); font-size: .78rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase }
 .ficha h2 { margin: 0 0 10px; font-size: clamp(1.25rem, 2.4vw, 1.7rem); line-height: 1.15; text-transform: none }
 .ficha-precio { margin: 0 0 18px; font: 800 1.7rem var(--f-tit); color: var(--acc) }
