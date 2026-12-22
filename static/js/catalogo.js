@@ -1023,7 +1023,7 @@
     }
     var p = IDX[id];
     return p && p.precio ? { id: id, nombre: nombreItem(p), sinSabor: [p.marca, p.nombre, p.pres].filter(Boolean).join(" "), ops: sabOpciones(id),
-      corto: [p.nombre, p.pres].filter(Boolean).join(" ") + (p.sabor ? " (" + p.sabor + ")" : ""), precio: p.precio, pedido: p.estado === "Bajo pedido" } : null;
+      corto: [p.nombre, p.pres].filter(Boolean).join(" ") + (p.sabor ? " (" + p.sabor + ")" : ""), titulo: [p.marca, p.nombre, p.pres].filter(Boolean).join(" "), sabor: p.sabor || "", precio: p.precio, pedido: p.estado === "Bajo pedido" } : null;
   }
   // Sabores disponibles de la misma línea y presentación (para cambiarlo desde "Mi pedido")
   function sabOpciones(sku) {
@@ -1062,11 +1062,9 @@
   function nombreItem(p) {
     return [p.marca, p.nombre, p.pres].filter(Boolean).join(" ") + (p.sabor ? " (" + p.sabor + ")" : "");
   }
-  // Folio corto para identificar el pedido en el chat (sin letras que se confunden: 0/O, 1/I/L)
+  // Folio del pedido: 5 números, fácil de dictar y de poner como concepto de transferencia
   function nuevoFolio() {
-    var c = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", s = "";
-    for (var i = 0; i < 4; i++) s += c.charAt(Math.floor(Math.random() * c.length));
-    return s;
+    return String(10000 + Math.floor(Math.random() * 90000));
   }
   var FOLIO = nuevoFolio();
   // Código con el que el dueño busca el producto (los combos no tienen)
@@ -1256,21 +1254,27 @@
     $("cart-sum").textContent = money(total + envio);
     var ne = $("cart-envio"); if (ne) { ne.hidden = !envio; ne.textContent = envio ? "Incluye envío a domicilio: " + money(envio) + " (se paga al recibir)." : ""; }
     var comp = urlComprobante(items, total, datos);
-    var lineas = items.map(function (it) {
-      var l = "• " + it.q + " × " + it.corto + " — " + money(it.q * it.precio);
-      if (it.combo) it.partes.forEach(function (p) { l += "\n   – " + p.nombre + ": " + (p.sabor || (p.ops.length > 1 ? "*sabor por elegir*" : "—")); });
-      return l;
+    // Mensaje de WhatsApp: ordenado por bloques, sin símbolos raros (se ven mal en algunos teléfonos)
+    var bloques = items.map(function (it) {
+      var l = "*" + it.q + " x " + (it.combo ? it.nombre : (it.titulo || it.corto)) + "*";
+      if (it.combo) it.partes.forEach(function (p) { l += "\n   " + p.nombre + ": " + (p.sabor || (p.ops.length > 1 ? "sabor por elegir" : "único")); });
+      else if (it.sabor) l += "\n   Sabor: " + it.sabor;
+      return l + "\n   " + money(it.q * it.precio);
     });
-    var msg = "*Pedido AMB #" + FOLIO + "* · " + new Date().toLocaleDateString("es-MX") + "\n" +
+    var hoy = new Date().toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+    var msg = "Hola AMB, quiero hacer este pedido:\n\n" +
+      "*PEDIDO #" + FOLIO + "*  (" + hoy + ")\n" +
       (datos.nombre ? "Nombre: " + datos.nombre + "\n" : "") +
-      (datos.entrega ? "Entrega: " + datos.entrega + "\n" : "") +
-      "\n" + lineas.join("\n") +
-      (envio ? "\n• Envío a domicilio — " + money(envio) : "") +
-      "\n\n*Total: " + money(total + envio) + "* · " + plural(n, "pieza", "piezas") +
-      "\nAnticipo 50%: " + money(anticipo) + " (transferencia o depósito)" +
-      "\nLote: cierra " + loteCuando() +
-      (comp ? "\n\nComprobante y datos de pago: " + comp : "") +
-      "\n\n¿Me confirman disponibilidad?";
+      (datos.telefono ? "WhatsApp: " + datos.telefono + "\n" : "") +
+      "Entrega: " + (datos.entrega || "por confirmar") + "\n\n" +
+      bloques.join("\n\n") +
+      "\n\n----------------------------\n" +
+      (envio ? "Productos: " + money(total) + "\nEnvío: " + money(envio) + "\n" : "") +
+      "*TOTAL: " + money(total + envio) + "*\n" +
+      "Anticipo 50%: " + money(anticipo) + "\n" +
+      "----------------------------\n\n" +
+      "El lote cierra " + loteCuando() + ".\n\n" +
+      (comp ? "Datos de pago y comprobante:\n" + comp : "");
     ULTIMO = { items: items, total: total, envio: envio, anticipo: anticipo, datos: datos };
     var notaPed = $("cart-pedido");
     if (notaPed) {
