@@ -143,7 +143,7 @@
 
 .cat-foto.sin-foto {
   background:
-    url("/static/img/logo-icono.png") right -18px bottom -14px / 62% auto no-repeat,
+    url("/static/img/logo-icono-480.webp") right -18px bottom -14px / 62% auto no-repeat,
     linear-gradient(150deg, #10104a 0%, #050530 55%, #000018 100%);
   align-items: stretch;
   justify-content: stretch;
@@ -724,7 +724,7 @@
 /* sin foto: solo la marca, centrada */
 .cat-foto.sin-foto {
   background:
-    url("/static/img/logo-icono.png") center 38% / 34% auto no-repeat,
+    url("/static/img/logo-icono-480.webp") center 38% / 34% auto no-repeat,
     linear-gradient(160deg, #0d0d3a, #000018);
   align-items: center;
   justify-content: center
@@ -865,7 +865,7 @@
 /* marca debajo del logo, sin encimarse; misma altura con o sin menú de sabores */
 .cat-foto.sin-foto {
   background:
-    url("/static/img/logo-icono.png") center 36% / 30% auto no-repeat,
+    url("/static/img/logo-icono-480.webp") center 36% / 30% auto no-repeat,
     linear-gradient(160deg, #0d0d3a, #000018)
 }
 
