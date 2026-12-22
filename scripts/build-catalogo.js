@@ -60,7 +60,7 @@ function fotosLocales() {
   if (fs.existsSync(dir)) {
     for (const f of fs.readdirSync(dir)) {
       const m = /^([\w-]+)\.(webp|jpe?g|png)$/i.exec(f);
-      if (m) mapa[m[1]] = '/static/img/productos/' + f;
+      if (m && !m[1].startsWith('linea-')) mapa[m[1]] = '/static/img/productos/' + f;
     }
   }
   // Links de imagen del Excel de fotos (content/fotos-links.json):
@@ -69,6 +69,8 @@ function fotosLocales() {
   // Una foto subida a GitHub gana sobre el link.
   const archivo = path.join(ROOT, 'content', 'fotos-links.json');
   const ok = (u) => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(u);
+  // Las líneas también aceptan una foto guardada en el sitio: /static/img/productos/linea-<marca>-<producto>.webp
+  const okLocal = (u) => typeof u === 'string' && /^\/static\/img\/productos\/[\w.-]+\.(webp|jpe?g|png)$/i.test(u) && fs.existsSync(path.join(ROOT, u));
   const lineas = {};
   let n = 0;
   if (fs.existsSync(archivo)) {
@@ -76,7 +78,7 @@ function fotosLocales() {
       const l = JSON.parse(fs.readFileSync(archivo, 'utf8'));
       const prod = l.productos || (l.lineas ? {} : l); // también acepta el formato anterior (solo códigos)
       for (const [cod, url] of Object.entries(prod)) if (!mapa[cod] && ok(url)) { mapa[cod] = url; n++; }
-      for (const [k, url] of Object.entries(l.lineas || {})) if (ok(url)) lineas[k.toLowerCase()] = url;
+      for (const [k, url] of Object.entries(l.lineas || {})) if (ok(url) || okLocal(url)) lineas[k.toLowerCase()] = url;
     } catch (e) { console.warn('[cat] aviso: content/fotos-links.json no se pudo leer: ' + e.message); }
   }
   console.log('[cat] fotos por link: ' + n + ' sabores/tamaños y ' + Object.keys(lineas).length + ' líneas');
