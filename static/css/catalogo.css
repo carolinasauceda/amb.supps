@@ -1117,3 +1117,26 @@ body.ficha-abierta { overflow: hidden }
 @media (min-width: 760px) { .cmbf-item { grid-template-columns: 120px 1fr } .cmbf-foto { width: 120px } }
 
 .cat-card.cat-combo .cat-foto.combo-arte.vertical { aspect-ratio: 3 / 4; background: #f5efe4 }
+
+/* ---------- Datos del cliente en "Mi pedido" ---------- */
+.cart-datos { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin: 0 0 12px }
+.cart-datos label { display: grid; gap: 4px; font-size: .82rem; color: var(--mute); font-weight: 600 }
+.cart-datos input, .cart-datos select { font: 500 .95rem var(--f-txt); color: var(--ink); background: #0b0b14; border: 1px solid var(--line);
+  border-radius: 10px; padding: 9px 10px; min-width: 0 }
+.cart-datos input:focus, .cart-datos select:focus { outline: 2px solid var(--acc); outline-offset: 1px; border-color: transparent }
+
+/* ---------- Sabores en "Mi pedido" ---------- */
+.cart-sabor { display: grid; gap: 3px; margin-top: 8px; font-size: .78rem; color: var(--mute); font-weight: 600 }
+.cart-sabor select { font: 500 .92rem var(--f-txt); color: var(--ink); background: #0b0b14; border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; max-width: 100% }
+.cart-sabor select:focus { outline: 2px solid var(--acc); outline-offset: 1px }
+.cart-sabor.falta select { border-color: var(--acc); color: var(--acc) }
+.cart-partes { display: grid; gap: 2px; margin-top: 4px }
+.cart-parte { margin: 6px 0 0; font-size: .82rem; color: var(--mute); display: flex; justify-content: space-between; gap: 8px }
+.cart-parte b { color: var(--ink); font-weight: 600 }
+.cart-faltan { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: rgba(242, 194, 48, .12); color: var(--acc); font-size: .88rem; font-weight: 600 }
+.cart-item .cart-info { min-width: 0; flex: 1 }
+/* Con sabores el pedido es más largo: toda la ventana se desplaza (no solo la lista) */
+.cart[open] { overflow-y: auto; max-height: min(92dvh, 820px) }
+.cart-list { flex: none; overflow: visible }
+.cart-head { position: sticky; top: 0; z-index: 2; background: var(--card) }
+.cart-item { align-items: flex-start } .cart-item .cart-qty { margin-top: 2px } .cart-sabor select { width: 100% }

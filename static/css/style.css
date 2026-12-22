@@ -1010,3 +1010,10 @@ button, input, select, textarea { font-family: inherit }
   .cmb-item { scroll-snap-align: start }
   .cmb-item[aria-hidden="true"] { display: none }
 }
+
+/* ---------- Cómo comprar (lote semanal) ---------- */
+.lote-chip { display: inline-block; margin-top: 6px; padding: 3px 12px; border-radius: 999px; background: rgba(242, 194, 48, .12);
+  color: var(--acc); font-weight: 600; font-size: .92rem }
+.como-pie { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 22px }
+.como-pie p { margin: 0; color: var(--mute) }
+.como-pie p a { color: var(--acc) }

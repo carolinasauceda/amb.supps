@@ -188,6 +188,11 @@
     </div>
     <ul class="cart-list" id="cart-list"></ul>
     <div class="cart-foot">
+      <p class="cart-faltan" id="cart-faltan" hidden></p>
+      <div class="cart-datos">
+        <label>Tu nombre<input id="cart-nombre" type="text" maxlength="40" autocomplete="name" placeholder="Para tu comprobante"></label>
+        <label>Entrega<select id="cart-entrega"><option value="">Elegir…</option><option>Recojo en persona</option><option>A domicilio</option></select></label>
+      </div>
       <p class="cart-sum"><span>Total estimado</span><b id="cart-sum">$0</b></p>
       <p class="cart-nota cart-pedido" id="cart-pedido" hidden></p>
       <p class="cart-nota">Te confirmamos disponibilidad y costo de envío por WhatsApp antes de cobrar.</p>

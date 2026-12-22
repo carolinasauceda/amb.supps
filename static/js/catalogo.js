@@ -483,7 +483,7 @@
     body.appendChild(pie);
     card.appendChild(body);
     function pintar() {
-      var q = cart[k.id] || 0;
+      var q = cantCombo(k.id);
       btn.textContent = q ? "✓ " + q : "Agregar combo";
       btn.classList.toggle("en-pedido", q > 0);
       btn.setAttribute("aria-label", "Agregar al pedido: " + k.nombre + (q ? " (llevas " + q + ")" : ""));
@@ -709,7 +709,7 @@
     var pr = $("cmbf-precio"); pr.textContent = money(k.precio);
     if (k.lista > k.precio) { pr.appendChild(document.createTextNode(" ")); pr.appendChild(el("s", null, money(k.lista))); }
     $("cmbf-ahorro").textContent = k.lista > k.precio ? "Ahorras " + money(k.lista - k.precio) + " (−" + Math.round((1 - k.precio / k.lista) * 100) + "%) contra comprarlos por separado." : "";
-    $("cmbf-llega").textContent = "Producto original · llega en " + ((PROV && PROV.dias) || "10–12 días") + " · se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo. Los sabores los eliges al confirmar tu pedido.";
+    $("cmbf-llega").textContent = "Producto original · llega en " + ((PROV && PROV.dias) || "10–12 días") + " · se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo. El lote de esta semana cierra " + loteCuando() + ". Los sabores los eliges al confirmar tu pedido.";
     $("cmbf-wa").href = waLink("Hola, me interesa el " + k.nombre + " (" + money(k.precio) + "). ¿Qué sabores tienen disponibles?");
     var ol = $("cmbf-lista"); ol.textContent = "";
     var codes = k.codigos && k.codigos.length ? k.codigos : String(k.incluye || "").split("+").map(function () { return ""; });
@@ -717,7 +717,7 @@
     pintarBotonCombo(k);
   }
   function pintarBotonCombo(k) {
-    var q = cart[k.id] || 0, b = $("cmbf-add");
+    var q = cantCombo(k.id), b = $("cmbf-add");
     b.textContent = q ? "✓ En tu pedido (" + q + ") · agregar otro" : "Agregar combo al pedido";
   }
   function abrirCombo(id, desdeHistorial) {
@@ -894,7 +894,7 @@
     $("ficha-q").textContent = String(FICHA_Q);
     var add = $("ficha-add");
     add.textContent = v.precio ? (q ? "Agregar otro (llevas " + q + ")" : "Agregar al pedido") : "Preguntar precio por WhatsApp";
-    $("ficha-llega").textContent = v.precio ? "Producto original · llega en " + ((PROV && PROV.dias) || "10–12 días") + " · se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo." : "";
+    $("ficha-llega").textContent = v.precio ? "Producto original · llega en " + ((PROV && PROV.dias) || "10–12 días") + " · se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo · el lote de esta semana cierra " + loteCuando() + "." : "";
     $("ficha-desc").textContent = descripcion(g, v);
     $("ficha-asesor").href = waLink("Hola, estoy viendo " + nombreItem(v) + " en su página. ¿Me ayudas a saber si me conviene para mi objetivo?");
 
@@ -1003,11 +1003,61 @@
   /* ---------- pedido ---------- */
   function itemDe(id) {
     if (id.indexOf("combo:") === 0) {
-      for (var i = 0; i < DATA.combos.length; i++) if (DATA.combos[i].id === id) return { id: id, nombre: DATA.combos[i].nombre, precio: DATA.combos[i].precio };
+      var base = id.split("~")[0], sel = id.indexOf("~") > 0 ? id.split("~")[1].split(",") : [];
+      for (var i = 0; i < DATA.combos.length; i++) if (DATA.combos[i].id === base) {
+        var k = DATA.combos[i];
+        var partes = (k.codigos || []).map(function (code, j) {
+          var dsku = skuDeCodigo(code), dv = dsku ? IDX[dsku] : null;
+          var ops = dsku ? sabOpciones(dsku) : [];
+          var elegido = sel[j] ? skuDeCodigo(sel[j]) : "";
+          if (!elegido && ops.length === 1) elegido = ops[0].sku; // un solo sabor: ya está elegido
+          var ev = elegido ? IDX[elegido] : null;
+          return { idx: j, sku: dsku, nombre: dv ? [dv.nombre, dv.pres].filter(Boolean).join(" ") : "Producto " + (j + 1),
+            ops: ops, elegido: elegido, sabor: ev ? (ev.sabor || "") : "", codigo: elegido ? codigoItem(elegido) : (dsku ? codigoItem(dsku) : "") };
+        });
+        var faltan = partes.filter(function (p) { return p.ops.length > 1 && !p.elegido; }).length;
+        var det = partes.length ? partes.map(function (p) { return p.nombre + " — " + (p.sabor || (p.ops.length > 1 ? "sabor por elegir" : "")) + (p.codigo ? " [" + p.codigo + "]" : ""); }).join(" + ") : (k.incluye || "");
+        return { id: id, base: base, combo: true, partes: partes, faltan: faltan, nombre: k.nombre, corto: k.nombre, detalle: det, precio: k.precio };
+      }
       return null;
     }
     var p = IDX[id];
-    return p && p.precio ? { id: id, nombre: nombreItem(p), precio: p.precio, pedido: p.estado === "Bajo pedido" } : null;
+    return p && p.precio ? { id: id, nombre: nombreItem(p), sinSabor: [p.marca, p.nombre, p.pres].filter(Boolean).join(" "), ops: sabOpciones(id),
+      corto: [p.nombre, p.pres].filter(Boolean).join(" ") + (p.sabor ? " (" + p.sabor + ")" : ""), precio: p.precio, pedido: p.estado === "Bajo pedido" } : null;
+  }
+  // Sabores disponibles de la misma línea y presentación (para cambiarlo desde "Mi pedido")
+  function sabOpciones(sku) {
+    var v = IDX[sku], g = v ? grupoTodo(sku) : null;
+    if (!g) return v && v.sabor ? [{ sku: sku, sabor: v.sabor }] : [];
+    var vistos = {}, out = [];
+    g.vars.forEach(function (x) {
+      if (!x.sabor || x.pres !== v.pres || !x.precio || vistos[x.sabor]) return;
+      vistos[x.sabor] = 1; out.push({ sku: x.sku, sabor: x.sabor });
+    });
+    return out.sort(function (a, b) { return a.sabor.localeCompare(b.sabor, "es"); });
+  }
+  function selSabor(ops, actual, etiqueta, alCambiar, conNombre) {
+    var lab = el("label", "cart-sabor" + (conNombre ? " parte" : ""));
+    lab.appendChild(el("span", null, conNombre ? etiqueta : "Sabor"));
+    var sel = el("select");
+    if (!actual) { var o0 = el("option", null, "Elige sabor…"); o0.value = ""; o0.disabled = true; o0.selected = true; sel.appendChild(o0); lab.classList.add("falta"); }
+    ops.forEach(function (o) { var op = el("option", null, o.sabor); op.value = o.sku; if (o.sku === actual) op.selected = true; sel.appendChild(op); });
+    sel.setAttribute("aria-label", "Sabor de " + etiqueta);
+    sel.addEventListener("change", function () { if (sel.value) alCambiar(sel.value); });
+    lab.appendChild(sel);
+    return lab;
+  }
+  function cantCombo(base) {
+    var n = 0;
+    Object.keys(cart).forEach(function (k) { if (k.split("~")[0] === base) n += cart[k] || 0; });
+    return n;
+  }
+  // Cambia la clave de una línea del pedido (otro sabor) y suma si ya existía
+  function moverClave(viejo, nuevo) {
+    if (!cart[viejo] || viejo === nuevo) return;
+    var q = cart[viejo]; delete cart[viejo];
+    cart[nuevo] = Math.min(MAX_QTY, (cart[nuevo] || 0) + q);
+    guardarCart(); refrescarTarjetas();
   }
   function nombreItem(p) {
     return [p.marca, p.nombre, p.pres].filter(Boolean).join(" ") + (p.sabor ? " (" + p.sabor + ")" : "");
@@ -1024,6 +1074,7 @@
     if (id.indexOf("combo:") === 0) return "";
     return id.indexOf("p:") === 0 ? id.slice(2) : id;
   }
+  function loteCuando() { try { return window.AMB_LOTE ? window.AMB_LOTE().cuando : "el sábado"; } catch (e) { return "el sábado"; } }
   function waLink(msg) { return "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg); }
 
   function agregar(id) {
@@ -1039,6 +1090,35 @@
   }
   function refrescarTarjetas() {
     document.querySelectorAll(".cat-card").forEach(function (c) { if (c._pintar) c._pintar(); });
+  }
+
+
+  /* ---------- datos del cliente y comprobante del pedido (/pedido/) ---------- */
+  var DATOS_KEY = "amb_cliente_v1";
+  function datosCliente() {
+    var n = $("cart-nombre"), e = $("cart-entrega");
+    return { nombre: n ? n.value.trim().slice(0, 40) : "", entrega: e ? e.value : "" };
+  }
+  function b64url(txt) {
+    try { return btoa(unescape(encodeURIComponent(txt))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); } catch (e) { return ""; }
+  }
+  function urlComprobante(items, total, datos) {
+    if (!items.length) return "";
+    var lote = window.AMB_LOTE ? window.AMB_LOTE() : null;
+    var d = { v: 1, f: FOLIO, t: Date.now(), n: datos.nombre, e: datos.entrega, l: lote ? lote.fecha : "",
+      i: items.map(function (it) { return [codigoItem(it.id), it.nombre, it.q, it.precio, it.detalle || ""]; }) };
+    var enc = b64url(JSON.stringify(d));
+    return enc ? location.origin + "/pedido/#" + enc : "";
+  }
+  function iniciarDatosCliente() {
+    var n = $("cart-nombre"), e = $("cart-entrega");
+    if (!n || !e) return;
+    var g = lsGet(DATOS_KEY) || {};
+    if (g.nombre) n.value = g.nombre;
+    if (g.entrega) e.value = g.entrega;
+    function cambio() { lsSet(DATOS_KEY, datosCliente()); guardarCart(); }
+    n.addEventListener("change", cambio); n.addEventListener("input", function () { clearTimeout(n._t); n._t = setTimeout(cambio, 300); });
+    e.addEventListener("change", cambio);
   }
 
   function guardarCart() {
@@ -1070,10 +1150,27 @@
     var ul = $("cart-list");
     ul.textContent = "";
     items.forEach(function (it) {
-      var li = el("li", "cart-item");
+      var li = el("li", "cart-item" + (it.combo ? " cart-combo" : ""));
       var info = el("div", "cart-info");
-      info.appendChild(el("span", "cart-nombre", it.nombre));
+      info.appendChild(el("span", "cart-nombre", it.combo ? it.nombre : (it.ops && it.ops.length > 1 ? it.sinSabor : it.nombre)));
       info.appendChild(el("span", "cart-precio", money(it.precio) + " c/u"));
+      if (!it.combo && it.ops && it.ops.length > 1) {
+        info.appendChild(selSabor(it.ops, it.id, "Sabor", function (nuevo) { moverClave(it.id, nuevo); }));
+      }
+      if (it.combo) {
+        var lista = el("div", "cart-partes");
+        it.partes.forEach(function (p) {
+          if (p.ops.length > 1) {
+            lista.appendChild(selSabor(p.ops, p.elegido, p.nombre, function (nuevo) {
+              var sel = it.partes.map(function (x) { return x.idx === p.idx ? codigoItem(nuevo) : (x.ops.length > 1 && x.elegido ? codigoItem(x.elegido) : ""); });
+              moverClave(it.id, sel.some(Boolean) ? it.base + "~" + sel.join(",") : it.base);
+            }, true));
+          } else {
+            var fijo = el("p", "cart-parte"); fijo.appendChild(el("span", null, p.nombre)); if (p.sabor) fijo.appendChild(el("b", null, p.sabor)); lista.appendChild(fijo);
+          }
+        });
+        info.appendChild(lista);
+      }
       li.appendChild(info);
       var qty = el("div", "cart-qty");
       var menos = el("button", null, "−"); menos.type = "button"; menos.setAttribute("aria-label", "Quitar uno: " + it.nombre);
@@ -1085,23 +1182,35 @@
       li.appendChild(qty);
       ul.appendChild(li);
     });
+    var faltanTot = items.reduce(function (a, it) { return a + (it.faltan || 0); }, 0);
+    var aviso = $("cart-faltan");
+    if (aviso) { aviso.hidden = !faltanTot; aviso.textContent = faltanTot ? "Elige el sabor de " + plural(faltanTot, "producto", "productos") + " de tu combo para que tu pedido quede completo." : ""; }
     if (!items.length) ul.appendChild(el("li", "cart-vacio", "Tu pedido está vacío."));
 
     var hayPedido = items.some(function (it) { return it.pedido; });
     if (!items.length) FOLIO = nuevoFolio(); // pedido nuevo, folio nuevo
-    var lineas = items.map(function (it, i) {
-      var cod = codigoItem(it.id);
-      return (i + 1) + ". " + it.q + " × " + it.nombre + (it.pedido && !SOLO_PROVEEDOR ? " [bajo pedido]" : "") +
-        " — " + money(it.q * it.precio) + (cod ? "\n    Código: " + cod : "");
+    // Mensaje corto y fácil de leer; el detalle completo (marcas y códigos) va en el comprobante
+    var datos = datosCliente();
+    var anticipo = Math.ceil(total / 2);
+    var comp = urlComprobante(items, total, datos);
+    var lineas = items.map(function (it) {
+      var l = "• " + it.q + " × " + it.corto + " — " + money(it.q * it.precio);
+      if (it.combo) it.partes.forEach(function (p) { l += "\n   – " + p.nombre + ": " + (p.sabor || (p.ops.length > 1 ? "*sabor por elegir*" : "—")); });
+      return l;
     });
-    var msg = "🧾 *Pedido web #" + FOLIO + "*  (" + new Date().toLocaleDateString("es-MX") + ")\n\n" +
-      lineas.join("\n") +
-      "\n\n*Piezas:* " + n + "\n*Total estimado:* " + money(total) +
-      "\n\n¿Me confirman disponibilidad y entrega?";
+    var msg = "*Pedido AMB #" + FOLIO + "* · " + new Date().toLocaleDateString("es-MX") + "\n" +
+      (datos.nombre ? "Nombre: " + datos.nombre + "\n" : "") +
+      (datos.entrega ? "Entrega: " + datos.entrega + "\n" : "") +
+      "\n" + lineas.join("\n") +
+      "\n\n*Total: " + money(total) + "* · " + plural(n, "pieza", "piezas") +
+      "\nAnticipo 50%: " + money(anticipo) +
+      "\nLote: cierra " + loteCuando() +
+      (comp ? "\n\n📄 Comprobante: " + comp : "") +
+      "\n\n¿Me confirman disponibilidad?";
     var notaPed = $("cart-pedido");
     if (notaPed) {
       notaPed.hidden = !hayPedido;
-      notaPed.textContent = hayPedido ? "Los productos bajo pedido llegan en " + ((PROV && PROV.dias) || "10–12 días") + " y se apartan con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo." : "";
+      notaPed.textContent = hayPedido ? "Este lote cierra " + loteCuando() + "; el domingo pedimos todo al proveedor y llega en " + ((PROV && PROV.dias) || "10–12 días") + ". Se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo." : "";
     }
     var send = $("cart-send");
     send.href = waLink(msg);
@@ -1186,6 +1295,7 @@
 
   function iniciar() {
     iniciarFicha();
+    iniciarDatosCliente();
     iniciarCombo();
     $("cart-open").addEventListener("click", abrirCart);
     $("cart-close").addEventListener("click", cerrarCart);
@@ -1252,7 +1362,7 @@
       var partes = [];
       if (nb) partes.push(plural(nb, "producto", "productos") + " con entrega inmediata");
       if (np) partes.push(nb ? np.toLocaleString("es-MX") + " más bajo pedido" : np.toLocaleString("es-MX") + " productos · llegan en " + ((PROV && PROV.dias) || "10–12 días"));
-      var t = partes.join(" y ") + (DATA.combos.length ? " · " + plural(DATA.combos.length, "combo", "combos") : "") + (f ? " · precios del " + f : "") + ".";
+      var t = partes.join(" y ") + " · el lote cierra " + loteCuando() + (DATA.combos.length ? " · " + plural(DATA.combos.length, "combo", "combos") : "") + (f ? " · precios del " + f : "") + ".";
       if ((bodega && bodega.origen === "cache") || origenProv === "cache") t += " Sin conexión: es la última lista guardada; confirma precios por WhatsApp.";
       return t;
     }

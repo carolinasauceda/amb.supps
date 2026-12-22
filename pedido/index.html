@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Comprobante de pedido | AMB Mind and Body</title>
+  <link rel="icon" href="/logo.png">
+  <style>
+    @font-face { font-family: "Unbounded"; src: url("/static/fonts/unbounded-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap }
+    @font-face { font-family: "Outfit"; src: url("/static/fonts/outfit-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap }
+    @font-face { font-family: "Outfit"; src: url("/static/fonts/outfit-latin-600-normal.woff2") format("woff2"); font-weight: 500 600; font-display: swap }
+    @font-face { font-family: "Outfit"; src: url("/static/fonts/outfit-latin-700-normal.woff2") format("woff2"); font-weight: 700 900; font-display: swap }
+    :root { --navy: #0a234d; --ink: #14141c; --mute: #6b6b78; --line: #e3e3ea; --acc: #f2c230 }
+    * { box-sizing: border-box }
+    body { margin: 0; background: #e9e9ef; color: var(--ink); font: 400 15px/1.5 "Outfit", system-ui, sans-serif }
+    .barra { max-width: 820px; margin: 20px auto 0; padding: 0 16px; display: flex; gap: 10px; flex-wrap: wrap }
+    .barra a, .barra button { font: 600 .95rem "Outfit", sans-serif; border-radius: 999px; padding: 10px 18px; border: 0; cursor: pointer; text-decoration: none }
+    .b-acc { background: var(--acc); color: #111 } .b-nav { background: var(--navy); color: #fff } .b-ghost { background: #fff; color: var(--navy); border: 1px solid var(--line) !important }
+    .hoja { max-width: 820px; margin: 14px auto 40px; background: #fff; border-radius: 14px; box-shadow: 0 6px 30px rgba(10, 35, 77, .12); overflow: hidden }
+    .cab { background: var(--navy); color: #fff; padding: 22px 28px; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap }
+    .marca { display: flex; gap: 14px; align-items: center }
+    .marca img { width: 54px; height: 54px; border-radius: 10px; background: #000; object-fit: contain }
+    .marca b { font: 800 1.05rem "Unbounded", sans-serif; display: block; letter-spacing: .01em }
+    .marca span { font-size: .85rem; opacity: .8 }
+    .folio { text-align: right }
+    .folio .t { font: 800 .8rem "Unbounded", sans-serif; letter-spacing: .12em; color: var(--acc) }
+    .folio .n { font: 800 1.6rem "Unbounded", sans-serif }
+    .folio .f { font-size: .85rem; opacity: .85 }
+    .cuerpo { padding: 22px 28px 28px }
+    .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px }
+    .dato { background: #f6f6f9; border-radius: 10px; padding: 10px 14px }
+    .dato small { display: block; color: var(--mute); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase }
+    .dato b { font-weight: 600 }
+    table { width: 100%; border-collapse: collapse }
+    th { text-align: left; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); border-bottom: 2px solid var(--navy); padding: 8px 6px }
+    td { border-bottom: 1px solid var(--line); padding: 10px 6px; vertical-align: top }
+    td.num, th.num { text-align: right; white-space: nowrap }
+    td.cant { font-weight: 700; color: var(--navy) }
+    .prod b { font-weight: 600 } .prod small { display: block; color: var(--mute); font-size: .82rem }
+    .cod { font-family: ui-monospace, Menlo, monospace; font-size: .82rem; color: var(--mute) }
+    .tot { margin: 16px 0 0 auto; width: min(320px, 100%) }
+    .tot div { display: flex; justify-content: space-between; padding: 6px 0 }
+    .tot .g { border-top: 2px solid var(--navy); margin-top: 4px; padding-top: 10px; font: 800 1.15rem "Unbounded", sans-serif; color: var(--navy) }
+    .tot .a { color: #0f7a43; font-weight: 700 }
+    .cond { margin-top: 22px; padding: 14px 16px; border-radius: 10px; background: #fff8df; font-size: .88rem; color: #4a4020 }
+    .cond b { color: #2c2510 }
+    .pie { margin-top: 18px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .85rem; color: var(--mute) }
+    .vacio { padding: 40px 28px; text-align: center }
+    @media (max-width: 600px) { .cab, .cuerpo { padding-left: 16px; padding-right: 16px } .folio { text-align: left } th.cod-h, td.cod { display: none } }
+    @media print { body { background: #fff } .barra { display: none } .hoja { box-shadow: none; margin: 0; border-radius: 0; max-width: none }
+      .cab { -webkit-print-color-adjust: exact; print-color-adjust: exact } .cond, .dato { -webkit-print-color-adjust: exact; print-color-adjust: exact } }
+  </style>
+</head>
+<body>
+  <div class="barra">
+    <button type="button" class="b-nav" id="imprimir">Guardar PDF / Imprimir</button>
+    <a class="b-acc" id="wa" href="https://wa.me/528683627506" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+    <a class="b-ghost" href="/catalogo/">Volver al catálogo</a>
+  </div>
+  <main class="hoja" id="hoja">
+    <div class="vacio" id="vacio"><p>Este comprobante no se pudo leer. Arma tu pedido en el <a href="/catalogo/">catálogo</a>.</p></div>
+  </main>
+  <script>
+  (function () {
+    var WA = "528683627506";
+    function $(id) { return document.getElementById(id); }
+    function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+    function money(n) { return "$" + Math.round(Number(n) || 0).toLocaleString("es-MX"); }
+    function leer() {
+      try {
+        var h = location.hash.slice(1); if (!h) return null;
+        var b = h.replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
+        var d = JSON.parse(decodeURIComponent(escape(atob(b))));
+        if (!d || !Array.isArray(d.i) || !d.i.length || d.i.length > 60) return null;
+        return d;
+      } catch (e) { return null; }
+    }
+    $("imprimir").addEventListener("click", function () { window.print(); });
+    var d = leer();
+    if (!d) return;
+    var folio = String(d.f || "").replace(/[^A-Z0-9]/gi, "").slice(0, 8);
+    var fecha = new Date(Number(d.t) || Date.now());
+    var items = d.i.map(function (x) {
+      return { cod: String(x[0] || "").slice(0, 20), nombre: String(x[1] || "").slice(0, 140), q: Math.max(1, Math.min(99, Math.floor(Number(x[2]) || 1))),
+        precio: Math.max(0, Number(x[3]) || 0), det: String(x[4] || "").slice(0, 200) };
+    });
+    var total = 0, piezas = 0; items.forEach(function (it) { total += it.q * it.precio; piezas += it.q; });
+    var anticipo = Math.ceil(total / 2);
+    document.title = "Pedido #" + folio + " | AMB Mind and Body";
+
+    var hoja = $("hoja"); hoja.textContent = "";
+    var cab = el("header", "cab");
+    var m = el("div", "marca"); var img = el("img"); img.src = "/logo.png"; img.alt = "AMB"; m.appendChild(img);
+    var mt = el("div"); mt.appendChild(el("b", null, "AMB MIND AND BODY")); mt.appendChild(el("span", null, "Suplementos deportivos · Matamoros, Tamps.")); m.appendChild(mt);
+    cab.appendChild(m);
+    var fo = el("div", "folio"); fo.appendChild(el("div", "t", "PEDIDO WEB")); fo.appendChild(el("div", "n", "#" + folio));
+    fo.appendChild(el("div", "f", fecha.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }) + " · " + fecha.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })));
+    cab.appendChild(fo); hoja.appendChild(cab);
+
+    var cu = el("div", "cuerpo");
+    var datos = el("div", "datos");
+    function dato(k, v) { if (!v) return; var x = el("div", "dato"); x.appendChild(el("small", null, k)); x.appendChild(el("b", null, v)); datos.appendChild(x); }
+    dato("Cliente", String(d.n || "").slice(0, 40) || "—");
+    dato("Entrega", String(d.e || "").slice(0, 30) || "Por confirmar");
+    dato("Lote", d.l ? "Cierra el sábado " + String(d.l).slice(0, 30) : "Semana en curso");
+    dato("Condiciones", "50% anticipo · resto al recibir");
+    cu.appendChild(datos);
+
+    var t = el("table"), th = el("thead"), tr = el("tr");
+    [["Cant.", ""], ["Producto", ""], ["Código", "cod-h"], ["Precio", "num"], ["Importe", "num"]].forEach(function (c) { tr.appendChild(el("th", c[1], c[0])); });
+    th.appendChild(tr); t.appendChild(th);
+    var tb = el("tbody");
+    items.forEach(function (it) {
+      var r = el("tr");
+      r.appendChild(el("td", "cant", String(it.q)));
+      var p = el("td", "prod"); p.appendChild(el("b", null, it.nombre)); if (it.det) p.appendChild(el("small", null, "Incluye: " + it.det)); r.appendChild(p);
+      r.appendChild(el("td", "cod", it.cod || "Combo"));
+      r.appendChild(el("td", "num", money(it.precio)));
+      r.appendChild(el("td", "num", money(it.q * it.precio)));
+      tb.appendChild(r);
+    });
+    t.appendChild(tb); cu.appendChild(t);
+
+    var tot = el("div", "tot");
+    function fila(a, b, c) { var x = el("div", c); x.appendChild(el("span", null, a)); x.appendChild(el("span", null, b)); tot.appendChild(x); }
+    fila("Piezas", String(piezas));
+    fila("Total estimado", money(total), "g");
+    fila("Anticipo (50%)", money(anticipo), "a");
+    fila("Resta al recibir", money(total - anticipo));
+    cu.appendChild(tot);
+
+    var cond = el("div", "cond");
+    cond.appendChild(el("b", null, "Cómo sigue tu pedido: "));
+    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp; apartas con el 50%. Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan en 10–12 días. Producto original. Total sujeto a confirmación; el envío a domicilio se cotiza aparte."));
+    cu.appendChild(cond);
+    var pie = el("div", "pie"); pie.appendChild(el("span", null, "WhatsApp 868 362 7506 · @amb.supps · ambsuplementos.com")); pie.appendChild(el("span", null, "Folio " + folio));
+    cu.appendChild(pie);
+    hoja.appendChild(cu);
+
+    $("wa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("Hola, envío mi pedido AMB #" + folio + " (" + money(total) + "). Comprobante: " + location.href);
+  })();
+  </script>
+</body>
+</html>

@@ -198,3 +198,27 @@ document.addEventListener("click", function (e) {
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: "catalogo_click", catalogo_origen: a.getAttribute("data-catalogo"), link_url: a.href });
 });
+
+/*
+ * Lote semanal: los pedidos de lunes a sábado se piden al proveedor el domingo.
+ * window.AMB_LOTE() da la fecha de cierre (sábado) del lote actual; los domingos ya cuenta el lote siguiente.
+ * Llena cualquier elemento con data-lote="frase" | "cierre".
+ */
+window.AMB_LOTE = function (hoy) {
+  hoy = hoy || new Date();
+  var d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  var faltan = (6 - d.getDay() + 7) % 7; // días para el sábado (0 si hoy es sábado)
+  if (d.getDay() === 0) faltan = 6; // domingo: ya es el lote siguiente
+  var cierre = new Date(d.getFullYear(), d.getMonth(), d.getDate() + faltan);
+  var fecha = cierre.toLocaleDateString("es-MX", { day: "numeric", month: "long" });
+  var cuando = faltan === 0 ? "hoy sábado " + fecha : (faltan === 1 ? "mañana sábado " + fecha : "el sábado " + fecha);
+  return { cierre: cierre, fecha: fecha, cuando: cuando, frase: "El lote de esta semana cierra " + cuando + "." };
+};
+(function () {
+  var l = window.AMB_LOTE();
+  document.querySelectorAll("[data-lote]").forEach(function (e) {
+    var k = e.getAttribute("data-lote");
+    if (k === "frase") e.textContent = l.frase;
+    else if (k === "cierre") e.textContent = l.cuando;
+  });
+})();
