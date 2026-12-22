@@ -1,0 +1,69 @@
+{
+  "nota": "Combos de la página. precio = precio del combo; lista = suma de los productos por separado. Los costos son de la lista del 17 dic 2026. imagen = arte cuadrado para la tarjeta del catálogo; promo = arte vertical 3:4 para el carrusel de inicio y la ficha del combo (si no hay, se usa imagen).",
+  "combos": [
+    {
+      "id": "combo-cbum",
+      "marca": "RAW",
+      "nombre": "Combo Cbum",
+      "destacado": true,
+      "incluye": "Cbum Itholate 2 lbs + Cbum Essential PWO 30 serv + Creatine Monohydrate 50 serv",
+      "productos": [
+        "531934337",
+        "632096514",
+        "531841978"
+      ],
+      "precio": 1389,
+      "lista": 1477,
+      "imagen": "/static/img/combos/combo-cbum.webp",
+      "promo": "/static/img/combos/combo-cbum-navidad.webp"
+    },
+    {
+      "id": "combo-venom",
+      "marca": "Dragon Pharma",
+      "nombre": "Combo Venom",
+      "destacado": true,
+      "incluye": "Venom Inferno 20 serv + Creatine Monohydrate 300 grs + Wheyphorm 2 lbs",
+      "productos": [
+        "532058281",
+        "531669667",
+        "532020884"
+      ],
+      "precio": 1569,
+      "lista": 1667,
+      "imagen": "/static/img/combos/combo-venom.webp",
+      "promo": "/static/img/combos/combo-venom-navidad.webp"
+    },
+    {
+      "id": "clasico-gold",
+      "marca": "Optimum Nutrition",
+      "nombre": "Clásico Gold",
+      "destacado": true,
+      "incluye": "100% Whey Gold Std 5 lbs + Creatine Powder 300 grs + Gold Std PRE-Workout 30 serv",
+      "productos": [
+        "364431",
+        "114245",
+        "531626708"
+      ],
+      "precio": 2379,
+      "lista": 2507,
+      "imagen": "/static/img/combos/clasico-gold.webp",
+      "promo": "/static/img/combos/clasico-gold-navidad.webp"
+    },
+    {
+      "id": "she-fit-completo",
+      "marca": "She Fit",
+      "nombre": "She Fit Completo",
+      "destacado": true,
+      "incluye": "She Fit Woman Protein 3 lbs + She Fit Women Creatine 490 grs + Colageno Hidrolizado Ultra 30 serv",
+      "productos": [
+        "531961282",
+        "532070320",
+        "531244290"
+      ],
+      "precio": 1199,
+      "lista": 1287,
+      "imagen": "/static/img/combos/she-fit-completo.webp",
+      "promo": "/static/img/combos/she-fit-completo-navidad.webp"
+    }
+  ]
+}
