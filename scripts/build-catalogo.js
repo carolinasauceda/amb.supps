@@ -95,13 +95,24 @@ function fotosLocales() {
     } catch (e) { console.warn('[cat] aviso: content/catalogo-curado.json no se pudo leer: ' + e.message); }
   }
   console.log('[cat] productos elegidos para la página: ' + (MOSTRAR.length || 'todos'));
-  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ productos: mapa, lineas: LINEAS, mostrar: MOSTRAR }));
+  // Combos de una marca (content/combos.json)
+  COMBOS = [];
+  const cf = path.join(ROOT, 'content', 'combos.json');
+  if (fs.existsSync(cf)) {
+    try {
+      const j = JSON.parse(fs.readFileSync(cf, 'utf8'));
+      COMBOS = (Array.isArray(j) ? j : j.combos || []).filter((k) => k && k.nombre && Number(k.precio) > 0);
+    } catch (e) { console.warn('[cat] aviso: content/combos.json no se pudo leer: ' + e.message); }
+  }
+  console.log('[cat] combos: ' + COMBOS.length);
+  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ productos: mapa, lineas: LINEAS, mostrar: MOSTRAR, combos: COMBOS }));
   console.log('[cat] fotos de productos en GitHub: ' + Object.keys(mapa).length);
   return mapa;
 }
 
 // Lee la lista del proveedor (publico/proveedor + partes) y la deja con el formato de limpiar()
 let FOTOS = {};
+let COMBOS = [];
 let LINEAS = {};
 let MOSTRAR = [];
 async function leer() {
@@ -246,6 +257,43 @@ function schema(grupos) {
   return { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Catálogo AMB Mind and Body', itemListElement: items };
 }
 
+
+// Carrusel de combos en la página de inicio (dist/index.html, entre <!-- COMBOS-HOME:START --> y <!-- COMBOS-HOME:END -->).
+// Usa el arte "promo" (vertical) o "imagen" de content/combos.json; sin arte no sale en el carrusel.
+const pesos = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
+const rutaArte = (r) => (typeof r === 'string' && /^\/static\/img\/combos\/[\w-]+\.(webp|jpg|png)$/.test(r) ? r : '');
+function combosInicio() {
+  const file = path.join(DIST, 'index.html');
+  if (!fs.existsSync(file)) return;
+  let html = fs.readFileSync(file, 'utf8');
+  const re = /(<!-- COMBOS-HOME:START[^>]*-->)[\s\S]*?(<!-- COMBOS-HOME:END -->)/;
+  if (!re.test(html)) return;
+  const lista = COMBOS.filter((k) => rutaArte(k.promo) || rutaArte(k.imagen));
+  let bloque = '';
+  if (lista.length) {
+    const item = (k, copia) => {
+      const arte = rutaArte(k.promo) || rutaArte(k.imagen);
+      const vertical = !!rutaArte(k.promo);
+      const ahorro = Number(k.lista) > Number(k.precio) ? Number(k.lista) - Number(k.precio) : 0;
+      const href = '/catalogo/?combo=' + encodeURIComponent(k.id || '');
+      return '<li class="cmb-item"' + (copia ? ' aria-hidden="true"' : '') + '><a class="cmb-card" href="' + href + '"' + (copia ? ' tabindex="-1"' : '') + ' data-combo="' + esc(k.id) + '">' +
+        '<img src="' + arte + '" alt="' + (copia ? '' : esc(k.nombre + ': ' + (k.incluye || ''))) + '" width="' + (vertical ? 450 : 600) + '" height="600" loading="lazy" decoding="async"' + (vertical ? '' : ' class="cuadrada"') + '>' +
+        '<span class="cmb-info"><span class="cmb-nombre">' + esc(k.nombre) + '</span>' +
+        '<span class="cmb-precio">' + pesos(k.precio) + (ahorro ? ' <s>' + pesos(k.lista) + '</s>' : '') + '</span>' +
+        (ahorro ? '<span class="cmb-ahorro">Ahorras ' + pesos(ahorro) + '</span>' : '') +
+        '<span class="cmb-ver">Ver qué incluye →</span></span></a></li>';
+    };
+    bloque = '\n      <section id="combos" class="cmb">\n' +
+      '        <div class="cmb-head"><div><h2>Combos de la semana</h2><p class="sub">Proteína, pre y creatina de una sola marca, más baratos que por separado. Tú eliges los sabores.</p></div>' +
+      '<a class="btn ghost" href="/catalogo/?cat=Combos">Ver todos los combos</a></div>\n' +
+      '        <div class="cmb-carril"><ul class="cmb-pista" style="--n:' + lista.length + '">' +
+      lista.map((k) => item(k, false)).join('') + lista.map((k) => item(k, true)).join('') +
+      '</ul></div>\n      </section>\n      ';
+  }
+  fs.writeFileSync(file, html.replace(re, (m, a, b) => a + bloque + b));
+  console.log('[cat] combos en inicio: ' + lista.length);
+}
+
 function reemplazar(html, re, valor) {
   if (!re.test(html)) throw new Error('faltan los marcadores ' + re.source.slice(0, 20));
   return html.replace(re, (m, a, b) => a + valor + b);
@@ -255,6 +303,7 @@ function reemplazar(html, re, valor) {
   const page = path.join(DIST, 'catalogo', 'index.html');
   if (!fs.existsSync(page)) { warn('no existe dist/catalogo/index.html; se omite.'); return; }
   try { FOTOS = fotosLocales(); } catch (e) { warn('no se pudieron leer las fotos de productos: ' + e.message); }
+  try { combosInicio(); } catch (e) { warn('no se pudo armar el carrusel de combos: ' + e.message); }
   let grupos;
   try {
     const raw = await leer();

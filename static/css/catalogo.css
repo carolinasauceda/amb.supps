@@ -1050,3 +1050,68 @@ body.ficha-abierta { overflow: hidden }
 .cat-foto { background: #e9e9ee }
 .cat-foto img { mix-blend-mode: multiply }
 .cat-foto.sin-foto { background: #e1e1e7 }
+
+/* Celular: encabezado del catálogo más corto para que los productos aparezcan antes */
+@media (max-width: 560px) {
+  .cat-hero { padding-bottom: 14px }
+  .cat-hero .hero-body { padding-top: 8px }
+  .cat-hero h1 { font-size: 1.55rem }
+  .cat-hero .hero-body p:not(.cat-lugar) { font-size: .92rem; line-height: 1.45 }
+  .hero .cat-lugar, .cat-lugar { margin-bottom: 8px; font-size: .8rem }
+}
+
+/* ===== Combos de marca: los productos del combo lado a lado ===== */
+.cat-combos { margin: 6px 0 38px; padding-bottom: 30px; border-bottom: 1px solid var(--line) }
+.cat-combos h2 { margin: 0 0 4px }
+.cat-combos .sub { margin: 0 0 18px }
+.combo-fotos { position: relative; display: block }
+.combo-fotos img { position: absolute; bottom: 13%; height: 66%; object-fit: contain; object-position: center bottom; padding: 0; mix-blend-mode: multiply }
+.combo-fotos.n3 img { width: 31% }
+.combo-fotos.n3 img:nth-child(1) { left: 3% }
+.combo-fotos.n3 img:nth-child(2) { left: 34.5%; height: 74% }
+.combo-fotos.n3 img:nth-child(3) { right: 3% }
+.combo-fotos.n2 img { width: 44% }
+.combo-fotos.n2 img:nth-child(1) { left: 5%; height: 74% }
+.combo-fotos.n2 img:nth-child(2) { right: 5% }
+.combo-fotos.n1 img { width: 70%; left: 15% }
+.combo-pct { position: absolute; top: 10px; left: 10px; z-index: 4; padding: 4px 9px; border-radius: 6px; background: var(--acc); color: var(--acc-ink); font: 800 .78rem var(--f-tit) }
+.cat-combo .cat-donde { margin: 2px 0 0; color: var(--mute); font-size: .84rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+.cat-combo h3 { min-height: 0 }
+.cat-combo .cat-ahorro { color: #4cc48a; font-size: .84rem; font-weight: 700; margin-top: 4px }
+.cat-combo .cat-precio s { font: 500 .8rem var(--f-txt); color: var(--mute); opacity: 1; margin-left: 4px }
+.combo-ver, .combo-ver:hover { grid-column: 1 / -1; justify-self: start; width: auto; background: transparent; color: var(--acc); border: 1.5px solid var(--acc); padding: 10px 18px }
+
+/* Arte de combos (Canva): imagen cuadrada completa, sin mezcla de fondo */
+.cat-card.cat-combo .cat-foto.combo-arte{aspect-ratio:1/1;background:#fff;padding:0;overflow:hidden}
+.cat-card.cat-combo .cat-foto.combo-arte img{width:100%;height:100%;padding:0;object-fit:cover;mix-blend-mode:normal;filter:none;display:block}
+
+/* ---------- Ficha del combo ---------- */
+.cat-combo .cat-abrible { cursor: pointer }
+.cat-combo h3 .cat-abrir-txt { color: inherit; text-decoration: none }
+.cat-combo h3 .cat-abrir-txt:hover { text-decoration: underline }
+.cat-ver-combo { background: none; border: 0; padding: 0; margin: 2px 0 8px; color: var(--acc); font: 600 .9rem var(--f-txt); cursor: pointer; text-align: left }
+.cat-ver-combo:hover { text-decoration: underline }
+.cmbf-arte { border-radius: 10px; overflow: hidden; background: #f5efe4 }
+.cmbf-arte img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover }
+.cmbf-arte.cuadrada img { aspect-ratio: 1 / 1 }
+.cmbf-arte.combo-fotos { display: flex; gap: 4%; padding: 10%; background: #e9e9ee; aspect-ratio: 1 / 1; align-items: center }
+.cmbf-arte.combo-fotos img { flex: 1; min-width: 0; aspect-ratio: auto; object-fit: contain; mix-blend-mode: multiply }
+.cmbf-ahorro { color: #6fd39a; font-weight: 600; margin: -4px 0 12px }
+.ficha-precio s { font-family: var(--f-txt); font-size: .55em; color: var(--mute); font-weight: 400; margin-left: 6px }
+.cmbf-lista { list-style: none; counter-reset: cmbf; margin: 0; padding: 0; display: grid; gap: 12px }
+.cmbf-item { counter-increment: cmbf; display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: start;
+  border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--card); position: relative }
+.cmbf-item::before { content: counter(cmbf); position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--acc); color: #111; font: 800 .75rem/22px var(--f-tit); text-align: center; z-index: 1 }
+.cmbf-foto { width: 96px; aspect-ratio: 1 / 1; border-radius: 8px; background: #e9e9ee; display: grid; place-items: center; overflow: hidden }
+.cmbf-foto img { width: 86%; height: 86%; object-fit: contain; mix-blend-mode: multiply }
+.cmbf-foto.sin::after { content: "AMB"; font: 800 .9rem var(--f-tit); color: #9a9aa3 }
+.cmbf-txt p { margin: 0 }
+.cmbf-tipo { color: var(--acc); font-size: .72rem; font-weight: 700; letter-spacing: .08em }
+.cmbf-n { font-weight: 700; font-size: 1.05rem; line-height: 1.25; margin: 2px 0 6px !important }
+.cmbf-datos { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 2px; font-size: .92rem }
+.cmbf-datos li::before { content: "· "; color: var(--acc) }
+.cmbf-desc { color: var(--mute); font-size: .88rem }
+.cmbf-verp { background: none; border: 0; padding: 0; margin-top: 6px; color: var(--acc); font: 600 .88rem var(--f-txt); cursor: pointer }
+.cmbf-verp:hover { text-decoration: underline }
+@media (min-width: 760px) { .cmbf-item { grid-template-columns: 120px 1fr } .cmbf-foto { width: 120px } }

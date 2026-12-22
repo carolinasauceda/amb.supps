@@ -129,6 +129,12 @@
         <p class="cat-aviso">Imágenes ilustrativas; el sabor y el tamaño pueden variar.</p>
         <p class="cat-resultados" id="cat-resultados"></p>
 
+        <div id="combos" class="cat-combos" hidden>
+          <h2>Combos</h2>
+          <p class="sub">Todo de una sola marca y más barato que por separado. Tú eliges los sabores.</p>
+          <div class="cat-grid" id="combo-grid"></div>
+        </div>
+
         <div class="cat-grid" id="cat-grid" aria-busy="true">
           <!-- CAT:START (no editar a mano: scripts/build-catalogo.js pone aquí los productos al publicar) -->
           <div class="cat-card cat-skel" aria-hidden="true"></div>
@@ -146,12 +152,6 @@
             <a class="btn" href="https://wa.me/528683627506?text=Hola%2C%20vi%20su%20p%C3%A1gina%20web%20y%20quiero%20la%20lista%20de%20precios." target="_blank" rel="noopener">Pedir lista por WhatsApp</a>
           </div>
         </noscript>
-      </section>
-
-      <section id="combos" class="cat-section" hidden>
-        <h2>Combos</h2>
-        <p class="sub">Proteína, pre-entreno y creatina juntos, a mejor precio que por separado.</p>
-        <div class="cat-grid" id="combo-grid"></div>
       </section>
 
       <section>
@@ -232,6 +232,35 @@
       <section class="ficha-sec" id="ficha-rel-sec" hidden>
         <h3>Productos relacionados</h3>
         <div class="ficha-fila" id="ficha-rel"></div>
+      </section>
+    </div>
+  </dialog>
+  <dialog class="ficha cmbf" id="cmbf" aria-labelledby="cmbf-nombre">
+    <div class="ficha-barra">
+      <nav class="ficha-ruta" aria-label="Ruta del combo"><a href="/catalogo/">Catálogo</a> <span aria-hidden="true">›</span> <a href="/catalogo/?cat=Combos" id="cmbf-ruta">Combos</a></nav>
+      <button type="button" class="cart-x" id="cmbf-x" aria-label="Cerrar combo" autofocus>✕</button>
+    </div>
+    <div class="ficha-scroll">
+      <div class="ficha-main">
+        <div>
+          <div class="cmbf-arte" id="cmbf-arte"></div>
+          <p class="ficha-aviso">Imagen ilustrativa; tú eliges los sabores.</p>
+        </div>
+        <div class="ficha-info">
+          <p class="ficha-marca" id="cmbf-marca"></p>
+          <h2 id="cmbf-nombre"></h2>
+          <p class="ficha-precio" id="cmbf-precio"></p>
+          <p class="cmbf-ahorro" id="cmbf-ahorro"></p>
+          <div class="ficha-comprar">
+            <button type="button" class="btn ficha-add" id="cmbf-add">Agregar combo al pedido</button>
+          </div>
+          <p class="ficha-llega" id="cmbf-llega"></p>
+          <a class="ficha-asesor" id="cmbf-wa" href="#" target="_blank" rel="noopener" data-wa="combo_sabores">Elegir sabores por WhatsApp →</a>
+        </div>
+      </div>
+      <section class="ficha-sec">
+        <h3>Qué incluye</h3>
+        <ol class="cmbf-lista" id="cmbf-lista"></ol>
       </section>
     </div>
   </dialog>

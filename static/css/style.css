@@ -979,3 +979,34 @@ button, input, select, textarea { font-family: inherit }
 /* Crédito del pie de página con enlace al desarrollador */
 .credit a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .35) }
 .credit a:hover, .credit a:focus-visible { color: var(--acc); text-decoration-color: currentColor }
+
+/* ---------- Carrusel de combos (inicio) ---------- */
+.cmb-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px }
+.cmb-head .sub { margin-bottom: 0 }
+.cmb-carril { overflow: hidden; margin: 0 -20px; padding: 4px 0 8px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent) }
+.cmb-pista { list-style: none; margin: 0; padding: 0; display: flex; width: max-content;
+  animation: cmb-mover calc(var(--n, 4) * 7s) linear infinite }
+.cmb-carril:hover .cmb-pista, .cmb-carril:focus-within .cmb-pista, .cmb-carril:active .cmb-pista { animation-play-state: paused }
+@keyframes cmb-mover { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+.cmb-item { width: 250px; margin-right: 18px; flex: none }
+.cmb-card { display: block; height: 100%; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  background: var(--card); color: var(--ink); text-decoration: none; transition: border-color .2s, transform .2s }
+.cmb-card:hover, .cmb-card:focus-visible { border-color: var(--acc); transform: translateY(-3px) }
+.cmb-card:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px }
+.cmb-card img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; background: #f5efe4 }
+.cmb-card img.cuadrada { aspect-ratio: 1 / 1; background: #fff }
+.cmb-info { display: grid; gap: 2px; padding: 12px 14px 14px }
+.cmb-nombre { font-weight: 700; font-size: 1.05rem }
+.cmb-precio { font-family: var(--f-tit); font-size: 1.15rem }
+.cmb-precio s { font-family: var(--f-txt); font-size: .85rem; color: var(--mute); font-weight: 400; margin-left: 4px }
+.cmb-ahorro { color: #6fd39a; font-weight: 600; font-size: .9rem }
+.cmb-ver { color: var(--acc); font-weight: 600; font-size: .9rem; margin-top: 6px }
+@media (min-width: 900px) { .cmb-item { width: 280px } .cmb-carril { margin: 0 } }
+@media (prefers-reduced-motion: reduce) {
+  .cmb-carril { overflow-x: auto; scroll-snap-type: x mandatory; -webkit-mask-image: none; mask-image: none }
+  .cmb-pista { animation: none }
+  .cmb-item { scroll-snap-align: start }
+  .cmb-item[aria-hidden="true"] { display: none }
+}
