@@ -67,25 +67,63 @@
     function $(id) { return document.getElementById(id); }
     function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
     function money(n) { return "$" + Math.round(Number(n) || 0).toLocaleString("es-MX"); }
-    function leer() {
-      try {
-        var h = location.hash.slice(1); if (!h) return null;
-        try { h = decodeURIComponent(h); } catch (e) { /* ya venía sin codificar */ }
-        h = h.replace(/\s+/g, "");
-        var b = h.replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
-        var d = JSON.parse(decodeURIComponent(escape(atob(b))));
-        if (!d || !Array.isArray(d.i) || !d.i.length || d.i.length > 60) return null;
-        return d;
-      } catch (e) { return null; }
+    function leerV1(h) {
+      var bb = h.replace(/-/g, "+").replace(/_/g, "/"); while (bb.length % 4) bb += "=";
+      var d = JSON.parse(decodeURIComponent(escape(atob(bb))));
+      if (!d || !Array.isArray(d.i) || !d.i.length || d.i.length > 60) return null;
+      return d;
+    }
+    // v2 (corto): 2.FOLIO.fecha36.entrega.nombre.items — items: "codigo:cant:precio[:sabores|!nombre]"
+    function leerV2(h, nom) {
+      var p = h.split("."); if (p.length < 6) return null;
+      var items = p.slice(5).join(".").split(",").filter(Boolean).slice(0, 60).map(function (x) {
+        var f = x.split(":"), id = f[0], q = f[1], precio = f[2], extra = f.slice(3).join(":");
+        var combo = nom.combos[id];
+        if (combo) {
+          var sel = extra ? extra.split("-") : [];
+          var det = combo.p.map(function (c, i) {
+            var elegido = sel[i] || "", n = nom.productos[elegido || c] || ("Código " + (elegido || c));
+            if (!elegido) n = n.replace(/\s*\([^)]*\)$/, "") + " — sabor por elegir";
+            return n + " [" + (elegido || c) + "]";
+          }).join(" + ");
+          return [ "", combo.n, q, precio, det ];
+        }
+        var nombre = extra.charAt(0) === "!" ? decodeURIComponent(extra.slice(1)) : (nom.productos[id] || "Producto código " + id);
+        return [id, nombre, q, precio, ""];
+      });
+      if (!items.length) return null;
+      var e = p[3] === "d" ? "A domicilio" : p[3] === "r" ? "Recojo en persona" : "";
+      var t = parseInt(p[2], 36) || Date.now();
+      return { f: p[1], t: t, e: e, n: decodeURIComponent((p[4] || "").replace(/\+/g, " ")), l: loteDe(new Date(t)), i: items };
+    }
+    function loteDe(hoy) {
+      var d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      var faltan = (6 - d.getDay() + 7) % 7; if (d.getDay() === 0) faltan = 6;
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate() + faltan).toLocaleDateString("es-MX", { day: "numeric", month: "long" });
+    }
+    function hashLimpio() {
+      var h = location.hash.slice(1);
+      if (/^2%2E/i.test(h)) { try { h = decodeURIComponent(h); } catch (e) { /* nada */ } } // si el navegador codificó los puntos
+      return h.replace(/\s+/g, "");
+    }
+    function cargar(listo) {
+      var h = hashLimpio(); if (!h) return listo(null);
+      if (/^2\./.test(h)) {
+        fetch("/pedido/nombres.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : { productos: {}, combos: {} }; })
+          .catch(function () { return { productos: {}, combos: {} }; })
+          .then(function (nom) { try { listo(leerV2(h, { productos: nom.productos || {}, combos: nom.combos || {} })); } catch (e) { listo(null); } });
+        return;
+      }
+      try { var raw = h; try { raw = decodeURIComponent(h); } catch (e) { /* nada */ } listo(leerV1(raw)); } catch (e) { listo(null); }
     }
     $("imprimir").addEventListener("click", function () { window.print(); });
-    var d = leer();
-    if (!d) return;
+    cargar(function (d) { if (d) pintar(d); });
+    function pintar(d) {
     var folio = String(d.f || "").replace(/[^A-Z0-9]/gi, "").slice(0, 8);
     var fecha = new Date(Number(d.t) || Date.now());
     var items = d.i.map(function (x) {
       return { cod: String(x[0] || "").slice(0, 20), nombre: String(x[1] || "").slice(0, 140), q: Math.max(1, Math.min(99, Math.floor(Number(x[2]) || 1))),
-        precio: Math.max(0, Number(x[3]) || 0), det: String(x[4] || "").slice(0, 200) };
+        precio: Math.max(0, Number(x[3]) || 0), det: String(x[4] || "").slice(0, 800) };
     });
     var total = 0, piezas = 0; items.forEach(function (it) { total += it.q * it.precio; piezas += it.q; });
     var anticipo = Math.ceil(total / 2);
@@ -116,7 +154,7 @@
     items.forEach(function (it) {
       var r = el("tr");
       r.appendChild(el("td", "cant", String(it.q)));
-      var p = el("td", "prod"); p.appendChild(el("b", null, it.nombre)); if (it.det) p.appendChild(el("small", null, "Incluye: " + it.det)); r.appendChild(p);
+      var p = el("td", "prod"); p.appendChild(el("b", null, it.nombre)); if (it.det) it.det.split(" + ").forEach(function (x) { p.appendChild(el("small", null, "• " + x)); }); r.appendChild(p);
       r.appendChild(el("td", "cod", it.cod || "Combo"));
       r.appendChild(el("td", "num", money(it.precio)));
       r.appendChild(el("td", "num", money(it.q * it.precio)));
@@ -141,6 +179,7 @@
     hoja.appendChild(cu);
 
     $("wa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("Hola, envío mi pedido AMB #" + folio + " (" + money(total) + "). Comprobante: " + location.href);
+    }
   })();
   </script>
 </body>

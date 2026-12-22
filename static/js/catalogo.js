@@ -1099,17 +1099,21 @@
     var n = $("cart-nombre"), e = $("cart-entrega");
     return { nombre: n ? n.value.trim().slice(0, 40) : "", entrega: e ? e.value : "" };
   }
-  function b64url(txt) {
-    // Base64 normal (sin "_" ni "-"): WhatsApp usa _ y ~ para dar formato y rompía el link
-    try { return btoa(unescape(encodeURIComponent(txt))).replace(/=+$/, ""); } catch (e) { return ""; }
-  }
+  // Link corto del comprobante: solo folio, fecha, entrega, nombre y "código:cantidad:precio" de cada línea.
+  // Los nombres los pone /pedido/ desde nombres.json (los productos fuera de la página llevan su nombre en el link).
+  // Sin "_", "~", "*" ni "`": WhatsApp los usa para dar formato y rompían el link.
+  function enc(t) { return encodeURIComponent(t).replace(/[!'()*.,:_~-]/g, function (c) { return "%" + c.charCodeAt(0).toString(16).toUpperCase(); }); }
   function urlComprobante(items, total, datos) {
     if (!items.length) return "";
-    var lote = window.AMB_LOTE ? window.AMB_LOTE() : null;
-    var d = { v: 1, f: FOLIO, t: Date.now(), n: datos.nombre, e: datos.entrega, l: lote ? lote.fecha : "",
-      i: items.map(function (it) { return [codigoItem(it.id), it.nombre, it.q, it.precio, it.detalle || ""]; }) };
-    var enc = b64url(JSON.stringify(d));
-    return enc ? location.origin + "/pedido/#" + enc : "";
+    var partes = items.map(function (it) {
+      var base = it.combo ? it.base.replace(/^combo:/, "") : codigoItem(it.id);
+      var x = base + ":" + it.q + ":" + Math.round(it.precio);
+      if (it.combo) x += ":" + it.partes.map(function (p) { return p.elegido ? codigoItem(p.elegido) : ""; }).join("-");
+      else if (!grupoDe(it.id)) x += ":!" + enc(it.nombre);
+      return x;
+    });
+    var e = datos.entrega === "A domicilio" ? "d" : datos.entrega === "Recojo en persona" ? "r" : "";
+    return location.origin + "/pedido/#2." + FOLIO + "." + Date.now().toString(36) + "." + e + "." + enc(datos.nombre || "").replace(/%20/g, "+") + "." + partes.join(",");
   }
   function iniciarDatosCliente() {
     var n = $("cart-nombre"), e = $("cart-entrega");
@@ -1206,7 +1210,7 @@
       "\n\n*Total: " + money(total) + "* · " + plural(n, "pieza", "piezas") +
       "\nAnticipo 50%: " + money(anticipo) +
       "\nLote: cierra " + loteCuando() +
-      (comp ? "\n\n📄 Comprobante: " + comp : "") +
+      (comp ? "\n\nComprobante: " + comp : "") +
       "\n\n¿Me confirman disponibilidad?";
     var notaPed = $("cart-pedido");
     if (notaPed) {
