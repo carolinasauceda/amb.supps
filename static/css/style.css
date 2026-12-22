@@ -1031,3 +1031,21 @@ button, input, select, textarea { font-family: inherit }
   .como-pie p { flex: none }
   .como-pie .btn { text-align: center }
 }
+
+/* Franja de confianza (inicio, debajo de la portada) */
+.confianza-sec { padding: 28px 0 0 }
+.confianza { list-style: none; margin: 0; padding: 18px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--card) }
+.confianza li { display: flex; align-items: center; gap: 12px }
+.confianza p { margin: 0 }
+.confianza .ico { flex: 0 0 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  background: rgba(242, 194, 48, .12); font-size: 1.25rem }
+.confianza b { display: block; font-size: .98rem; line-height: 1.25 }
+.confianza span:not(.ico) { color: var(--mute); font-size: .86rem }
+@media (max-width: 900px) { .confianza { grid-template-columns: repeat(2, 1fr) } }
+@media (max-width: 560px) {
+  .confianza { padding: 16px; gap: 18px 14px }
+  .confianza li { flex-direction: column; align-items: flex-start; gap: 8px }
+  .confianza .ico { flex: none; width: 36px; height: 36px; font-size: 1.1rem }
+  .confianza span:not(.ico) { display: block; font-size: .82rem; line-height: 1.35 }
+}
