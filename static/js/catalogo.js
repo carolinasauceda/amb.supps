@@ -21,6 +21,8 @@
   var PROV_CACHE_KEY = "amb_proveedor_v1";
   var POR_PAGINA = 24;
   var SOLO_PROVEEDOR = true;
+  // Categorías del proveedor que no se muestran en la página (producto dañado o con detalle). Para volver a mostrarlas, quítalas de aquí y de build-catalogo.js.
+  var CATS_OCULTAS = /^outlet$/i;
   var WA = "528683627506";
   var CACHE_KEY = "amb_catalogo_v1";
   var CART_KEY = "amb_pedido_v1";
@@ -199,7 +201,7 @@
     var dias = txt(meta.dias, 40) || "10–12 días";
     var P = [], vistos = {};
     filas.forEach(function (f) {
-      if (!Array.isArray(f)) return;
+      if (!Array.isArray(f) || CATS_OCULTAS.test(txt(f[3], 40))) return;
       var codigo = txt(f[0], 40), nombre = txt(f[2], 140), precio = num(f[4]);
       if (!codigo || !nombre || !precio) return;
       var sku = "p:" + codigo;

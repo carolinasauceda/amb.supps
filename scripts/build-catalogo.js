@@ -125,7 +125,8 @@ async function leer() {
   for (let i = 1; i <= partes; i++) filas = filas.concat(JSON.parse(campo(await getDoc('proveedor_' + i), 'json') || '[]'));
   return {
     actualizado: campo(idx, 'actualizado'),
-    productos: filas.map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
+    // Sin las categorías ocultas (Outlet: producto dañado o con detalle). Misma lista que CATS_OCULTAS en static/js/catalogo.js.
+    productos: filas.filter((f) => !/^outlet$/i.test(String(f[3] || '').trim())).map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
   };
 }
 
