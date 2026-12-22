@@ -294,6 +294,27 @@ function combosInicio() {
   console.log('[cat] combos en inicio: ' + lista.length);
 }
 
+// Nombres para el comprobante (/pedido/): el link del pedido solo lleva códigos, cantidades y precios.
+// Incluye los productos elegidos para la página y los de los combos.
+function nombresPedido(prods) {
+  const sel = new Set(MOSTRAR);
+  const codCombos = new Set();
+  COMBOS.forEach((k) => (k.productos || []).forEach((c) => codCombos.add(String(c))));
+  const productos = {};
+  for (const p of prods) {
+    const code = String(p.sku).replace(/^p:/, '');
+    const linea = (p.marca + '|' + p.nombre).toLowerCase();
+    if (sel.size && !sel.has(linea) && !codCombos.has(code)) continue;
+    productos[code] = [p.marca, p.nombre, p.pres].filter(Boolean).join(' ') + (p.sabor ? ' (' + p.sabor + ')' : '');
+  }
+  const combos = {};
+  COMBOS.forEach((k) => { if (k.id) combos[k.id] = { n: k.nombre, p: (k.productos || []).map(String) }; });
+  const dir = path.join(DIST, 'pedido');
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'nombres.json'), JSON.stringify({ productos, combos }));
+  console.log('[cat] nombres para comprobantes: ' + Object.keys(productos).length);
+}
+
 function reemplazar(html, re, valor) {
   if (!re.test(html)) throw new Error('faltan los marcadores ' + re.source.slice(0, 20));
   return html.replace(re, (m, a, b) => a + valor + b);
@@ -309,6 +330,7 @@ function reemplazar(html, re, valor) {
     const raw = await leer();
     if (raw && Array.isArray(raw.productos)) raw.productos.forEach((p) => { const c = String(p.sku || '').replace(/^p:/, ''); if (FOTOS[c]) p.foto = FOTOS[c]; });
     fechaSitemap(raw && raw.actualizado);
+    try { nombresPedido(limpiar(raw)); } catch (e) { warn('no se pudieron armar los nombres del comprobante: ' + e.message); }
     const sel = new Set(MOSTRAR);
     grupos = agrupar(limpiar(raw)).filter((g) => !sel.size || sel.has((g.marca + '|' + g.nombre).toLowerCase())).slice(0, MAX_PRECARGA);
     if (!grupos.length) throw new Error('el catálogo publicado está vacío');

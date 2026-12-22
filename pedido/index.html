@@ -70,6 +70,8 @@
     function leer() {
       try {
         var h = location.hash.slice(1); if (!h) return null;
+        try { h = decodeURIComponent(h); } catch (e) { /* ya venía sin codificar */ }
+        h = h.replace(/\s+/g, "");
         var b = h.replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
         var d = JSON.parse(decodeURIComponent(escape(atob(b))));
         if (!d || !Array.isArray(d.i) || !d.i.length || d.i.length > 60) return null;

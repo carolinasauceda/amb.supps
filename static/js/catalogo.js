@@ -1100,7 +1100,8 @@
     return { nombre: n ? n.value.trim().slice(0, 40) : "", entrega: e ? e.value : "" };
   }
   function b64url(txt) {
-    try { return btoa(unescape(encodeURIComponent(txt))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); } catch (e) { return ""; }
+    // Base64 normal (sin "_" ni "-"): WhatsApp usa _ y ~ para dar formato y rompía el link
+    try { return btoa(unescape(encodeURIComponent(txt))).replace(/=+$/, ""); } catch (e) { return ""; }
   }
   function urlComprobante(items, total, datos) {
     if (!items.length) return "";
