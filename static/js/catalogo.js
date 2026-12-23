@@ -1167,12 +1167,18 @@
   var DATOS_KEY = "amb_cliente_v1";
   var ENVIO_DOMICILIO = 100;
   function datosCliente() {
-    var n = $("cart-nombre"), e = $("cart-entrega"), t = $("cart-tel");
+    var n = $("cart-nombre"), e = $("cart-entrega"), t = $("cart-tel"), pg = $("cart-pago");
     return { nombre: n ? n.value.trim().slice(0, 40) : "", entrega: e ? e.value : "",
-      telefono: t ? t.value.replace(/[^\d+]/g, "").slice(0, 15) : "" };
+      telefono: t ? t.value.replace(/[^\d+]/g, "").slice(0, 15) : "",
+      completo: !!(pg && pg.value === "completo"),
+      direccion: $("cart-dir") ? $("cart-dir").value.trim().slice(0, 200) : "" };
   }
   var FORANEO = "Fuera de Matamoros";
-  function envioDe(datos) { return datos.entrega === "A domicilio" ? ENVIO_DOMICILIO : 0; }
+  // En Matamoros, quien paga el 100% al pedir no paga el envío a domicilio
+  // Fuera de Matamoros: el proveedor lo manda por paquetería directo al cliente; envío fijo de $100 que se paga junto con los productos
+  var ENVIO_FORANEO = 100;
+  function envioDe(datos) { return esForaneo(datos) ? ENVIO_FORANEO : datos.entrega === "A domicilio" && !datos.completo ? ENVIO_DOMICILIO : 0; }
+  function pagoCompleto(datos) { return esForaneo(datos) || datos.completo; }
   // En Matamoros se aparta con 50% y el resto al recibir; fuera de Matamoros se paga el 100% de los productos al pedir
   function esForaneo(datos) { return datos.entrega === FORANEO; }
   // Token secreto del seguimiento (va en el link del comprobante; sin él nadie ve el estado)
@@ -1192,6 +1198,7 @@
       return x;
     });
     var e = datos.entrega === "A domicilio" ? "d" : datos.entrega === "Recojo en persona" ? "r" : esForaneo(datos) ? "f" : "";
+    if (datos.completo && (e === "d" || e === "r")) e = e.toUpperCase(); // mayúscula = pagó el 100% al pedir
     return location.origin + "/pedido/#3." + FOLIO + "." + Date.now().toString(36) + "." + e + "." + enc(datos.nombre || "").replace(/%20/g, "+") + "." + TOKEN + "." + partes.join(",");
   }
   function iniciarDatosCliente() {
@@ -1203,6 +1210,10 @@
     if (tel) { tel.addEventListener("change", function () { lsSet(DATOS_KEY, datosCliente()); guardarCart(); }); }
     if (g.nombre) n.value = g.nombre;
     if (g.entrega) e.value = g.entrega;
+    var pg = $("cart-pago");
+    var dir = $("cart-dir");
+    if (dir) { if (g.direccion) dir.value = g.direccion; dir.addEventListener("input", function () { clearTimeout(dir._t); dir._t = setTimeout(function () { lsSet(DATOS_KEY, datosCliente()); guardarCart(); }, 400); }); }
+    if (pg) { if (g.completo) pg.value = "completo"; pg.addEventListener("change", function () { lsSet(DATOS_KEY, datosCliente()); guardarCart(); }); }
     function cambio() { lsSet(DATOS_KEY, datosCliente()); guardarCart(); }
     n.addEventListener("change", cambio); n.addEventListener("input", function () { clearTimeout(n._t); n._t = setTimeout(cambio, 300); });
     e.addEventListener("change", cambio);
@@ -1279,10 +1290,12 @@
     // Mensaje corto y fácil de leer; el detalle completo (marcas y códigos) va en el comprobante
     var datos = datosCliente();
     var envio = items.length ? envioDe(datos) : 0;
-    var foraneo = esForaneo(datos);
-    var anticipo = foraneo ? total : Math.ceil(total / 2);
+    var foraneo = esForaneo(datos), completo = pagoCompleto(datos);
+    var anticipo = foraneo ? total + envio : completo ? total : Math.ceil(total / 2);
+    var cp = $("cart-pago-campo"); if (cp) cp.hidden = foraneo; // fuera de Matamoros siempre es pago completo
+    var cd = $("cart-dir-campo"); if (cd) cd.hidden = !foraneo;
     $("cart-sum").textContent = money(total + envio);
-    var ne = $("cart-envio"); if (ne) { ne.hidden = !envio && !foraneo; ne.textContent = foraneo ? "Fuera de Matamoros: pagas el 100% de los productos al pedir. El envío por paquetería te lo cotizamos por WhatsApp." : envio ? "Incluye envío a domicilio: " + money(envio) + " (se paga al recibir)." : ""; }
+    var ne = $("cart-envio"); if (ne) { ne.hidden = !envio && !completo; ne.textContent = foraneo ? "Fuera de Matamoros: pagas todo al pedir, productos más $100 de envío por paquetería. Llega a tu domicilio en 10–12 días." : completo ? (datos.entrega === "A domicilio" ? "Pagas el 100% al pedir: tu envío a domicilio es gratis." : "Pagas el 100% al pedir: tu pedido se entrega primero.") : envio ? "Incluye envío a domicilio: " + money(envio) + " (se paga al recibir). Si pagas el 100% al pedir, el envío es gratis." : ""; }
     var comp = urlComprobante(items, total, datos);
     // Mensaje de WhatsApp: ordenado por bloques, sin símbolos raros (se ven mal en algunos teléfonos)
     var bloques = items.map(function (it) {
@@ -1296,13 +1309,14 @@
       "*PEDIDO #" + FOLIO + "*  (" + hoy + ")\n" +
       (datos.nombre ? "Nombre: " + datos.nombre + "\n" : "") +
       (datos.telefono ? "WhatsApp: " + datos.telefono + "\n" : "") +
-      "Entrega: " + (datos.entrega || "por confirmar") + "\n\n" +
+      "Entrega: " + (datos.entrega || "por confirmar") + "\n" +
+      (foraneo ? "Dirección: " + (datos.direccion || "te la mando por aquí") + "\n" : "") + "\n" +
       bloques.join("\n\n") +
       "\n\n----------------------------\n" +
-      (envio ? "Productos: " + money(total) + "\nEnvío: " + money(envio) + "\n" : "") +
-      (foraneo ? "Envío: por cotizar (paquetería)\n" : "") +
+      (envio ? "Productos: " + money(total) + "\nEnvío" + (foraneo ? " por paquetería" : "") + ": " + money(envio) + "\n" : "") +
       "*TOTAL: " + money(total + envio) + "*\n" +
-      (foraneo ? "Pago completo (fuera de Matamoros): " + money(anticipo) + "\n" : "Anticipo 50%: " + money(anticipo) + "\n") +
+      (completo && !foraneo && datos.entrega === "A domicilio" ? "Envío: gratis (pago completo)\n" : "") +
+      (foraneo ? "Pago completo (fuera de Matamoros): " + money(anticipo) + "\n" : completo ? "Pago completo al pedir: " + money(anticipo) + "\n" : "Anticipo 50%: " + money(anticipo) + "\n") +
       "----------------------------\n\n" +
       "El lote cierra " + loteCuando() + ".\n\n" +
       (comp ? "Datos de pago y comprobante:\n" + comp : "");
@@ -1310,7 +1324,7 @@
     var notaPed = $("cart-pedido");
     if (notaPed) {
       notaPed.hidden = !hayPedido;
-      notaPed.textContent = hayPedido ? "Este lote cierra " + loteCuando() + "; el domingo pedimos todo al proveedor y llega en " + ((PROV && PROV.dias) || "10–12 días") + (foraneo ? ". Fuera de Matamoros se paga completo al pedir." : ". Se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo.") : "";
+      notaPed.textContent = hayPedido ? "Este lote cierra " + loteCuando() + "; el domingo pedimos todo al proveedor y llega en " + ((PROV && PROV.dias) || "10–12 días") + (completo ? ". Pagas el 100% al pedir." : ". Se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo.") : "";
     }
     var send = $("cart-send");
     send.href = waLink(msg);

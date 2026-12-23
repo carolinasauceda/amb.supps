@@ -113,9 +113,10 @@
         return [id, nombre, q, precio, ""];
       });
       if (!items.length) return null;
-      var e = p[3] === "d" ? "A domicilio" : p[3] === "r" ? "Recojo en persona" : p[3] === "f" ? "Fuera de Matamoros" : "";
+      var ec = String(p[3] || ""), e = /^d$/i.test(ec) ? "A domicilio" : /^r$/i.test(ec) ? "Recojo en persona" : ec === "f" ? "Fuera de Matamoros" : "";
+      var pc = ec === "D" || ec === "R"; // mayúscula: pagó el 100% al pedir
       var t = parseInt(p[2], 36) || Date.now();
-      return { f: p[1], t: t, e: e, n: decodeURIComponent((p[4] || "").replace(/\+/g, " ")), l: loteDe(new Date(t)), i: items, k: token };
+      return { f: p[1], t: t, e: e, n: decodeURIComponent((p[4] || "").replace(/\+/g, " ")), l: loteDe(new Date(t)), i: items, k: token, pc: pc };
     }
     function loteDe(hoy) {
       var d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
@@ -147,9 +148,10 @@
         precio: Math.max(0, Number(x[3]) || 0), det: String(x[4] || "").slice(0, 800) };
     });
     var total = 0, piezas = 0; items.forEach(function (it) { total += it.q * it.precio; piezas += it.q; });
-    var envio = d.e === "A domicilio" ? 100 : 0;
     var foraneo = d.e === "Fuera de Matamoros"; // fuera de Matamoros se paga el 100% de los productos al pedir
-    var anticipo = foraneo ? total : Math.ceil(total / 2);
+    var completo = foraneo || !!d.pc; // en Matamoros, quien paga el 100% no paga envío a domicilio
+    var envio = foraneo ? 100 : d.e === "A domicilio" && !completo ? 100 : 0;
+    var anticipo = foraneo ? total + envio : completo ? total : Math.ceil(total / 2);
     document.title = "Pedido #" + folio + " | AMB Mind and Body";
 
     var hoja = $("hoja"); hoja.textContent = "";
@@ -167,7 +169,7 @@
     dato("Cliente", String(d.n || "").slice(0, 40) || "—");
     dato("Entrega", String(d.e || "").slice(0, 30) || "Por confirmar");
     dato("Lote", d.l ? "Cierra el sábado " + String(d.l).slice(0, 30) : "Semana en curso");
-    dato("Condiciones", foraneo ? "Pago 100% al pedir · envío por cotizar" : "50% anticipo · resto al recibir");
+    dato("Condiciones", foraneo ? "Pago 100% al pedir · envío por paquetería $100" : completo ? "Pago 100% al pedir" + (d.e === "A domicilio" ? " · envío gratis" : " · entrega prioritaria") : "50% anticipo · resto al recibir");
     cu.appendChild(datos);
 
     var t = el("table"), th = el("thead"), tr = el("tr");
@@ -188,9 +190,10 @@
     var tot = el("div", "tot");
     function fila(a, b, c) { var x = el("div", c); x.appendChild(el("span", null, a)); x.appendChild(el("span", null, b)); tot.appendChild(x); }
     fila("Piezas", String(piezas));
-    if (envio) { fila("Productos", money(total)); fila("Envío a domicilio", money(envio)); }
+    if (envio) { fila("Productos", money(total)); fila(foraneo ? "Envío por paquetería" : "Envío a domicilio", money(envio)); }
     fila("Total estimado", money(total + envio), "g");
-    if (foraneo) { fila("Envío por paquetería", "Por cotizar"); fila("Pago completo", money(anticipo), "a"); }
+    if (foraneo) { fila("Pago completo", money(anticipo), "a"); }
+    else if (completo) { if (d.e === "A domicilio") fila("Envío a domicilio", "Gratis"); fila("Pago completo", money(anticipo), "a"); }
     else { fila("Anticipo (50%)", money(anticipo), "a"); fila("Resta al recibir", money(total + envio - anticipo)); }
     cu.appendChild(tot);
 
@@ -200,7 +203,7 @@
       fetch("https://firestore.googleapis.com/v1/projects/amb-control/databases/(default)/documents/seguimiento/" + d.k, { cache: "no-store" })
         .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
           if (!j || !j.fields || !j.fields.estado) return;
-          var est = j.fields.estado.stringValue, pasos = [["recibido", "Recibido"], ["apartado", foraneo ? "Pago confirmado" : "Anticipo confirmado"], ["pedido", "Pedido al proveedor"], ["llego", "Ya llegó"], ["entregado", "Entregado"]];
+          var est = j.fields.estado.stringValue, pasos = [["recibido", "Recibido"], ["apartado", completo ? "Pago confirmado" : "Anticipo confirmado"], ["pedido", "Pedido al proveedor"], ["llego", "Ya llegó"], ["entregado", "Entregado"]];
           seg.hidden = false;
           seg.appendChild(el("h3", null, "Estado de tu pedido"));
           if (est === "cancelado") { seg.appendChild(el("p", "seg-cancel", "Este pedido fue cancelado. Escríbenos por WhatsApp si tienes dudas.")); return; }
@@ -214,7 +217,7 @@
 
     // Cómo pagar el anticipo
     var pago = el("div", "pago");
-    pago.appendChild(el("h3", null, (foraneo ? "Paga tu pedido: " : "Paga tu anticipo: ") + money(anticipo)));
+    pago.appendChild(el("h3", null, (completo ? "Paga tu pedido: " : "Paga tu anticipo: ") + money(anticipo)));
     pago.appendChild(el("p", "pago-sub", "Por transferencia o depósito. Pon como concepto: Pedido " + folio + ". Después mándanos tu comprobante por WhatsApp."));
     var cuentas = el("div", "cuentas");
     function cuenta(titulo, filas) {
@@ -236,7 +239,7 @@
 
     var cond = el("div", "cond");
     cond.appendChild(el("b", null, "Cómo sigue tu pedido: "));
-    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp. " + (foraneo ? "Fuera de Matamoros se paga el 100% de los productos al pedir y el envío por paquetería se cotiza aparte. " : "En Matamoros apartas con el 50% y pagas el resto al recibir; recoger no tiene costo y el envío a domicilio es de $100. ") + "Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan en 10–12 días. Producto original. "));
+    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp. " + (foraneo ? "Fuera de Matamoros pagas todo al pedir (productos más $100 de envío) y te lo enviamos por paquetería a tu domicilio; te mandamos la guía de rastreo. " : (completo ? "Pagaste el 100% al pedir" + (d.e === "A domicilio" ? ", así que tu envío a domicilio es gratis. " : ", así que tu pedido se entrega primero. ") : "En Matamoros apartas con el 50% y pagas el resto al recibir; recoger no tiene costo y el envío a domicilio es de $100 (gratis si pagas el 100% al pedir). ")) + "Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan en 10–12 días. Producto original. "));
     var lc = el("a", null, "Condiciones de compra"); lc.href = "/condiciones/"; cond.appendChild(lc);
     cond.appendChild(document.createTextNode(" · "));
     var lp = el("a", null, "Aviso de privacidad"); lp.href = "/privacidad/"; cond.appendChild(lp);

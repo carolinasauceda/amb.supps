@@ -1121,9 +1121,9 @@ body.ficha-abierta { overflow: hidden }
 /* ---------- Datos del cliente en "Mi pedido" ---------- */
 .cart-datos { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin: 0 0 12px }
 .cart-datos label { display: grid; gap: 4px; font-size: .82rem; color: var(--mute); font-weight: 600 }
-.cart-datos input, .cart-datos select { font: 500 .95rem var(--f-txt); color: var(--ink); background: #0b0b14; border: 1px solid var(--line);
+.cart-datos input, .cart-datos select, .cart-datos textarea { font: 500 .95rem var(--f-txt); color: var(--ink); background: #0b0b14; border: 1px solid var(--line);
   border-radius: 10px; padding: 9px 10px; min-width: 0 }
-.cart-datos input:focus, .cart-datos select:focus { outline: 2px solid var(--acc); outline-offset: 1px; border-color: transparent }
+.cart-datos input:focus, .cart-datos select:focus, .cart-datos textarea:focus { outline: 2px solid var(--acc); outline-offset: 1px; border-color: transparent }
 
 /* ---------- Sabores en "Mi pedido" ---------- */
 .cart-sabor { display: grid; gap: 3px; margin-top: 8px; font-size: .78rem; color: var(--mute); font-weight: 600 }
@@ -1142,3 +1142,5 @@ body.ficha-abierta { overflow: hidden }
 .cart-item { align-items: flex-start } .cart-item .cart-qty { margin-top: 2px } .cart-sabor select { width: 100% }
 .cart-datos .ancho { grid-column: 1 / -1 } .cart-datos small { font-weight: 400 }
 .cart-nota a { color: var(--acc); text-decoration: underline; text-underline-offset: 2px }
+.cart-datos textarea { resize: vertical; min-height: 54px; line-height: 1.35 }
+.cart-datos [hidden] { display: none !important }
