@@ -1405,6 +1405,8 @@
       if (this.getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }
       track("catalogo_pedido", { piezas: Number($("cart-count").textContent) || 0 });
       registrarPedido();
+      // Cada envío es un pedido nuevo: folio y clave nuevos para el siguiente (si corrige y reenvía, no pisa el seguimiento del anterior)
+      setTimeout(function () { FOLIO = nuevoFolio(); TOKEN = nuevoToken(); guardarCart(); }, 400);
     });
     var selMarca = $("cat-marca");
     if (selMarca) selMarca.addEventListener("change", function () { MARCA = this.value; if (DATA) pintarGrid(); });
