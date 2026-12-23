@@ -45,6 +45,7 @@
     .tot .a { color: #0f7a43; font-weight: 700 }
     .cond { margin-top: 22px; padding: 14px 16px; border-radius: 10px; background: #fff8df; font-size: .88rem; color: #4a4020 }
     .cond b { color: #2c2510 }
+    .cond a { color: #2c2510; font-weight: 600 }
     .seg { margin-top: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 12px }
     .seg h3, .pago h3 { margin: 0 0 10px; font: 800 1rem "Unbounded", sans-serif; color: var(--navy) }
     .pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; counter-reset: p }
@@ -235,7 +236,10 @@
 
     var cond = el("div", "cond");
     cond.appendChild(el("b", null, "Cómo sigue tu pedido: "));
-    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp. " + (foraneo ? "Fuera de Matamoros se paga el 100% de los productos al pedir y el envío por paquetería se cotiza aparte. " : "En Matamoros apartas con el 50% y pagas el resto al recibir; recoger no tiene costo y el envío a domicilio es de $100. ") + "Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan en 10–12 días. Producto original."));
+    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp. " + (foraneo ? "Fuera de Matamoros se paga el 100% de los productos al pedir y el envío por paquetería se cotiza aparte. " : "En Matamoros apartas con el 50% y pagas el resto al recibir; recoger no tiene costo y el envío a domicilio es de $100. ") + "Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan en 10–12 días. Producto original. "));
+    var lc = el("a", null, "Condiciones de compra"); lc.href = "/condiciones/"; cond.appendChild(lc);
+    cond.appendChild(document.createTextNode(" · "));
+    var lp = el("a", null, "Aviso de privacidad"); lp.href = "/privacidad/"; cond.appendChild(lp);
     cu.appendChild(cond);
     var pie = el("div", "pie"); pie.appendChild(el("span", null, "WhatsApp 868 362 7506 · @amb.supps · ambsuplementos.com")); pie.appendChild(el("span", null, "Folio " + folio));
     cu.appendChild(pie);

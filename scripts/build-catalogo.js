@@ -128,7 +128,7 @@ async function leer() {
   return {
     actualizado: campo(idx, 'actualizado'),
     // Sin las categorías ocultas (Outlet: producto dañado o con detalle). Misma lista que CATS_OCULTAS en static/js/catalogo.js.
-    productos: filas.filter((f) => MOSTRAR_OUTLET || !/^outlet$/i.test(String(f[3] || '').trim())).map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
+    productos: filas.filter((f) => !/quemad|abiert/i.test(String(f[6] || '')) && (MOSTRAR_OUTLET || !/^outlet$/i.test(String(f[3] || '').trim()))).map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
   };
 }
 

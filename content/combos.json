@@ -13,7 +13,7 @@
         "531841978"
       ],
       "precio": 1389,
-      "lista": 1477,
+      "lista": 1547,
       "imagen": "/static/img/combos/combo-cbum.webp",
       "promo": "/static/img/combos/combo-cbum-navidad.webp"
     },
@@ -29,7 +29,7 @@
         "532020884"
       ],
       "precio": 1569,
-      "lista": 1667,
+      "lista": 1737,
       "imagen": "/static/img/combos/combo-venom.webp",
       "promo": "/static/img/combos/combo-venom-navidad.webp"
     },
@@ -61,7 +61,7 @@
         "531244290"
       ],
       "precio": 1199,
-      "lista": 1287,
+      "lista": 1337,
       "imagen": "/static/img/combos/she-fit-completo.webp",
       "promo": "/static/img/combos/she-fit-completo-navidad.webp"
     }

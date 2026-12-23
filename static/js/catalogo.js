@@ -220,6 +220,7 @@
       });
       var q = P[P.length - 1], o = outletDe(q.sabor);
       if (o && !MOSTRAR_OUTLET) { P.pop(); return; }
+      if (RE_NO_VENDER.test(q.sabor)) { P.pop(); return; } // quemado o abierto: no se vende
       if (o) { q.outlet = o.detalle; q.sabor = (o.sabor ? o.sabor + " · " : "") + "Outlet (" + o.detalle + ")"; }
       else if (/^outlet$/i.test(q.cat)) q.outlet = "pieza con detalle";
     });
@@ -315,6 +316,7 @@
   if (typeof cart !== "object" || Array.isArray(cart)) cart = {};
 
   // Piezas con detalle (bolsa rota, golpe, por caducar): van a Outlet con el detalle a la vista
+  var RE_NO_VENDER = /quemad|abiert/i;
   var RE_DEFECTO = /golpe|rot[ao]s?\b|sin sello|abiert|\bcad\.?\s*\d/i;
   var RE_CORTE = /\s*\b(bolsa|bote|caja|tapa|sello|sin sello|etiq\w*|poco|golpead\w*|rot[ao]s?|abiert\w*|cad\.?\s*\d)/i;
   function outletDe(sabor) {
@@ -323,7 +325,7 @@
     var limpio = sabor.slice(0, m.index).replace(/[\s\-·,]+$/, "");
     var det = sabor.slice(m.index).trim().toLowerCase()
       .replace(/\bcad\.?\s*(\d)/g, "caduca $1").replace(/\betiq\b\.?/g, "etiqueta").replace(/\bext\b/g, "exterior")
-      .replace(/\bint\b/g, "interior").replace(/\bpaq\b/g, "paquete").replace(/\s+y\s+/g, " y ").replace(/\s+/g, " ")
+      .replace(/\bint\b/g, "interior").replace(/\bpaq\b/g, "paquete").replace(/\s+y\s+/g, " y ").replace(/\s*-\s*/g, ", ").replace(/\s+/g, " ")
       .replace(/ (caduca)/, ", $1");
     return { sabor: limpio, detalle: det };
   }
