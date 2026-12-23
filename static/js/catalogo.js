@@ -21,8 +21,11 @@
   var PROV_CACHE_KEY = "amb_proveedor_v1";
   var POR_PAGINA = 24;
   var SOLO_PROVEEDOR = true;
-  // Categorías del proveedor que no se muestran en la página (producto dañado o con detalle). Para volver a mostrarlas, quítalas de aquí y de build-catalogo.js.
-  var CATS_OCULTAS = /^outlet$/i;
+  // Piezas con detalle (bolsa rota, golpe, por caducar; y la categoría "Outlet" del proveedor).
+  // true: se ven aparte en la sección Outlet, con el detalle escrito y sin contar para el "Desde".
+  // false: no se muestran en la página.
+  var MOSTRAR_OUTLET = true;
+  var CATS_OCULTAS = MOSTRAR_OUTLET ? /^$/ : /^outlet$/i;
   var WA = "528683627506";
   var CACHE_KEY = "amb_catalogo_v1";
   var CART_KEY = "amb_pedido_v1";
@@ -215,6 +218,10 @@
         nota: txt(f[7], 120),
         estado: "Bajo pedido", donde: "Llega en " + dias, foto: foto(FOTOS_LOCALES[codigo]) || foto(f[8])
       });
+      var q = P[P.length - 1], o = outletDe(q.sabor);
+      if (o && !MOSTRAR_OUTLET) { P.pop(); return; }
+      if (o) { q.outlet = o.detalle; q.sabor = (o.sabor ? o.sabor + " · " : "") + "Outlet (" + o.detalle + ")"; }
+      else if (/^outlet$/i.test(q.cat)) q.outlet = "pieza con detalle";
     });
     fotosPorLinea(P);
     return { productos: P, dias: dias, anticipo: txt(meta.anticipo, 10) || "50%", actualizado: txt(meta.actualizado, 40) };
@@ -271,7 +278,8 @@
       // Una tarjeta por producto: tamaños y sabores van dentro (1 lb, 5 lb… · fresa, vainilla…)
       var k = (p.marca + "|" + p.nombre).toLowerCase();
       if (p.prov) k = "p|" + k; // lo del proveedor no se mezcla con lo que hay en bodega
-      if (!grupos[k]) { grupos[k] = { key: k, cat: p.cat, marca: p.marca, nombre: p.nombre, pres: p.pres, vars: [] }; orden.push(k); }
+      if (p.outlet) k = "o|" + k; // piezas con detalle: tarjeta aparte en Outlet (no cuentan para el "Desde")
+      if (!grupos[k]) { grupos[k] = { key: k, cat: p.outlet ? "Outlet" : p.cat, marca: p.marca, nombre: p.nombre, pres: p.pres, outlet: !!p.outlet, vars: [] }; orden.push(k); }
       grupos[k].vars.push(p);
     });
     return orden.map(function (k) {
@@ -305,6 +313,20 @@
   var DATA = null, GRUPOS = [], IDX = {}, FILTRO = "Todos", Q = "", MARCA = "", INMEDIATA = false, LIMITE = POR_PAGINA, LISTO = false, PROV = null;
   var cart = lsGet(CART_KEY) || {};
   if (typeof cart !== "object" || Array.isArray(cart)) cart = {};
+
+  // Piezas con detalle (bolsa rota, golpe, por caducar): van a Outlet con el detalle a la vista
+  var RE_DEFECTO = /golpe|rot[ao]s?\b|sin sello|abiert|\bcad\.?\s*\d/i;
+  var RE_CORTE = /\s*\b(bolsa|bote|caja|tapa|sello|sin sello|etiq\w*|poco|golpead\w*|rot[ao]s?|abiert\w*|cad\.?\s*\d)/i;
+  function outletDe(sabor) {
+    if (!sabor || !RE_DEFECTO.test(sabor)) return null;
+    var m = RE_CORTE.exec(sabor); if (!m) return null;
+    var limpio = sabor.slice(0, m.index).replace(/[\s\-·,]+$/, "");
+    var det = sabor.slice(m.index).trim().toLowerCase()
+      .replace(/\bcad\.?\s*(\d)/g, "caduca $1").replace(/\betiq\b\.?/g, "etiqueta").replace(/\bext\b/g, "exterior")
+      .replace(/\bint\b/g, "interior").replace(/\bpaq\b/g, "paquete").replace(/\s+y\s+/g, " y ").replace(/\s+/g, " ")
+      .replace(/ (caduca)/, ", $1");
+    return { sabor: limpio, detalle: det };
+  }
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -365,7 +387,7 @@
     var body = el("div", "cat-body");
     var top = el("div", "cat-top");
     top.appendChild(el("span", "k", g.marca || g.cat));
-    var b = badge(sel.estado); top.appendChild(b);
+    var b = g.outlet ? el("span", "cat-badge warn", "Outlet") : badge(sel.estado); top.appendChild(b);
     body.appendChild(top);
     var h3 = el("h3"), aNom = el("a", "cat-nombre", g.nombre);
     aNom.href = urlFicha(sel.sku);
@@ -1147,7 +1169,10 @@
     return { nombre: n ? n.value.trim().slice(0, 40) : "", entrega: e ? e.value : "",
       telefono: t ? t.value.replace(/[^\d+]/g, "").slice(0, 15) : "" };
   }
+  var FORANEO = "Fuera de Matamoros";
   function envioDe(datos) { return datos.entrega === "A domicilio" ? ENVIO_DOMICILIO : 0; }
+  // En Matamoros se aparta con 50% y el resto al recibir; fuera de Matamoros se paga el 100% de los productos al pedir
+  function esForaneo(datos) { return datos.entrega === FORANEO; }
   // Token secreto del seguimiento (va en el link del comprobante; sin él nadie ve el estado)
   function nuevoToken() { var c = "abcdefghijkmnpqrstuvwxyz23456789", s = ""; for (var i = 0; i < 12; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s; }
   var TOKEN = nuevoToken();
@@ -1164,7 +1189,7 @@
       else if (!grupoDe(it.id)) x += ":!" + enc(it.nombre);
       return x;
     });
-    var e = datos.entrega === "A domicilio" ? "d" : datos.entrega === "Recojo en persona" ? "r" : "";
+    var e = datos.entrega === "A domicilio" ? "d" : datos.entrega === "Recojo en persona" ? "r" : esForaneo(datos) ? "f" : "";
     return location.origin + "/pedido/#3." + FOLIO + "." + Date.now().toString(36) + "." + e + "." + enc(datos.nombre || "").replace(/%20/g, "+") + "." + TOKEN + "." + partes.join(",");
   }
   function iniciarDatosCliente() {
@@ -1252,9 +1277,10 @@
     // Mensaje corto y fácil de leer; el detalle completo (marcas y códigos) va en el comprobante
     var datos = datosCliente();
     var envio = items.length ? envioDe(datos) : 0;
-    var anticipo = Math.ceil(total / 2);
+    var foraneo = esForaneo(datos);
+    var anticipo = foraneo ? total : Math.ceil(total / 2);
     $("cart-sum").textContent = money(total + envio);
-    var ne = $("cart-envio"); if (ne) { ne.hidden = !envio; ne.textContent = envio ? "Incluye envío a domicilio: " + money(envio) + " (se paga al recibir)." : ""; }
+    var ne = $("cart-envio"); if (ne) { ne.hidden = !envio && !foraneo; ne.textContent = foraneo ? "Fuera de Matamoros: pagas el 100% de los productos al pedir. El envío por paquetería te lo cotizamos por WhatsApp." : envio ? "Incluye envío a domicilio: " + money(envio) + " (se paga al recibir)." : ""; }
     var comp = urlComprobante(items, total, datos);
     // Mensaje de WhatsApp: ordenado por bloques, sin símbolos raros (se ven mal en algunos teléfonos)
     var bloques = items.map(function (it) {
@@ -1272,8 +1298,9 @@
       bloques.join("\n\n") +
       "\n\n----------------------------\n" +
       (envio ? "Productos: " + money(total) + "\nEnvío: " + money(envio) + "\n" : "") +
+      (foraneo ? "Envío: por cotizar (paquetería)\n" : "") +
       "*TOTAL: " + money(total + envio) + "*\n" +
-      "Anticipo 50%: " + money(anticipo) + "\n" +
+      (foraneo ? "Pago completo (fuera de Matamoros): " + money(anticipo) + "\n" : "Anticipo 50%: " + money(anticipo) + "\n") +
       "----------------------------\n\n" +
       "El lote cierra " + loteCuando() + ".\n\n" +
       (comp ? "Datos de pago y comprobante:\n" + comp : "");
@@ -1281,7 +1308,7 @@
     var notaPed = $("cart-pedido");
     if (notaPed) {
       notaPed.hidden = !hayPedido;
-      notaPed.textContent = hayPedido ? "Este lote cierra " + loteCuando() + "; el domingo pedimos todo al proveedor y llega en " + ((PROV && PROV.dias) || "10–12 días") + ". Se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo." : "";
+      notaPed.textContent = hayPedido ? "Este lote cierra " + loteCuando() + "; el domingo pedimos todo al proveedor y llega en " + ((PROV && PROV.dias) || "10–12 días") + (foraneo ? ". Fuera de Matamoros se paga completo al pedir." : ". Se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo.") : "";
     }
     var send = $("cart-send");
     send.href = waLink(msg);

@@ -191,13 +191,13 @@
       <p class="cart-faltan" id="cart-faltan" hidden></p>
       <div class="cart-datos">
         <label>Tu nombre<input id="cart-nombre" type="text" maxlength="40" autocomplete="name" placeholder="Para tu comprobante"></label>
-        <label>Entrega<select id="cart-entrega"><option value="">Elegir…</option><option>Recojo en persona</option><option>A domicilio</option></select></label>
+        <label>Entrega<select id="cart-entrega"><option value="">Elegir…</option><option>Recojo en persona</option><option value="A domicilio">A domicilio en Matamoros</option><option value="Fuera de Matamoros">Fuera de Matamoros (paquetería)</option></select></label>
         <label class="ancho">Tu WhatsApp <small>(para avisarte cuando llegue)</small><input id="cart-tel" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="868 000 0000"></label>
       </div>
       <p class="cart-nota" id="cart-envio" hidden></p>
       <p class="cart-sum"><span>Total estimado</span><b id="cart-sum">$0</b></p>
       <p class="cart-nota cart-pedido" id="cart-pedido" hidden></p>
-      <p class="cart-nota">Recoger en persona no tiene costo; envío a domicilio $100. Te confirmamos disponibilidad por WhatsApp y el anticipo se paga por transferencia o depósito (los datos vienen en tu comprobante).</p>
+      <p class="cart-nota">En Matamoros: recoger no tiene costo, envío a domicilio $100, apartas con 50% y el resto al recibir. Fuera de Matamoros: pagas el 100% al pedir y el envío por paquetería se cotiza. Pago por transferencia o depósito (los datos vienen en tu comprobante).</p>
       <a class="btn wa cart-send" id="cart-send" href="#" target="_blank" rel="noopener" data-wa="catalogo_pedido">Enviar pedido por WhatsApp</a>
       <button type="button" class="cart-vaciar" id="cart-clear">Vaciar pedido</button>
     </div>

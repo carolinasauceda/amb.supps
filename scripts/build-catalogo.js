@@ -16,6 +16,8 @@
  */
 'use strict';
 const fs = require('fs');
+// Mismo interruptor que MOSTRAR_OUTLET en static/js/catalogo.js
+const MOSTRAR_OUTLET = /var MOSTRAR_OUTLET = true/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'static/js/catalogo.js'), 'utf8'));
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -126,7 +128,7 @@ async function leer() {
   return {
     actualizado: campo(idx, 'actualizado'),
     // Sin las categorías ocultas (Outlet: producto dañado o con detalle). Misma lista que CATS_OCULTAS en static/js/catalogo.js.
-    productos: filas.filter((f) => !/^outlet$/i.test(String(f[3] || '').trim())).map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
+    productos: filas.filter((f) => MOSTRAR_OUTLET || !/^outlet$/i.test(String(f[3] || '').trim())).map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
   };
 }
 
@@ -195,7 +197,10 @@ function agrupar(prods) {
     const tam = [...new Set(g.vars.map((v) => v.pres).filter(Boolean))];
     g.pres = tam.length === 1 ? tam[0] : tam.length > 1 ? tam.length + ' tamaños' : '';
     g.mejor = g.vars[0];
-    const precios = g.vars.map((v) => v.precio).filter(Boolean);
+    // El "Desde" no toma piezas con detalle (bolsa rota, golpe, por caducar): esas van al Outlet
+    const DEF = /golpe|rot[ao]s?\b|sin sello|abiert|\bcad\.?\s*\d/i;
+    const sanos = g.vars.filter((v) => !DEF.test(v.sabor || ''));
+    const precios = (sanos.length ? sanos : g.vars).map((v) => v.precio).filter(Boolean);
     g.desde = precios.length ? Math.min(...precios) : 0;
     g.varios = new Set(precios).size > 1;
     return g;
