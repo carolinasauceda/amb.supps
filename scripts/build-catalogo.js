@@ -266,6 +266,8 @@ function schema(grupos) {
 
 // Carrusel de combos en la página de inicio (dist/index.html, entre <!-- COMBOS-HOME:START --> y <!-- COMBOS-HOME:END -->).
 // Usa el arte "promo" (vertical) o "imagen" de content/combos.json; sin arte no sale en el carrusel.
+const FLECHA_IZQ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const FLECHA_DER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 const pesos = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
 const rutaArte = (r) => (typeof r === 'string' && /^\/static\/img\/combos\/[\w-]+\.(webp|jpg|png)$/.test(r) ? r : '');
 function combosInicio() {
@@ -287,13 +289,15 @@ function combosInicio() {
         '<span class="cmb-info"><span class="cmb-nombre">' + esc(k.nombre) + '</span>' +
         '<span class="cmb-precio">' + pesos(k.precio) + (ahorro ? ' <s>' + pesos(k.lista) + '</s>' : '') + '</span>' +
         (ahorro ? '<span class="cmb-ahorro">Ahorras ' + pesos(ahorro) + '</span>' : '') +
-        '<span class="cmb-ver">Ver qué incluye →</span></span></a></li>';
+        '<span class="cmb-ver">Ver qué incluye</span></span></a></li>';
     };
     bloque = '\n      <section id="combos" class="cmb">\n' +
       '        <div class="cmb-head"><div><h2>Combos de la semana</h2><p class="sub">Proteína, pre y creatina de una sola marca, más baratos que por separado. Tú eliges los sabores.</p></div>' +
-      '<a class="btn ghost" href="/catalogo/?cat=Combos">Ver todos los combos</a></div>\n' +
-      '        <div class="cmb-carril"><ul class="cmb-pista" style="--n:' + lista.length + '">' +
-      lista.map((k) => item(k, false)).join('') + lista.map((k) => item(k, true)).join('') +
+      '<div class="cmb-acc"><button class="cmb-flecha" type="button" data-dir="-1" aria-label="Combos anteriores" hidden>' + FLECHA_IZQ + '</button>' +
+      '<button class="cmb-flecha" type="button" data-dir="1" aria-label="Más combos" hidden>' + FLECHA_DER + '</button>' +
+      '<a class="btn ghost" href="/catalogo/?cat=Combos">Ver todos los combos</a></div></div>\n' +
+      '        <div class="cmb-carril" tabindex="-1"><ul class="cmb-pista">' +
+      lista.map((k) => item(k, false)).join('') +
       '</ul></div>\n      </section>\n      ';
   }
   fs.writeFileSync(file, html.replace(re, (m, a, b) => a + bloque + b));

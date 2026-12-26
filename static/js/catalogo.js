@@ -34,6 +34,9 @@
 
   var ORDEN_ESTADO = { "Disponible": 0, "Últimas piezas": 1, "En tienda": 2, "Bajo pedido": 3 };
   var DESTACADOS = "Destacados";
+  var OFERTAS = "Ofertas";
+  // Nombres cortos en las pestañas (la categoría completa queda en aria-label)
+  var ETIQUETA_CAT = { "Vitaminas y salud": "Salud", "Snacks y bebidas": "Snacks", "Aminoácidos": "Aminos" };
   // Marcas que salen primero en Destacados y en las recomendaciones
   var MARCAS_TOP = ["Raw Nutrition", "Dymatize", "Optimum Nutrition", "Ghost", "Cellucor", "BHP", "Dragon Pharma", "Mutant", "Insane Labz", "MuscleTech", "Blackbear", "Bucked Up", "Ronnie Coleman", "Universal Nutrition"];
   var ORDEN_CAT = ["Proteínas", "Creatinas", "Preentrenos", "Aminoácidos", "Quemadores", "Vitaminas", "Vitaminas y salud", "Snacks y bebidas", "Accesorios", "Outlet", "Otros"];
@@ -215,7 +218,7 @@
         marca: txt(f[1], 60), nombre: nombre, cat: txt(f[3], 40) || "Otros",
         precio: precio, pres: txt(f[5], 60),
         sabor: /^s\/?s$|^sin sabor$/i.test(txt(f[6], 80)) ? "" : txt(f[6], 80),
-        nota: txt(f[7], 120),
+        nota: txt(f[7], 120), antesFila: num(f[9]),
         estado: "Bajo pedido", donde: "Llega en " + dias, foto: foto(FOTOS_LOCALES[codigo]) || foto(f[8])
       });
       var q = P[P.length - 1], o = outletDe(q.sabor);
@@ -224,8 +227,29 @@
       if (o) { q.outlet = o.detalle; q.sabor = (o.sabor ? o.sabor + " · " : "") + "Outlet (" + o.detalle + ")"; }
       else if (/^outlet$/i.test(q.cat)) q.outlet = "pieza con detalle";
     });
+    P = unirOfertas(P);
     fotosPorLinea(P);
     return { productos: P, dias: dias, anticipo: txt(meta.anticipo, 10) || "50%", actualizado: txt(meta.actualizado, 40) };
+  }
+  // El proveedor manda algunos sabores dos veces: precio normal y *OFERTA*. Queda uno solo (el más barato)
+  // y, si es oferta, guarda el precio normal para mostrarlo tachado.
+  var RE_OFERTA = /oferta|rebajad/i;
+  function unirOfertas(P) {
+    var mejor = {}, caro = {}, orden = [];
+    P.forEach(function (p) {
+      p.oferta = RE_OFERTA.test(p.nota || "");
+      var k = (p.marca + "|" + p.nombre + "|" + p.pres + "|" + p.sabor + "|" + (p.outlet ? 1 : 0)).toLowerCase();
+      if (!mejor[k]) { mejor[k] = p; caro[k] = p.precio; orden.push(k); return; }
+      if (p.precio > caro[k]) caro[k] = p.precio;
+      if (p.precio < mejor[k].precio) mejor[k] = p;
+    });
+    return orden.map(function (k) {
+      var p = mejor[k];
+      // AMB Control ya manda un solo renglón por sabor con su precio normal en la columna 10; si no, se toma del renglón repetido
+      var normal = Math.max(caro[k], p.antesFila || 0);
+      if (p.oferta && normal > p.precio) p.antes = normal;
+      return p;
+    });
   }
   function cargarFotosLocales() {
     return fetch("/static/img/productos/index.json", { cache: "no-cache" })
@@ -294,6 +318,8 @@
       var precios = g.vars.map(function (v) { return v.precio; }).filter(Boolean);
       g.desde = precios.length ? Math.min.apply(null, precios) : 0;
       g.varios = precios.some(function (x) { return x !== g.desde; });
+      g.oferta = g.vars.some(function (v) { return v.oferta; });
+      g.ahorro = Math.max.apply(null, g.vars.map(function (v) { return v.antes ? v.antes - v.precio : 0; }).concat(0));
       g.mejor = ORDEN_ESTADO[g.vars[0].estado];
       g.conFoto = g.vars.some(function (v) { return v.foto; }) ? 0 : 1;
       g.top = MARCAS_TOP.indexOf(g.marca); if (g.top < 0) g.top = 99;
@@ -377,6 +403,8 @@
     var card = el("article", "cat-card");
     // arranca en la opción más barata (el precio que se ve es el "desde")
     var sel = g.vars.filter(function (v) { return v.precio === g.desde; })[0] || g.vars[0];
+    // en Ofertas arranca en el sabor con más descuento
+    if (FILTRO === OFERTAS && g.oferta) sel = g.vars.filter(function (v) { return v.oferta; }).sort(function (a, b) { return ((b.antes || 0) - b.precio) - ((a.antes || 0) - a.precio); })[0] || sel;
     var alt = (g.marca ? g.marca + " " : "") + g.nombre;
     var fotoBox = imagen(sel.foto || (g.vars.filter(function (v) { return v.foto; })[0] || {}).foto, g);
     var abrirFoto = el("a", "cat-abrir");
@@ -389,7 +417,7 @@
     var body = el("div", "cat-body");
     var top = el("div", "cat-top");
     top.appendChild(el("span", "k", g.marca || g.cat));
-    var b = g.outlet ? el("span", "cat-badge warn", "Outlet") : badge(sel.estado); top.appendChild(b);
+    var b = g.outlet ? el("span", "cat-badge warn", "Outlet") : sel.oferta ? el("span", "cat-badge oferta", "Oferta") : badge(sel.estado); top.appendChild(b);
     body.appendChild(top);
     var h3 = el("h3"), aNom = el("a", "cat-nombre", g.nombre);
     aNom.href = urlFicha(sel.sku);
@@ -433,8 +461,9 @@
 
     function pintar() {
       precio.textContent = sel.precio ? money(sel.precio) : "Precio por WhatsApp";
+      if (sel.antes) { precio.appendChild(document.createTextNode(" ")); var tach = el("s", null, money(sel.antes)); tach.setAttribute("aria-label", "antes " + money(sel.antes)); precio.appendChild(tach); }
       precio.classList.toggle("sin-precio", !sel.precio);
-      var nb = badge(sel.estado); top.replaceChild(nb, top.lastChild);
+      var nb = g.outlet ? el("span", "cat-badge warn", "Outlet") : sel.oferta ? el("span", "cat-badge oferta", "Oferta") : badge(sel.estado); top.replaceChild(nb, top.lastChild);
       if (sel.foto) {
         var img = fotoBox.querySelector("img");
         if (img) { if (img.getAttribute("src") !== sel.foto) img.src = sel.foto; }
@@ -481,7 +510,7 @@
     } else if (k.foto) card.appendChild(imagen(k.foto, { marca: "Combo AMB", nombre: k.nombre, pres: "" }));
     var body = el("div", "cat-body");
     var top = el("div", "cat-top");
-    top.appendChild(el("span", "k", k.marca ? "COMBO " + k.marca.toUpperCase() : "COMBO"));
+    top.appendChild(el("span", "k", k.marca ? "Combo " + k.marca : "Combo"));
     if (!k.fotos) top.appendChild(badge(/pedido/i.test(k.estado) ? "Bajo pedido" : "Disponible"));
     body.appendChild(top);
     var h3 = el("h3"), lk = el("a", "cat-abrir-txt", k.nombre);
@@ -531,7 +560,7 @@
     if (URL_APLICADA) return;
     URL_APLICADA = true;
     if (URL_INICIAL.cat) {
-      var c = clave(URL_INICIAL.cat), cats = [DESTACADOS].concat(GRUPOS.map(function (g) { return g.cat; })).concat(DATA.combos.length ? ["Combos"] : []);
+      var c = clave(URL_INICIAL.cat), cats = [DESTACADOS, OFERTAS].concat(GRUPOS.map(function (g) { return g.cat; })).concat(DATA.combos.length ? ["Combos"] : []);
       for (var i = 0; i < cats.length; i++) if (clave(cats[i]) === c) { FILTRO = cats[i]; break; }
     }
     if (URL_INICIAL.marca) {
@@ -543,7 +572,7 @@
   function escribirURL() {
     if (!URL_APLICADA || !window.history || !history.replaceState) return;
     var p = [];
-    if (FILTRO !== "Todos") p.push("cat=" + encodeURIComponent(FILTRO === DESTACADOS ? "destacados" : FILTRO));
+    if (FILTRO !== "Todos") p.push("cat=" + encodeURIComponent(FILTRO === DESTACADOS ? "destacados" : FILTRO === OFERTAS ? "ofertas" : FILTRO));
     if (MARCA) p.push("marca=" + encodeURIComponent(MARCA));
     if (Q.trim()) p.push("q=" + encodeURIComponent(Q.trim()));
     if (FICHA_SKU) p.push("p=" + encodeURIComponent(codigoItem(FICHA_SKU)));
@@ -563,11 +592,15 @@
     });
     if (GRUPOS.some(function (g) { return !g.conFoto; })) cats.splice(1, 0, DESTACADOS);
     if (DATA.combos.length) cats.splice(cats.indexOf(DESTACADOS) >= 0 ? cats.indexOf(DESTACADOS) + 1 : 1, 0, "Combos");
+    var nOfertas = GRUPOS.filter(function (g) { return g.oferta; }).length;
+    if (nOfertas) cats.splice(1, 0, OFERTAS);
     marcas();
     if (cats.indexOf(FILTRO) < 0) FILTRO = "Todos";
     cats.forEach(function (c) {
-      var b = el("button", "chip cat-chip", c);
+      var b = el("button", "chip cat-chip" + (c === OFERTAS ? " cat-chip-oferta" : ""), ETIQUETA_CAT[c] || c);
       b.type = "button";
+      if (ETIQUETA_CAT[c]) b.setAttribute("aria-label", c);
+      if (c === OFERTAS) { b.appendChild(el("span", "cat-chip-n", String(nOfertas))); b.setAttribute("aria-label", "Ofertas, " + nOfertas + " productos"); }
       b.setAttribute("aria-pressed", String(c === FILTRO));
       b.addEventListener("click", function () {
         FILTRO = c;
@@ -578,6 +611,15 @@
       });
       box.appendChild(b);
     });
+    var activo = box.querySelector('[aria-pressed="true"]');
+    if (activo && activo.offsetLeft + activo.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = activo.offsetLeft - 16;
+    bordeChips();
+  }
+  // Desvanecido a la derecha solo cuando hay más pestañas escondidas
+  function bordeChips() {
+    var box = $("cat-chips"); if (!box) return;
+    box.classList.toggle("hay-mas", box.scrollLeft + box.clientWidth < box.scrollWidth - 4);
+    box.classList.toggle("hay-antes", box.scrollLeft > 4);
   }
 
   function marcas() {
@@ -588,7 +630,7 @@
     var lista = Object.keys(cuenta).sort(function (a, b) { return a.localeCompare(b, "es"); });
     if (MARCA && !cuenta[MARCA]) MARCA = "";
     sel.textContent = "";
-    var o = el("option", null, "Todas las marcas (" + lista.length + ")"); o.value = ""; sel.appendChild(o);
+    var o = el("option", null, window.matchMedia && matchMedia("(max-width: 560px)").matches ? "Marcas" : "Todas las marcas"); o.value = ""; sel.appendChild(o);
     lista.forEach(function (m) { var op = el("option", null, m + " (" + cuenta[m] + ")"); op.value = m; sel.appendChild(op); });
     sel.value = MARCA;
     sel.parentNode.hidden = lista.length < 2;
@@ -604,12 +646,14 @@
     var lista = GRUPOS.filter(function (g) {
       if (FILTRO === "Combos") return false;
       if (FILTRO === DESTACADOS) { if (g.conFoto) return false; }
+      else if (FILTRO === OFERTAS) { if (!g.oferta) return false; }
       else if (FILTRO !== "Todos" && g.cat !== FILTRO) return false;
       if (MARCA && g.marca !== MARCA) return false;
       if (INMEDIATA && g.mejor >= ORDEN_ESTADO["Bajo pedido"]) return false;
       for (var i = 0; i < palabras.length; i++) if (g.texto.indexOf(palabras[i]) < 0) return false;
       return true;
     });
+    if (FILTRO === OFERTAS) lista.sort(function (a, b) { return (b.ahorro - a.ahorro) || (a.top - b.top); });
     if (FILTRO === DESTACADOS) lista.sort(function (a, b) { return (a.top - b.top) || (ORDEN_CAT.indexOf(a.cat) - ORDEN_CAT.indexOf(b.cat)); });
     lista.slice(0, LIMITE).forEach(function (g) { grid.appendChild(tarjetaProducto(g)); });
     var mas = $("cat-mas");
@@ -704,7 +748,7 @@
       info.appendChild(el("p", "cmbf-n", partes[i] || "Producto " + (i + 1)));
       li.appendChild(info); return li;
     }
-    info.appendChild(el("p", "cmbf-tipo", (v.cat || "").replace(/s$/, "").toUpperCase() + (v.marca ? " · " + v.marca : "")));
+    info.appendChild(el("p", "cmbf-tipo", (v.cat || "").replace(/s$/, "") + (v.marca ? " · " + v.marca : "")));
     info.appendChild(el("p", "cmbf-n", (g && g.nombre) || v.nombre));
     var datos = el("ul", "cmbf-datos");
     if (v.pres) datos.appendChild(el("li", null, "Presentación: " + v.pres));
@@ -890,7 +934,8 @@
     fb.appendChild(imagen(v.foto || (g.vars.filter(function (x) { return x.foto; })[0] || {}).foto, g));
     $("ficha-marca").textContent = g.marca || "";
     $("ficha-nombre").textContent = g.nombre;
-    $("ficha-precio").textContent = v.precio ? money(v.precio) : "Precio por WhatsApp";
+    var fp = $("ficha-precio"); fp.textContent = v.precio ? money(v.precio) : "Precio por WhatsApp";
+    if (v.antes) { fp.appendChild(document.createTextNode(" ")); fp.appendChild(el("s", null, money(v.antes))); fp.appendChild(el("span", "ficha-ahorro", "Oferta · ahorras " + money(v.antes - v.precio))); }
 
     // tamaños del producto (1 lb, 2 lb, 5 lb…) y sabores de ese tamaño
     var pw = $("ficha-pres-wrap"), pb = $("ficha-pres");
@@ -1017,6 +1062,7 @@
     if (!DATA) return;
     var k = clave(cat), nuevo = "Todos";
     if (k === "destacados") nuevo = DESTACADOS;
+    else if (k === "ofertas") nuevo = OFERTAS;
     else if (k === "combos" && DATA.combos.length) nuevo = "Combos";
     else if (k) GRUPOS.forEach(function (g) { if (clave(g.cat) === k) nuevo = g.cat; });
     FILTRO = nuevo; MARCA = ""; Q = "";
@@ -1090,7 +1136,8 @@
   }
   // Folio del pedido: 5 números, fácil de dictar y de poner como concepto de transferencia
   function nuevoFolio() {
-    return String(10000 + Math.floor(Math.random() * 90000));
+    var b = new Uint32Array(1); try { crypto.getRandomValues(b); } catch (e) { b[0] = Math.floor(Math.random() * 4294967295); }
+    return String(10000 + b[0] % 90000);
   }
   var FOLIO = nuevoFolio();
   // Código con el que el dueño busca el producto (los combos no tienen)
@@ -1116,6 +1163,75 @@
     document.querySelectorAll(".cat-card").forEach(function (c) { if (c._pintar) c._pintar(); });
   }
 
+
+  /* ---------- Socios AMB (código de quien recomendó) ---------- */
+  var RE_SOCIO = /^[A-Z]{2,6}-[A-Z0-9]{4}$/;
+  var SOCIO = { c: "", ok: null }; // ok: true válido · false no existe · null sin revisar
+  function socioGuardado() {
+    var g = lsGet("amb_socio");
+    return g && RE_SOCIO.test(g.c || "") && Date.now() - (g.t || 0) < 30 * 864e5 ? g.c : "";
+  }
+  function revisarSocio(c) {
+    var ok = $("cart-socio-ok");
+    SOCIO = { c: c, ok: null };
+    if (ok) { ok.textContent = ""; ok.className = "cart-socio-ok"; }
+    if (!c) { try { localStorage.removeItem("amb_socio"); } catch (e) { /* nada */ } guardarCart(); return; }
+    if (!RE_SOCIO.test(c)) { if (ok && c.length >= 9) { ok.textContent = "Revisa el código (ej. LUIS-7K4Q)."; ok.className = "cart-socio-ok mal"; } guardarCart(); return; }
+    fetch(FS_DOCS + "sociosPublico/" + encodeURIComponent(c)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (SOCIO.c !== c) return;
+      var activo = !!(d && d.fields && d.fields.activo && d.fields.activo.booleanValue);
+      SOCIO.ok = activo;
+      if (activo) lsSet("amb_socio", { c: c, t: Date.now() });
+      if (ok) { ok.textContent = activo ? "Código aplicado." : "No encontramos ese código."; ok.className = "cart-socio-ok " + (activo ? "bien" : "mal"); }
+      guardarCart();
+    }).catch(function () { guardarCart(); });
+  }
+  function socioDelPedido() { return !EMP && SOCIO.c && SOCIO.ok !== false && RE_SOCIO.test(SOCIO.c) ? SOCIO.c : ""; }
+  function iniciarSocio() {
+    var inp = $("cart-socio"); if (!inp) return;
+    var g = socioGuardado(); if (g) { inp.value = g; revisarSocio(g); }
+    inp.addEventListener("input", function () {
+      var v = inp.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 11);
+      if (v !== inp.value) inp.value = v;
+      clearTimeout(inp._t); inp._t = setTimeout(function () { revisarSocio(v); }, 350);
+    });
+  }
+
+  /* ---------- Modo emprendedor (cuenta aprobada, compra de $5,000 o más) ---------- */
+  var EMP = null; // { nombre, pisos: { código: precio mínimo } }
+  var EMP_NIVELES = [{ desde: 20000, pct: .11 }, { desde: 10000, pct: .09 }, { desde: 5000, pct: .07 }];
+  var EMP_MIN_PRODUCTOS = 3;
+  function nivelEmp(totalLista) { for (var i = 0; i < EMP_NIVELES.length; i++) if (totalLista >= EMP_NIVELES[i].desde) return EMP_NIVELES[i]; return null; }
+  function siguienteNivel(totalLista) { for (var i = EMP_NIVELES.length - 1; i >= 0; i--) if (totalLista < EMP_NIVELES[i].desde) return EMP_NIVELES[i]; return null; }
+  // Aplica el descuento del nivel a cada producto suelto, sin bajar del precio mínimo (los combos ya traen su descuento)
+  function preciosEmp(items) {
+    var lista = items.reduce(function (a, it) { return a + it.q * it.precio; }, 0), nv = nivelEmp(lista);
+    var out = items.map(function (it) {
+      var c = Object.assign({}, it); c.precioLista = it.precio;
+      var piso = !it.combo && EMP.pisos ? Number(EMP.pisos[codigoItem(it.id)]) : 0;
+      if (nv && piso > 0) c.precio = Math.max(Math.round(it.precio * (1 - nv.pct)), Math.min(it.precio, Math.ceil(piso)));
+      return c;
+    });
+    var distintos = {}; items.forEach(function (it) { distintos[it.combo ? it.base : (grupoDe(it.id) ? grupoDe(it.id).linea || it.id : it.id)] = 1; });
+    return { items: out, lista: lista, nivel: nv, distintos: Object.keys(distintos).length };
+  }
+  function pintarEmpBanner() {
+    var b = $("cat-emp-banner"); if (!b) return;
+    b.hidden = !EMP; b.textContent = "";
+    if (!EMP) return;
+    b.appendChild(el("b", null, "Modo emprendedor" + (EMP.nombre ? " · " + EMP.nombre : "")));
+    b.appendChild(el("span", null, "Compra desde $5,000 con 3 productos distintos: 7%, 9% u 11% menos según el total. El descuento se ve en tu pedido."));
+    var s = el("button", "cat-emp-salir", "Salir"); s.type = "button";
+    s.addEventListener("click", function () { window.AMBCuenta.salir(); EMP = null; pintarEmpBanner(); guardarCart(); });
+    b.appendChild(s);
+  }
+  function iniciarEmp() {
+    var C = window.AMBCuenta; if (!C || !C.sesion()) return;
+    C.perfil().then(function (p) {
+      if (!p || p.estado !== "activo") return null;
+      return C.pisos().then(function (pisos) { if (pisos) EMP = { nombre: String(p.nombre || "").split(" ")[0].slice(0, 20), pisos: pisos }; });
+    }).then(function () { pintarEmpBanner(); if (EMP) guardarCart(); }).catch(function () { /* sin modo emprendedor */ });
+  }
 
   /* ---------- el pedido se guarda solo en AMB Control (Firestore: pedidosWeb + seguimiento) ---------- */
   var ULTIMO = null, FS_DOCS = "https://firestore.googleapis.com/v1/projects/amb-control/databases/(default)/documents/";
@@ -1157,8 +1273,13 @@
     var id = FOLIO + "-" + ahora.getTime().toString(36);
     var doc = { folio: FOLIO, token: TOKEN, creado: ahora.toISOString(), lote: lote, nombre: u.datos.nombre, telefono: u.datos.telefono,
       entrega: u.datos.entrega, envio: u.envio, subtotal: u.total, total: u.total + u.envio, anticipo: u.anticipo, estado: "nuevo", items: lineasPedido(u.items) };
+    if (u.socio) doc.socio = u.socio;
     try {
-      fsCrear("pedidosWeb", id, doc).catch(function () { /* sin reglas o sin red: el pedido igual va por WhatsApp */ });
+      if (u.emp && window.AMBCuenta) {
+        var s = window.AMBCuenta.sesion();
+        doc.emp = true; doc.uid = s ? s.uid : ""; doc.nivel = u.emp.nivel ? Math.round(u.emp.nivel.pct * 100) : 0;
+        window.AMBCuenta.crear("pedidosWeb", id, doc).catch(function () { /* el pedido igual va por WhatsApp */ });
+      } else fsCrear("pedidosWeb", id, doc).catch(function () { /* sin reglas o sin red: el pedido igual va por WhatsApp */ });
       fsCrear("seguimiento", TOKEN, { folio: FOLIO, estado: "recibido", actualizado: ahora.toISOString(), lote: lote }).catch(function () {});
     } catch (e) { /* nada */ }
   }
@@ -1170,7 +1291,7 @@
     var n = $("cart-nombre"), e = $("cart-entrega"), t = $("cart-tel"), pg = $("cart-pago");
     return { nombre: n ? n.value.trim().slice(0, 40) : "", entrega: e ? e.value : "",
       telefono: t ? t.value.replace(/[^\d+]/g, "").slice(0, 15) : "",
-      completo: !!(pg && pg.value === "completo"),
+      completo: !!EMP || !!(pg && pg.value === "completo"),
       direccion: $("cart-dir") ? $("cart-dir").value.trim().slice(0, 200) : "" };
   }
   var FORANEO = "Fuera de Matamoros";
@@ -1182,7 +1303,10 @@
   // En Matamoros se aparta con 50% y el resto al recibir; fuera de Matamoros se paga el 100% de los productos al pedir
   function esForaneo(datos) { return datos.entrega === FORANEO; }
   // Token secreto del seguimiento (va en el link del comprobante; sin él nadie ve el estado)
-  function nuevoToken() { var c = "abcdefghijkmnpqrstuvwxyz23456789", s = ""; for (var i = 0; i < 12; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s; }
+  function nuevoToken() {
+    if (window.AMBCuenta) { try { return window.AMBCuenta.aleatorio(16); } catch (e) { /* abajo */ } }
+    var c = "abcdefghijkmnpqrstuvwxyz23456789", s = ""; for (var i = 0; i < 16; i++) s += c.charAt(Math.floor(Math.random() * c.length)); return s;
+  }
   var TOKEN = nuevoToken();
   // Link corto del comprobante: solo folio, fecha, entrega, nombre y "código:cantidad:precio" de cada línea.
   // Los nombres los pone /pedido/ desde nombres.json (los productos fuera de la página llevan su nombre en el link).
@@ -1199,7 +1323,8 @@
     });
     var e = datos.entrega === "A domicilio" ? "d" : datos.entrega === "Recojo en persona" ? "r" : esForaneo(datos) ? "f" : "";
     if (datos.completo && (e === "d" || e === "r")) e = e.toUpperCase(); // mayúscula = pagó el 100% al pedir
-    return location.origin + "/pedido/#3." + FOLIO + "." + Date.now().toString(36) + "." + e + "." + enc(datos.nombre || "").replace(/%20/g, "+") + "." + TOKEN + "." + partes.join(",");
+    var marcas = (socioDelPedido() ? "|s=" + socioDelPedido() : "") + (EMP ? "|e" : "");
+    return location.origin + "/pedido/#3." + FOLIO + "." + Date.now().toString(36) + "." + e + "." + enc(datos.nombre || "").replace(/%20/g, "+") + "." + TOKEN + "." + partes.join(",") + marcas;
   }
   function iniciarDatosCliente() {
     var n = $("cart-nombre"), e = $("cart-entrega");
@@ -1235,7 +1360,22 @@
     pintarCart(items);
   }
 
+  function pintarCajaEmp(info) {
+    var box = $("cart-emp"); if (!box) return;
+    box.hidden = !EMP; box.textContent = "";
+    if (!EMP) return;
+    var lista = info ? info.lista : 0, nv = info && info.nivel, sig = siguienteNivel(lista), dist = info ? info.distintos : 0;
+    box.appendChild(el("b", null, nv ? "Nivel emprendedor " + Math.round(nv.pct * 100) + "%" : "Pedido de emprendedor"));
+    var t = [];
+    if (!nv) t.push("Te faltan " + money(5000 - lista) + " para el mínimo de $5,000.");
+    else if (sig) t.push("Agrega " + money(sig.desde - lista) + " más y bajas a " + Math.round(sig.pct * 100) + "%.");
+    if (dist < EMP_MIN_PRODUCTOS) t.push("Lleva al menos " + EMP_MIN_PRODUCTOS + " productos distintos (llevas " + dist + ").");
+    t.push("Pagas el 100% al pedir; entrega en Matamoros en el lote semanal.");
+    box.appendChild(el("span", null, t.join(" ")));
+  }
   function pintarCart(items) {
+    var empInfo = null;
+    if (EMP && items.length) { empInfo = preciosEmp(items); items = empInfo.items; }
     var n = 0, total = 0;
     items.forEach(function (it) { n += it.q; total += it.q * it.precio; });
     $("cart-bar").hidden = n === 0;
@@ -1244,6 +1384,7 @@
     $("cart-open").setAttribute("aria-label", "Ver mi pedido: " + plural(n, "pieza", "piezas") + ", total " + money(total));
     $("cart-total").textContent = money(total);
     $("cart-sum").textContent = money(total);
+    pintarCajaEmp(empInfo);
 
     var ul = $("cart-list");
     ul.textContent = "";
@@ -1251,7 +1392,9 @@
       var li = el("li", "cart-item" + (it.combo ? " cart-combo" : ""));
       var info = el("div", "cart-info");
       info.appendChild(el("span", "cart-nombre", it.combo ? it.nombre : (it.ops && it.ops.length > 1 ? it.sinSabor : it.nombre)));
-      info.appendChild(el("span", "cart-precio", money(it.precio) + " c/u"));
+      var cp = el("span", "cart-precio", money(it.precio) + " c/u");
+      if (it.precioLista && it.precioLista > it.precio) { var tach = el("s", null, money(it.precioLista)); cp.appendChild(document.createTextNode(" ")); cp.appendChild(tach); }
+      info.appendChild(cp);
       if (!it.combo && it.ops && it.ops.length > 1) {
         info.appendChild(selSabor(it.ops, it.id, "Sabor", function (nuevo) { moverClave(it.id, nuevo); }));
       }
@@ -1292,7 +1435,9 @@
     var envio = items.length ? envioDe(datos) : 0;
     var foraneo = esForaneo(datos), completo = pagoCompleto(datos);
     var anticipo = foraneo ? total + envio : completo ? total : Math.ceil(total / 2);
-    var cp = $("cart-pago-campo"); if (cp) cp.hidden = foraneo; // fuera de Matamoros siempre es pago completo
+    var cpc = $("cart-pago-campo"); if (cpc) cpc.hidden = foraneo || !!EMP; // fuera de Matamoros (y emprendedor) siempre es pago completo
+    var csc = $("cart-socio-campo"); if (csc) csc.hidden = !!EMP;
+    var ccd = $("cart-condiciones"); if (ccd) ccd.hidden = !!EMP;
     var cd = $("cart-dir-campo"); if (cd) cd.hidden = !foraneo;
     $("cart-sum").textContent = money(total + envio);
     var ne = $("cart-envio"); if (ne) { ne.hidden = !envio && !completo; ne.textContent = foraneo ? "Fuera de Matamoros: pagas todo al pedir, productos más $100 de envío por paquetería. Llega a tu domicilio en 10–12 días." : completo ? (datos.entrega === "A domicilio" ? "Pagas el 100% al pedir: tu envío a domicilio es gratis." : "Pagas el 100% al pedir: tu pedido se entrega primero.") : envio ? "Incluye envío a domicilio: " + money(envio) + " (se paga al recibir). Si pagas el 100% al pedir, el envío es gratis." : ""; }
@@ -1305,8 +1450,11 @@
       return l + "\n   " + money(it.q * it.precio);
     });
     var hoy = new Date().toLocaleDateString("es-MX", { day: "numeric", month: "short" });
-    var msg = "Hola AMB, quiero hacer este pedido:\n\n" +
-      "*PEDIDO #" + FOLIO + "*  (" + hoy + ")\n" +
+    var socioMsg = socioDelPedido();
+    var empAhorro = empInfo ? Math.max(0, empInfo.lista - total) : 0;
+    var msg = (EMP ? "Hola AMB, quiero hacer este pedido de emprendedor:\n\n" : "Hola AMB, quiero hacer este pedido:\n\n") +
+      "*PEDIDO " + (EMP ? "EMPRENDEDOR " : "") + "#" + FOLIO + "*  (" + hoy + ")\n" +
+      (socioMsg ? "Código de socio: " + socioMsg + "\n" : "") +
       (datos.nombre ? "Nombre: " + datos.nombre + "\n" : "") +
       (datos.telefono ? "WhatsApp: " + datos.telefono + "\n" : "") +
       "Entrega: " + (datos.entrega || "por confirmar") + "\n" +
@@ -1314,22 +1462,24 @@
       bloques.join("\n\n") +
       "\n\n----------------------------\n" +
       (envio ? "Productos: " + money(total) + "\nEnvío" + (foraneo ? " por paquetería" : "") + ": " + money(envio) + "\n" : "") +
+      (empAhorro ? "Precio normal: " + money(empInfo.lista) + "\nDescuento emprendedor " + Math.round(empInfo.nivel.pct * 100) + "%: -" + money(empAhorro) + "\n" : "") +
       "*TOTAL: " + money(total + envio) + "*\n" +
       (completo && !foraneo && datos.entrega === "A domicilio" ? "Envío: gratis (pago completo)\n" : "") +
       (foraneo ? "Pago completo (fuera de Matamoros): " + money(anticipo) + "\n" : completo ? "Pago completo al pedir: " + money(anticipo) + "\n" : "Anticipo 50%: " + money(anticipo) + "\n") +
       "----------------------------\n\n" +
       "El lote cierra " + loteCuando() + ".\n\n" +
       (comp ? "Datos de pago y comprobante:\n" + comp : "");
-    ULTIMO = { items: items, total: total, envio: envio, anticipo: anticipo, datos: datos };
+    ULTIMO = { items: items, total: total, envio: envio, anticipo: anticipo, datos: datos, socio: socioMsg, emp: empInfo };
     var notaPed = $("cart-pedido");
     if (notaPed) {
       notaPed.hidden = !hayPedido;
       notaPed.textContent = hayPedido ? "Este lote cierra " + loteCuando() + "; el domingo pedimos todo al proveedor y llega en " + ((PROV && PROV.dias) || "10–12 días") + (completo ? ". Pagas el 100% al pedir." : ". Se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo.") : "";
     }
     var send = $("cart-send");
-    send.href = waLink(msg);
-    send.classList.toggle("deshabilitado", !items.length);
-    send.setAttribute("aria-disabled", String(!items.length));
+    var bloqueo = !items.length || (EMP && !(empInfo && empInfo.nivel && empInfo.distintos >= EMP_MIN_PRODUCTOS));
+    send.href = bloqueo ? "#" : waLink(msg);
+    send.classList.toggle("deshabilitado", bloqueo);
+    send.setAttribute("aria-disabled", String(bloqueo));
     if (!items.length) cerrarCart();
   }
 
@@ -1410,6 +1560,8 @@
   function iniciar() {
     iniciarFicha();
     iniciarDatosCliente();
+    iniciarSocio();
+    iniciarEmp();
     iniciarCombo();
     $("cart-open").addEventListener("click", abrirCart);
     $("cart-close").addEventListener("click", cerrarCart);
@@ -1435,6 +1587,8 @@
       if (nueva) { var b = nueva.querySelector("button, select"); if (b) b.focus({ preventScroll: true }); }
     });
     var qTimer;
+    $("cat-chips").addEventListener("scroll", bordeChips, { passive: true });
+    window.addEventListener("resize", bordeChips);
     $("cat-q").addEventListener("input", function () {
       var v = this.value;
       clearTimeout(qTimer);
@@ -1479,7 +1633,7 @@
       var partes = [];
       if (nb) partes.push(plural(nb, "producto", "productos") + " con entrega inmediata");
       if (np) partes.push(nb ? np.toLocaleString("es-MX") + " más bajo pedido" : np.toLocaleString("es-MX") + " productos · llegan en " + ((PROV && PROV.dias) || "10–12 días"));
-      var t = partes.join(" y ") + " · el lote cierra " + loteCuando() + (DATA.combos.length ? " · " + plural(DATA.combos.length, "combo", "combos") : "") + (f ? " · precios del " + f : "") + ".";
+      var t = partes.join(" y ") + " · el lote cierra " + loteCuando() + (f ? " · precios del " + f : "") + ".";
       if ((bodega && bodega.origen === "cache") || origenProv === "cache") t += " Sin conexión: es la última lista guardada; confirma precios por WhatsApp.";
       return t;
     }

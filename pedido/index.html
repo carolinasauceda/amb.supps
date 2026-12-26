@@ -97,7 +97,10 @@
     function leerV2(h, nom) {
       var p = h.split("."), v3 = p[0] === "3"; if (p.length < (v3 ? 7 : 6)) return null;
       var token = v3 ? String(p[5]).replace(/[^a-z0-9]/g, "").slice(0, 20) : "";
-      var items = p.slice(v3 ? 6 : 5).join(".").split(",").filter(Boolean).slice(0, 60).map(function (x) {
+      // Marcas al final (opcionales): "|s=CODIGO" (socio AMB) y "|e" (pedido emprendedor)
+      var cola = p.slice(v3 ? 6 : 5).join(".").split("|"), socio = "", emp = false;
+      cola.slice(1).forEach(function (m) { if (/^s=[A-Z]{2,6}-[A-Z0-9]{4}$/.test(m)) socio = m.slice(2); else if (m === "e") emp = true; });
+      var items = cola[0].split(",").filter(Boolean).slice(0, 60).map(function (x) {
         var f = x.split(":"), id = f[0], q = f[1], precio = f[2], extra = f.slice(3).join(":");
         var combo = nom.combos[id];
         if (combo) {
@@ -116,7 +119,7 @@
       var ec = String(p[3] || ""), e = /^d$/i.test(ec) ? "A domicilio" : /^r$/i.test(ec) ? "Recojo en persona" : ec === "f" ? "Fuera de Matamoros" : "";
       var pc = ec === "D" || ec === "R"; // mayúscula: pagó el 100% al pedir
       var t = parseInt(p[2], 36) || Date.now();
-      return { f: p[1], t: t, e: e, n: decodeURIComponent((p[4] || "").replace(/\+/g, " ")), l: loteDe(new Date(t)), i: items, k: token, pc: pc };
+      return { f: p[1], t: t, e: e, n: decodeURIComponent((p[4] || "").replace(/\+/g, " ")), l: loteDe(new Date(t)), i: items, k: token, pc: pc || emp, socio: socio, emp: emp };
     }
     function loteDe(hoy) {
       var d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
@@ -159,7 +162,7 @@
     var m = el("div", "marca"); var img = el("img"); img.src = "/logo.png"; img.alt = "AMB"; m.appendChild(img);
     var mt = el("div"); mt.appendChild(el("b", null, "AMB MIND AND BODY")); mt.appendChild(el("span", null, "Suplementos deportivos · Matamoros, Tamps.")); m.appendChild(mt);
     cab.appendChild(m);
-    var fo = el("div", "folio"); fo.appendChild(el("div", "t", "PEDIDO WEB")); fo.appendChild(el("div", "n", "#" + folio));
+    var fo = el("div", "folio"); fo.appendChild(el("div", "t", d.emp ? "PEDIDO EMPRENDEDOR" : "PEDIDO WEB")); fo.appendChild(el("div", "n", "#" + folio));
     fo.appendChild(el("div", "f", fecha.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }) + " · " + fecha.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })));
     cab.appendChild(fo); hoja.appendChild(cab);
 
@@ -169,6 +172,8 @@
     dato("Cliente", String(d.n || "").slice(0, 40) || "—");
     dato("Entrega", String(d.e || "").slice(0, 30) || "Por confirmar");
     dato("Lote", d.l ? "Cierra el sábado " + String(d.l).slice(0, 30) : "Semana en curso");
+    if (d.socio) dato("Código de socio", d.socio);
+    if (d.emp) dato("Tipo", "Pedido emprendedor");
     dato("Condiciones", foraneo ? "Pago 100% al pedir · envío por paquetería $100" : completo ? "Pago 100% al pedir" + (d.e === "A domicilio" ? " · envío gratis" : " · entrega prioritaria") : "50% anticipo · resto al recibir");
     cu.appendChild(datos);
 

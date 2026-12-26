@@ -25,3 +25,28 @@
   for = "/static/img/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# Seguridad: nadie puede meter la página dentro de otra (clickjacking), el navegador no adivina tipos de archivo,
+# y los links a otros sitios no mandan la dirección completa (que puede traer el código de socio o del pedido).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://wa.me"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Strict-Transport-Security = "max-age=31536000"
+
+# La cuenta de emprendedor y el comprobante no se indexan ni se guardan en caché compartida
+[[headers]]
+  for = "/emprendedor/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/pedido/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "no-referrer"

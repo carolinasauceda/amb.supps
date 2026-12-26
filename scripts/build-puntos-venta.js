@@ -122,9 +122,8 @@ function homeSection(n) {
   return `
       <section id="puntos-de-venta">
         <div class="contact">
-          <span class="tag"><span aria-hidden="true">📍</span> ${n === 1 ? '1 punto de venta' : n + ' puntos de venta'} en Matamoros</span>
-          <h2>¿Prefieres comprar en persona?</h2>
-          <p class="sub">Encuentra productos de AMB en gimnasios y negocios aliados de la ciudad.</p>
+          <h2>¿Lo quieres hoy?</h2>
+          <p class="sub">Cómpralo en persona en ${n === 1 ? 'nuestro punto de venta' : 'nuestros ' + n + ' puntos de venta'} de Matamoros.</p>
           <a class="btn" href="/puntos-de-venta/">Ver puntos de venta</a>
         </div>
       </section>

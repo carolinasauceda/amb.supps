@@ -2,6 +2,7 @@
 <html lang="es-MX">
 
 <head>
+  <script>/* Código de socio AMB (?socio=): se guarda en este navegador y se quita de la dirección antes de que cargue la analítica */(function(){try{var u=new URL(location.href),c=(u.searchParams.get("socio")||"").trim().toUpperCase();if(!u.searchParams.has("socio")&&!u.searchParams.has("emp"))return;if(/^[A-Z]{2,6}-[A-Z0-9]{4}$/.test(c))localStorage.setItem("amb_socio",JSON.stringify({c:c,t:Date.now()}));u.searchParams.delete("socio");u.searchParams.delete("emp");history.replaceState(history.state,"",u.pathname+(u.search||"")+u.hash)}catch(e){}})();</script>
   <script>(function (w, d, s, l, i) { w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' }); var f = d.getElementsByTagName(s)[0], j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f); })(window, document, 'script', 'dataLayer', 'GTM-PJXKDZZ2');</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -151,6 +152,7 @@
                 </ul>
               </li>
               <li><a href="/puntos-de-venta/">Puntos de venta</a></li>
+              <li><a href="/socios/">Socios</a></li>
               <li><a href="/#preguntas">Dudas</a></li>
             </ul>
             <a class="btn nav-cta" href="/catalogo/">Catálogo</a>
@@ -274,6 +276,7 @@
   <div class="wrap">
     <footer>
       Los suplementos no sustituyen una alimentación variada ni el consejo médico. Consulta a un profesional de la salud antes de usarlos. Las marcas mencionadas pertenecen a sus respectivos dueños.
+      <p class="credit"><a href="/condiciones/">Condiciones de compra</a> · <a href="/privacidad/">Aviso de privacidad</a> · <a href="/socios/">Socios AMB</a></p>
       <p class="credit">Powered by <a href="https://undefinedindex.com.mx/" target="_blank" rel="noopener">Undefined Index</a></p>
     </footer>
   </div>

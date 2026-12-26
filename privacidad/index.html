@@ -2,6 +2,7 @@
 <html lang="es-MX">
 
 <head>
+  <script>/* Código de socio AMB (?socio=): se guarda en este navegador y se quita de la dirección antes de que cargue la analítica */(function(){try{var u=new URL(location.href),c=(u.searchParams.get("socio")||"").trim().toUpperCase();if(!u.searchParams.has("socio")&&!u.searchParams.has("emp"))return;if(/^[A-Z]{2,6}-[A-Z0-9]{4}$/.test(c))localStorage.setItem("amb_socio",JSON.stringify({c:c,t:Date.now()}));u.searchParams.delete("socio");u.searchParams.delete("emp");history.replaceState(history.state,"",u.pathname+(u.search||"")+u.hash)}catch(e){}})();</script>
   <script>(function (w, d, s, l, i) { w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' }); var f = d.getElementsByTagName(s)[0], j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f); })(window, document, 'script', 'dataLayer', 'GTM-PJXKDZZ2');</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -85,6 +86,7 @@
                 </ul>
               </li>
               <li><a href="/puntos-de-venta/">Puntos de venta</a></li>
+              <li><a href="/socios/">Socios</a></li>
               <li><a href="/#preguntas">Dudas</a></li>
             </ul>
             <a class="btn nav-cta" href="/catalogo/">Catálogo</a>
@@ -110,11 +112,15 @@
           <li>Tu nombre y tu número de WhatsApp.</li>
           <li>La forma de entrega y, si lo pides a domicilio, tu dirección.</li>
           <li>Lo que pediste, el total y el estado de tu pedido.</li>
+          <li>Si usaste un código de socio, ese código (para pagarle su comisión a quien te recomendó).</li>
+          <li>Si tienes cuenta de emprendedor: tu nombre, WhatsApp, negocio (opcional) y correo. Tu contraseña la guarda Google Firebase de forma cifrada; nosotros no la vemos.</li>
+          <li>Si eres socio AMB: tu nombre, WhatsApp y las ventas hechas con tu código, para calcular y pagar tu comisión.</li>
         </ul>
         <p>No pedimos datos sensibles. Los pagos los haces desde tu banco: no guardamos datos de tu tarjeta ni de tu cuenta.</p>
 
         <h2>Para qué los usamos</h2>
         <p><b>Para atender tu pedido</b> (necesarios): registrarlo, confirmarlo contigo, pedirlo al proveedor, entregarlo, generar tu comprobante y mostrarte su seguimiento.</p>
+        <p><b>Para el programa de socios y el paquete emprendedor</b> (necesarios si participas): revisar y aprobar cuentas, aplicar tus precios de emprendedor y calcular comisiones. A tu socio solo le decimos el total de sus ventas y su comisión, nunca tus datos de contacto.</p>
         <p><b>Para avisarte de promociones y productos nuevos</b> (opcional): si no quieres recibirlos, escríbenos "no promociones" por WhatsApp y dejamos de mandarlos. Esto no afecta tus pedidos.</p>
 
         <h2>Con quién los compartimos</h2>
@@ -127,19 +133,19 @@
         <p>Puedes pedir <b>acceder</b> a tus datos, <b>corregirlos</b>, <b>cancelarlos</b> u <b>oponerte</b> a su uso, o retirar tu consentimiento, escribiéndonos por WhatsApp al 868 362 7506 con tu nombre y lo que necesitas. Te respondemos en un máximo de 20 días hábiles.</p>
 
         <h2>Cookies y datos del navegador</h2>
-        <p>La página guarda tu carrito y tus datos de entrega en tu propio navegador para que no tengas que escribirlos de nuevo. También usamos herramientas de medición (Google Tag Manager) para saber cómo se usa la página. Puedes borrar estos datos desde la configuración de tu navegador.</p>
+        <p>La página guarda tu carrito, tus datos de entrega, el código de socio con el que llegaste (por 30 días) y, si entras como emprendedor, tu sesión, en tu propio navegador para que no tengas que escribirlos de nuevo. También usamos herramientas de medición (Google Tag Manager) para saber cómo se usa la página. Puedes borrar estos datos desde la configuración de tu navegador.</p>
 
         <h2>Cambios a este aviso</h2>
         <p>Si cambiamos este aviso, publicaremos la versión nueva en esta misma página.</p>
 
-        <p class="sub">Última actualización: 23 de diciembre de 2026. ¿Dudas? Escríbenos por <a href="https://wa.me/528683627506" target="_blank" rel="noopener">WhatsApp al 868 362 7506</a>.</p>
+        <p class="sub">Última actualización: 25 de diciembre de 2026. ¿Dudas? Escríbenos por <a href="https://wa.me/528683627506" target="_blank" rel="noopener">WhatsApp al 868 362 7506</a>.</p>
       </section>
     </div>
   </main>
   <div class="wrap">
     <footer>
       Los suplementos no sustituyen una alimentación variada ni el consejo médico. Consulta a un profesional de la salud antes de usarlos. Las marcas mencionadas pertenecen a sus respectivos dueños.
-      <p class="credit"><a href="/condiciones/">Condiciones de compra</a> · <a href="/privacidad/">Aviso de privacidad</a></p>
+      <p class="credit"><a href="/condiciones/">Condiciones de compra</a> · <a href="/privacidad/">Aviso de privacidad</a> · <a href="/socios/">Socios AMB</a></p>
       <p class="credit">Powered by <a href="https://undefinedindex.com.mx/" target="_blank" rel="noopener">Undefined Index</a></p>
     </footer>
   </div>

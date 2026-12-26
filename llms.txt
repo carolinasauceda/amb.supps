@@ -2,7 +2,7 @@
 
 > Tienda de suplementos deportivos en Matamoros, Tamaulipas, México. Vende proteína,
 > creatina y pre-entreno de marcas reconocidas, con orientación de un entrenador
-> certificado. Los pedidos se hacen por WhatsApp y se entregan en Matamoros.
+> certificado. Los pedidos se arman en su catálogo en línea, se confirman por WhatsApp y se entregan en Matamoros.
 
 También se conoce como AMB Supps o AMB Suplementos. Instagram: @amb.supps.
 
@@ -20,9 +20,18 @@ bajo pedido llegan en 10 a 12 días y se apartan con anticipo.
 Precios y disponibilidad actualizados: https://ambsuplementos.com/catalogo/
 
 ## Cómo comprar
-1. Escribir por WhatsApp al +52 868 362 7506 con el producto o el objetivo de entrenamiento.
-2. AMB confirma disponibilidad y orienta sobre qué suplemento conviene.
-3. Se coordina la entrega en Matamoros.
+1. Armar el pedido en el catálogo (https://ambsuplementos.com/catalogo/): elegir productos o combos y sabores.
+2. Enviar el pedido por WhatsApp desde la misma página (o escribir al +52 868 362 7506 para pedir orientación).
+3. Apartar con 50% de anticipo y pagar el resto al recibir, o pagar el 100% al pedir (envío a domicilio gratis).
+4. Los pedidos se juntan en un lote semanal que cierra el sábado; llegan en 10 a 12 días.
+5. Entrega en persona o a domicilio, solo dentro de Matamoros.
+
+## Socios AMB y paquete emprendedor
+- Socios AMB: entrenadores y coaches recomiendan AMB con un código personal; el cliente paga el precio normal
+  y el socio gana una comisión por pieza (10%, 8%, 6% o 5% según el precio), pagada cada quincena.
+- Paquete emprendedor: para quien compra para revender, con cuenta aprobada; desde $5,000 (7%), $10,000 (9%)
+  o $20,000 (11%) de descuento, al menos 3 productos distintos y pago del 100% al pedir.
+- Detalles: https://ambsuplementos.com/socios/
 
 <!-- PV-LLMS-NOTA:START (lo actualiza scripts/build-puntos-venta.js desde el panel /admin) -->
 También se puede comprar en persona en los puntos de venta aliados.
@@ -53,3 +62,5 @@ Los suplementos no sustituyen una alimentación variada ni el consejo médico.
 - Creatina: https://ambsuplementos.com/productos/creatina/
 - Suplementos para mujer: https://ambsuplementos.com/productos/suplementos-mujer/
 - Puntos de venta: https://ambsuplementos.com/puntos-de-venta/
+- Socios AMB y paquete emprendedor: https://ambsuplementos.com/socios/
+- Condiciones de compra: https://ambsuplementos.com/condiciones/

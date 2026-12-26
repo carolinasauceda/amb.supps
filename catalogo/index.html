@@ -2,6 +2,7 @@
 <html lang="es-MX">
 
 <head>
+  <script>/* Código de socio AMB (?socio=): se guarda en este navegador y se quita de la dirección antes de que cargue la analítica */(function(){try{var u=new URL(location.href),c=(u.searchParams.get("socio")||"").trim().toUpperCase();if(!u.searchParams.has("socio")&&!u.searchParams.has("emp"))return;if(/^[A-Z]{2,6}-[A-Z0-9]{4}$/.test(c))localStorage.setItem("amb_socio",JSON.stringify({c:c,t:Date.now()}));u.searchParams.delete("socio");u.searchParams.delete("emp");history.replaceState(history.state,"",u.pathname+(u.search||"")+u.hash)}catch(e){}})();</script>
   <script>(function (w, d, s, l, i) { w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' }); var f = d.getElementsByTagName(s)[0], j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f); })(window, document, 'script', 'dataLayer', 'GTM-PJXKDZZ2');</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -96,6 +97,7 @@
                 </ul>
               </li>
               <li><a href="/puntos-de-venta/">Puntos de venta</a></li>
+              <li><a href="/socios/">Socios</a></li>
               <li><a href="/#preguntas">Dudas</a></li>
             </ul>
             <a class="btn nav-cta" href="/catalogo/" aria-current="page">Catálogo</a>
@@ -106,7 +108,7 @@
         </nav>
         <div class="hero-body">
           <p class="cat-lugar">Matamoros, Tamaulipas · Entrega en persona o a domicilio</p>
-          <h1>Catálogo y precios. <em>Arma tu pedido.</em></h1>
+          <h1>Catálogo y precios de suplementos.</h1>
           <p>Las marcas que de verdad buscas: Optimum, Dymatize, RAW, Ghost, C4 y más. Elige, revisa el total y envía tu pedido por WhatsApp: llega en 10–12 días. ¿No ves lo que buscas? Te lo conseguimos.</p>
         </div>
       </div>
@@ -115,6 +117,7 @@
     <div class="wrap">
       <section id="productos" class="cat-section" aria-labelledby="cat-titulo">
         <h2 id="cat-titulo" class="sr-only">Productos</h2>
+        <div class="cat-emp-banner" id="cat-emp-banner" hidden></div>
         <div class="cat-toolbar">
           <label class="cat-buscar">
             <span class="sr-only">Buscar producto</span>
@@ -167,7 +170,7 @@
   <div class="wrap">
     <footer>
       Precios en pesos mexicanos, sujetos a disponibilidad. Los suplementos no sustituyen una alimentación variada ni el consejo médico. Las marcas mencionadas pertenecen a sus respectivos dueños.
-      <p class="credit"><a href="/condiciones/">Condiciones de compra</a> · <a href="/privacidad/">Aviso de privacidad</a></p>
+      <p class="credit"><a href="/condiciones/">Condiciones de compra</a> · <a href="/privacidad/">Aviso de privacidad</a> · <a href="/socios/">Socios AMB</a></p>
       <p class="credit">Powered by <a href="https://undefinedindex.com.mx/" target="_blank" rel="noopener">Undefined Index</a></p>
     </footer>
   </div>
@@ -196,11 +199,13 @@
         <label class="ancho" id="cart-pago-campo">Forma de pago<select id="cart-pago"><option value="anticipo">Apartar con 50% y el resto al recibir</option><option value="completo">Pagar el 100% al pedir (envío a domicilio gratis)</option></select></label>
         <label class="ancho" id="cart-dir-campo" hidden>Dirección de envío <small>(calle, número, colonia, CP, ciudad y estado)</small><textarea id="cart-dir" rows="2" maxlength="200" autocomplete="street-address" placeholder="Ej. Av. Juárez 123, Col. Centro, 64000, Monterrey, N.L."></textarea></label>
         <label class="ancho">Tu WhatsApp <small>(para avisarte cuando llegue)</small><input id="cart-tel" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="868 000 0000"></label>
+        <label class="ancho" id="cart-socio-campo">Código de socio AMB <small>(opcional, si alguien te recomendó)</small><input id="cart-socio" type="text" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej. LUIS-7K4Q"><span class="cart-socio-ok" id="cart-socio-ok" aria-live="polite"></span></label>
       </div>
+      <div class="cart-emp" id="cart-emp" hidden></div>
       <p class="cart-nota" id="cart-envio" hidden></p>
       <p class="cart-sum"><span>Total estimado</span><b id="cart-sum">$0</b></p>
       <p class="cart-nota cart-pedido" id="cart-pedido" hidden></p>
-      <p class="cart-nota">En Matamoros: recoger no tiene costo, envío a domicilio $100, apartas con 50% y el resto al recibir; si pagas el 100% al pedir, el envío a domicilio es gratis. Por ahora solo entregamos en Matamoros. Pago por transferencia o depósito (los datos vienen en tu comprobante). Al enviar tu pedido aceptas las <a href="/condiciones/" target="_blank">condiciones de compra</a> y el <a href="/privacidad/" target="_blank">aviso de privacidad</a>.</p>
+      <p class="cart-nota" id="cart-condiciones">En Matamoros: recoger no tiene costo, envío a domicilio $100, apartas con 50% y el resto al recibir; si pagas el 100% al pedir, el envío a domicilio es gratis. Por ahora solo entregamos en Matamoros. Pago por transferencia o depósito (los datos vienen en tu comprobante). Al enviar tu pedido aceptas las <a href="/condiciones/" target="_blank">condiciones de compra</a> y el <a href="/privacidad/" target="_blank">aviso de privacidad</a>.</p>
       <a class="btn wa cart-send" id="cart-send" href="#" target="_blank" rel="noopener" data-wa="catalogo_pedido">Enviar pedido por WhatsApp</a>
       <button type="button" class="cart-vaciar" id="cart-clear">Vaciar pedido</button>
     </div>
@@ -275,6 +280,7 @@
     </div>
   </dialog>
   <script src="/static/js/script.js"></script>
+  <script src="/static/js/amb-cuenta.js" defer></script>
   <script src="/static/js/catalogo.js" defer></script>
 </body>
 

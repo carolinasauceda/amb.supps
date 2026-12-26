@@ -1144,3 +1144,94 @@ body.ficha-abierta { overflow: hidden }
 .cart-nota a { color: var(--acc); text-decoration: underline; text-underline-offset: 2px }
 .cart-datos textarea { resize: vertical; min-height: 54px; line-height: 1.35 }
 .cart-datos [hidden] { display: none !important }
+
+/* =====================================================================
+   Catálogo v4 (dic 2026): barra compacta y ofertas
+   - Buscador y marca en una sola fila; pestañas debajo, con desvanecido
+     solo cuando hay más pestañas escondidas
+   - Pestaña "Ofertas" con contador; etiqueta y precio tachado en la tarjeta
+   ===================================================================== */
+.cat-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "buscar filtros" "chips chips";
+  gap: 10px 12px;
+  align-items: center;
+  padding: 12px 0 0;
+  border-bottom: 0
+}
+.cat-buscar { grid-area: buscar; min-width: 0 }
+.cat-filtros { grid-area: filtros; flex-wrap: nowrap }
+.cat-chips { grid-area: chips; scroll-behavior: smooth }
+.cat-buscar input { height: 46px; padding-top: 0; padding-bottom: 0 }
+.cat-marca-wrap select {
+  height: 46px; padding: 0 38px 0 14px; min-width: 200px; max-width: 260px;
+  font-weight: 600; font-size: .92rem; background-color: #07071f;
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+  text-overflow: ellipsis; cursor: pointer
+}
+.cat-chips.hay-mas { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent) }
+.cat-chips.hay-antes.hay-mas { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 64px), transparent); mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 64px), transparent) }
+.cat-chips.hay-antes:not(.hay-mas) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px); mask-image: linear-gradient(90deg, transparent, #000 40px) }
+.cat-chip { display: inline-flex; align-items: center; gap: 7px }
+
+/* pestaña Ofertas */
+.cat-chip-oferta, .cat-chip-oferta[aria-pressed="true"] { color: var(--acc) }
+.cat-chip-oferta:hover { color: #ffd24a }
+.cat-chip-n {
+  font: 800 .68rem/1 var(--f-txt); color: var(--acc-ink); background: var(--acc);
+  border-radius: 999px; padding: 4px 7px; letter-spacing: .02em; font-variant-numeric: tabular-nums
+}
+
+/* etiqueta y precio de oferta */
+.cat-badge.oferta { color: var(--acc-ink); background: var(--acc); border-color: var(--acc); font-weight: 800; letter-spacing: .02em }
+.cat-precio s { font: 500 .76rem var(--f-txt); color: var(--mute); margin-left: 3px; letter-spacing: 0 }
+.ficha-ahorro { display: block; margin-top: 6px; font: 700 .82rem var(--f-txt); color: var(--ink); letter-spacing: .01em }
+
+/* textos de estado: una sola franja, sin saltos */
+.cat-estado { margin: 14px 0 2px; color: var(--mute) }
+.cat-aviso { margin: 0 0 22px; font-size: .78rem; opacity: .8 }
+
+@media (max-width: 560px) {
+  .cat-toolbar { grid-template-columns: minmax(0, 1fr) 124px; gap: 8px; padding-top: 10px }
+  .cat-buscar input, .cat-marca-wrap select { height: 44px }
+  .cat-marca-wrap { flex: none }
+  .cat-marca-wrap select { min-width: 0; width: 124px; max-width: none; font-size: .85rem; padding: 0 30px 0 12px; background-position: right 9px center }
+  .cat-chip { padding: 12px 10px }
+  .cat-estado { font-size: .82rem; line-height: 1.45 }
+}
+.cat-top { flex-wrap: nowrap; gap: 8px }
+.cat-top .k { min-width: 0 }
+@media (max-width: 560px) {
+  .cat-badge { font-size: .64rem; padding: 2px 7px }
+  .cat-badge.oferta { padding: 2px 6px }
+}
+@media (max-width: 560px) {
+  .cat-top { flex-direction: row; align-items: center; justify-content: space-between }
+  .cat-top .cat-badge.pedido { display: none }
+}
+
+/* Pulido: etiquetas de marca en tipo normal, sin mayúsculas espaciadas */
+.cat-top .k { font-size: .8rem; letter-spacing: 0; text-transform: none }
+.ficha-marca, .mini-marca { font-size: .85rem; letter-spacing: 0; text-transform: none }
+.mini-marca { font-size: .74rem }
+.cmbf-tipo { letter-spacing: 0 }
+
+/* Socios y modo emprendedor */
+.cart-socio-ok { font-weight: 500; font-size: .8rem; min-height: 1em }
+.cart-socio-ok.bien { color: #6fd39a }
+.cart-socio-ok.mal { color: #ff8a7a }
+.cart-emp { display: grid; gap: 4px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid rgba(242, 194, 48, .45); border-radius: 12px; background: rgba(242, 194, 48, .08) }
+.cart-emp b { color: var(--acc); font-size: .95rem }
+.cart-emp span { color: var(--mute); font-size: .86rem; line-height: 1.4 }
+.cart-emp[hidden] { display: none }
+.cart-precio s { color: var(--mute); font-weight: 400; margin-left: 2px }
+.cat-emp-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid rgba(242, 194, 48, .45);
+  border-radius: 14px; background: rgba(242, 194, 48, .08) }
+.cat-emp-banner b { color: var(--acc) }
+.cat-emp-banner span { color: var(--mute); font-size: .9rem; flex: 1 1 280px }
+.cat-emp-banner[hidden] { display: none }
+.cat-emp-salir { background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 999px; padding: 6px 14px; font: 600 .85rem var(--f-txt); cursor: pointer }
+.cat-emp-salir:hover { border-color: var(--acc) }

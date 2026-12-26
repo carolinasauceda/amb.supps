@@ -1049,3 +1049,50 @@ button, input, select, textarea { font-family: inherit }
   .confianza .ico { flex: none; width: 36px; height: 36px; font-size: 1.1rem }
   .confianza span:not(.ico) { display: block; font-size: .82rem; line-height: 1.35 }
 }
+
+/* ===== Pulido de diseño (dic 2026) ===== */
+/* Íconos SVG de la franja de confianza */
+.confianza .ico { color: var(--acc); font-size: 0 }
+.confianza .ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+@media (max-width: 560px) { .confianza .ico svg { width: 20px; height: 20px } }
+
+/* Logos de marcas: blancos, sin cuadros, misma altura, un solo renglón que se desliza */
+#marcas .brands { display: flex; gap: 8px 44px; overflow-x: auto; scroll-snap-type: x proximity; padding: 10px 2px 14px;
+  scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent) }
+#marcas .brands::-webkit-scrollbar { display: none }
+#marcas .brand, #marcas .brand:has(> a) { flex: none; min-height: 0; padding: 0; border: 0; background: none; border-radius: 8px; scroll-snap-align: start }
+#marcas .brand > a { padding: 6px 4px; min-height: 0 }
+#marcas .brand img, .brands:not(.brands-cat) .brand img { height: var(--h, 30px); width: auto; max-height: none; max-width: none; object-fit: contain; opacity: .78; transition: opacity .2s ease }
+#marcas .brand > a:hover img, #marcas .brand > a:focus-visible img { opacity: 1 }
+#marcas .brands { align-items: center; gap: 8px 22px; justify-content: space-between }
+@media (max-width: 1299px) { #marcas .brand img { height: calc(var(--h, 30px) * .9) } }
+
+/* Combos: carril deslizable que empieza alineado, con flechas en computadora */
+.cmb-acc { display: flex; align-items: center; gap: 10px }
+.cmb-flecha { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  display: grid; place-items: center; cursor: pointer; transition: border-color .2s ease, opacity .2s ease }
+.cmb-flecha svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.cmb-flecha:hover { border-color: var(--acc) }
+.cmb-flecha:disabled { opacity: .35; cursor: default; border-color: var(--line) }
+.cmb-carril { overflow-x: auto; margin: 0; padding: 4px 2px 12px; scroll-snap-type: x mandatory; scroll-padding-left: 2px;
+  scrollbar-width: none; -webkit-mask-image: none; mask-image: none; outline: 0 }
+.cmb-carril::-webkit-scrollbar { display: none }
+.cmb-pista { animation: none; width: auto }
+.cmb-item { scroll-snap-align: start }
+.cmb-item:last-child { margin-right: 2px }
+@media (max-width: 899px) { .cmb-flecha { display: none } }
+@media (max-width: 560px) {
+  .cmb-head { align-items: stretch }
+  .cmb-acc, .cmb-acc .btn { width: 100% }
+  .cmb-acc .btn { text-align: center }
+  .cmb-item { width: 78vw; max-width: 280px }
+}
+
+/* Accesibilidad: contorno visible al navegar con teclado */
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 6px }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
+}

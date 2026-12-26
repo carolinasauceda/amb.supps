@@ -222,3 +222,27 @@ window.AMB_LOTE = function (hoy) {
     else if (k === "cierre") e.textContent = l.cuando;
   });
 })();
+
+/* Carrusel de combos del inicio: flechas en computadora (se desliza a mano; no se mueve solo) */
+(function () {
+  var carril = document.querySelector(".cmb-carril");
+  if (!carril) return;
+  var flechas = [].slice.call(document.querySelectorAll(".cmb-flecha"));
+  function paso() { var it = carril.querySelector(".cmb-item"); return it ? it.getBoundingClientRect().width + 18 : 300; }
+  function revisar() {
+    var max = carril.scrollWidth - carril.clientWidth - 2;
+    flechas.forEach(function (b) {
+      b.hidden = max <= 0;
+      b.disabled = b.dataset.dir === "-1" ? carril.scrollLeft <= 2 : carril.scrollLeft >= max;
+    });
+  }
+  flechas.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      carril.scrollBy({ left: Number(b.dataset.dir) * paso() * Math.max(1, Math.floor(carril.clientWidth / paso())), behavior: suave ? "smooth" : "auto" });
+    });
+  });
+  carril.addEventListener("scroll", revisar, { passive: true });
+  window.addEventListener("resize", revisar);
+  revisar();
+})();
