@@ -1096,3 +1096,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
   html { scroll-behavior: auto }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
 }
+
+/* Páginas de producto: con pocas marcas (menos de 6), los logos van juntos a la izquierda en vez de repartirse en todo el ancho */
+#marcas .brands:not(:has(> li:nth-child(6))) { justify-content: flex-start; gap: 8px 56px }
+@media (max-width: 560px) { #marcas .brands:not(:has(> li:nth-child(6))) { gap: 8px 32px } }
