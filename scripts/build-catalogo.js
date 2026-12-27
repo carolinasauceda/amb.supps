@@ -42,6 +42,29 @@ const money = (n) => '$' + n.toLocaleString('es-MX');
 const BASE = 'https://firestore.googleapis.com/v1/projects/amb-control/databases/(default)/documents/publico/';
 const MAX_PRECARGA = 150; // tarjetas escritas en el HTML; el resto se carga en vivo
 
+// "Destacados" del inicio y de las páginas de producto (entre <!-- DEST:START <página> --> y <!-- DEST:END -->).
+// Mismo criterio que la pestaña Destacados del catálogo: productos con foto, primero las marcas de MARCAS_TOP
+// (se lee de static/js/catalogo.js para que no se desfasen). Se toma una marca por turno para que no salgan
+// cinco de la misma, y dentro de cada marca la categoría que menos se ha usado.
+// static/js/destacados.js actualiza el precio en vivo al abrir la página.
+const MARCAS_TOP = (() => {
+  try {
+    const m = /var MARCAS_TOP = (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(ROOT, 'static', 'js', 'catalogo.js'), 'utf8'));
+    return m ? JSON.parse(m[1]) : [];
+  } catch (e) { return []; }
+})();
+const ORDEN_CAT_DEST = ['Proteínas', 'Creatinas', 'Preentrenos', 'Aminoácidos', 'Quemadores', 'Vitaminas', 'Vitaminas y salud', 'Snacks y bebidas', 'Accesorios', 'Otros'];
+const MAX_DEST = 5;
+const MAX_OFERTAS = 12; // el inicio las muestra en carrusel, como los combos
+const ES_MUJER = /she fit|wom[ae]n|mujer|inositol/i;
+const DEST_PAGINAS = {
+  inicio: { archivo: 'index.html', ofertas: true, filtro: () => true },
+  proteina: { archivo: 'productos/proteina/index.html', filtro: (g) => g.cat === 'Proteínas' },
+  creatina: { archivo: 'productos/creatina/index.html', filtro: (g) => g.cat === 'Creatinas' },
+  preentreno: { archivo: 'productos/pre-entreno/index.html', filtro: (g) => g.cat === 'Preentrenos' },
+  mujer: { archivo: 'productos/suplementos-mujer/index.html', filtro: (g) => ES_MUJER.test(g.nombre) }
+};
+
 async function getDoc(nombre) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 15000);
@@ -128,7 +151,7 @@ async function leer() {
   return {
     actualizado: campo(idx, 'actualizado'),
     // Sin las categorías ocultas (Outlet: producto dañado o con detalle). Misma lista que CATS_OCULTAS en static/js/catalogo.js.
-    productos: filas.filter((f) => !/quemad|abiert/i.test(String(f[6] || '')) && (MOSTRAR_OUTLET || !/^outlet$/i.test(String(f[3] || '').trim()))).map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
+    productos: filas.filter((f) => !/quemad|abiert/i.test(String(f[6] || '')) && (MOSTRAR_OUTLET || !/^outlet$/i.test(String(f[3] || '').trim()))).map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], nota: f[7], antes: f[9], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
   };
 }
 
@@ -164,6 +187,8 @@ function limpiar(raw) {
       sabor: /^s\/?s$|^sin sabor$/i.test(sabor) ? '' : sabor,
       pres: txt(p.pres || p.presentacion, 40),
       precio: num(p.precio),
+      nota: txt(p.nota, 120),
+      antesFila: num(p.antes),
       estado: Object.prototype.hasOwnProperty.call(ORDEN_ESTADO, estado) ? estado : 'Bajo pedido',
       foto: /^\/static\/img\/productos\//.test(foto) ? foto : /^https:\/\//i.test(foto) ? foto.replace(/^(https:\/\/amb-control\.netlify\.app)(\/fotos\/[^?#]+)/i, (m, a, b) => a + b.toLowerCase()) : ''
     });
@@ -325,6 +350,111 @@ function nombresPedido(prods) {
   console.log('[cat] nombres para comprobantes: ' + Object.keys(productos).length);
 }
 
+function elegirDestacados(grupos, filtro) {
+  const top = (m) => { const i = MARCAS_TOP.indexOf(m); return i < 0 ? 99 : i; };
+  const cat = (c) => { const i = ORDEN_CAT_DEST.indexOf(c); return i < 0 ? 99 : i; };
+  const lista = grupos
+    .filter((g) => g.cat !== 'Outlet' && g.desde && g.vars.some((v) => v.foto) && filtro(g))
+    .sort((a, b) => (top(a.marca) - top(b.marca)) || (cat(a.cat) - cat(b.cat)));
+  const porMarca = new Map();
+  for (const g of lista) { if (!porMarca.has(g.marca)) porMarca.set(g.marca, []); porMarca.get(g.marca).push(g); }
+  const usadas = {};
+  const elegidos = [];
+  while (elegidos.length < MAX_DEST && [...porMarca.values()].some((l) => l.length)) {
+    for (const l of porMarca.values()) {
+      if (!l.length || elegidos.length >= MAX_DEST) continue;
+      let k = 0;
+      l.forEach((g, i) => { if ((usadas[g.cat] || 0) < (usadas[l[k].cat] || 0)) k = i; });
+      const g = l.splice(k, 1)[0];
+      usadas[g.cat] = (usadas[g.cat] || 0) + 1;
+      elegidos.push(g);
+    }
+  }
+  return elegidos;
+}
+
+// Ofertas: igual que la pestaña Ofertas del catálogo (unirOfertas en static/js/catalogo.js). Por sabor y tamaño queda
+// el renglón más barato; es oferta si su nota dice "oferta"/"rebajado", y el precio normal es el renglón más caro o la columna 10.
+const RE_OFERTA = /oferta|rebajad/i;
+const CON_DETALLE = /golpe|rot[ao]s?\b|sin sello|abiert|\bcad\.?\s*\d/i;
+function ofertaDe(g) {
+  const porSabor = {};
+  for (const v of g.vars) {
+    if (!v.precio || CON_DETALLE.test(v.sabor || '')) continue;
+    const k = (v.pres + '|' + v.sabor).toLowerCase();
+    const o = porSabor[k] || (porSabor[k] = { v, caro: v.precio });
+    if (v.precio > o.caro) o.caro = v.precio;
+    if (v.precio < o.v.precio) o.v = v;
+  }
+  let mejor = null;
+  for (const o of Object.values(porSabor)) {
+    if (!RE_OFERTA.test(o.v.nota || '')) continue;
+    const antes = Math.max(o.caro, o.v.antesFila || 0);
+    const ahorro = antes > o.v.precio ? antes - o.v.precio : 0;
+    if (!mejor || ahorro > mejor.ahorro) mejor = { v: o.v, antes: ahorro ? antes : 0, ahorro };
+  }
+  return mejor;
+}
+function elegirOfertas(grupos, filtro) {
+  const top = (m) => { const i = MARCAS_TOP.indexOf(m); return i < 0 ? 99 : i; };
+  return grupos
+    .filter((g) => g.cat !== 'Outlet' && g.vars.some((v) => v.foto) && filtro(g))
+    .map((g) => Object.assign({}, g, { oferta: ofertaDe(g) }))
+    .filter((g) => g.oferta)
+    .sort((a, b) => (b.oferta.ahorro - a.oferta.ahorro) || (top(a.marca) - top(b.marca)))
+    .slice(0, MAX_OFERTAS);
+}
+function tarjetaOferta(g, origen) {
+  const o = g.oferta, v = o.v;
+  const foto = v.foto || g.vars.map((x) => x.foto).filter(Boolean)[0];
+  const meta = [v.pres, v.sabor].filter(Boolean).join(' · ');
+  const alt = [g.marca, g.nombre, v.pres].filter(Boolean).join(' ');
+  const href = '/catalogo/?p=' + encodeURIComponent(String(v.sku || '').replace(/^p:/, ''));
+  return '          <li><a class="dest-card" href="' + esc(href) + '" data-catalogo="oferta_' + origen + '" data-linea="' + esc((g.marca + '|' + g.nombre).toLowerCase()) + '" data-oferta>' +
+    '<span class="dest-foto"><img src="' + esc(foto) + '" alt="' + esc(alt) + '" width="400" height="400" loading="lazy" decoding="async">' +
+    (o.ahorro ? '<span class="dest-ahorro">Ahorras ' + money(o.ahorro) + '</span>' : '<span class="dest-ahorro">Oferta</span>') + '</span>' +
+    '<span class="dest-marca">' + esc(g.marca) + '</span>' +
+    '<span class="dest-nombre">' + esc(g.nombre) + '</span>' +
+    '<span class="dest-pres">' + (esc(meta) || '&nbsp;') + '</span>' +
+    '<span class="dest-pie"><span class="dest-precio">' + money(v.precio) + (o.antes ? ' <s>' + money(o.antes) + '</s>' : '') + '</span><span class="dest-ver">Ver</span></span>' +
+    '</a></li>';
+}
+
+function tarjetaDestacado(g, origen) {
+  const foto = g.vars.map((v) => v.foto).filter(Boolean)[0];
+  const sabores = new Set(g.vars.map((v) => v.sabor).filter(Boolean)).size;
+  const meta = [g.pres, sabores > 1 ? sabores + ' sabores' : ''].filter(Boolean).join(' · ');
+  const alt = [g.marca, g.nombre, g.pres].filter(Boolean).join(' ');
+  const href = '/catalogo/?p=' + encodeURIComponent(String(g.mejor.sku || '').replace(/^p:/, ''));
+  return '          <li><a class="dest-card" href="' + esc(href) + '" data-catalogo="destacado_' + origen + '" data-linea="' + esc((g.marca + '|' + g.nombre).toLowerCase()) + '">' +
+    '<span class="dest-foto"><img src="' + esc(foto) + '" alt="' + esc(alt) + '" width="400" height="400" loading="lazy" decoding="async"></span>' +
+    '<span class="dest-marca">' + esc(g.marca) + '</span>' +
+    '<span class="dest-nombre">' + esc(g.nombre) + '</span>' +
+    '<span class="dest-pres">' + (esc(meta) || '&nbsp;') + '</span>' +
+    '<span class="dest-pie"><span class="dest-precio">' + (g.varios ? 'Desde ' : '') + money(g.desde) + '</span><span class="dest-ver">Ver</span></span>' +
+    '</a></li>';
+}
+
+// Llena la lista de cada sección DEST y le quita el "hidden". Si no hay productos, la sección se queda oculta.
+function destacados(grupos) {
+  for (const [origen, pag] of Object.entries(DEST_PAGINAS)) {
+    const file = path.join(DIST, pag.archivo);
+    if (!fs.existsSync(file)) continue;
+    const html = fs.readFileSync(file, 'utf8');
+    const re = new RegExp('(<!-- DEST:START ' + origen + '\\b[^>]*-->)([\\s\\S]*?)(<!-- DEST:END -->)');
+    const m = re.exec(html);
+    if (!m) { warn(pag.archivo + ' no tiene los marcadores DEST de "' + origen + '".'); continue; }
+    const lista = pag.ofertas ? elegirOfertas(grupos, pag.filtro) : elegirDestacados(grupos, pag.filtro);
+    const tarjeta = pag.ofertas ? tarjetaOferta : tarjetaDestacado;
+    if (!lista.length) { warn('sin ' + (pag.ofertas ? 'ofertas' : 'destacados') + ' para ' + origen + '; la sección se queda oculta.'); continue; }
+    const bloque = m[2]
+      .replace(/(<ul class="dest-lista"[^>]*>)[\s\S]*?(<\/ul>)/, (x, a, b) => a + '\n' + lista.map((g) => tarjeta(g, origen)).join('\n') + '\n        ' + b)
+      .replace(/(<section[^>]*?) hidden>/, '$1>');
+    fs.writeFileSync(file, html.replace(re, (x, a, b, c) => a + bloque + c));
+    console.log('[cat] ' + (pag.ofertas ? 'ofertas' : 'destacados') + ' en ' + origen + ': ' + lista.map((g) => g.marca + ' ' + g.nombre).join(', '));
+  }
+}
+
 function reemplazar(html, re, valor) {
   if (!re.test(html)) throw new Error('faltan los marcadores ' + re.source.slice(0, 20));
   return html.replace(re, (m, a, b) => a + valor + b);
@@ -342,7 +472,9 @@ function reemplazar(html, re, valor) {
     fechaSitemap(raw && raw.actualizado);
     try { nombresPedido(limpiar(raw)); } catch (e) { warn('no se pudieron armar los nombres del comprobante: ' + e.message); }
     const sel = new Set(MOSTRAR);
-    grupos = agrupar(limpiar(raw)).filter((g) => !sel.size || sel.has((g.marca + '|' + g.nombre).toLowerCase())).slice(0, MAX_PRECARGA);
+    const elegidos = agrupar(limpiar(raw)).filter((g) => !sel.size || sel.has((g.marca + '|' + g.nombre).toLowerCase()));
+    try { destacados(elegidos); } catch (e) { warn('no se pudieron armar los destacados: ' + e.message); }
+    grupos = elegidos.slice(0, MAX_PRECARGA);
     if (!grupos.length) throw new Error('el catálogo publicado está vacío');
   } catch (e) {
     warn(e.message + '. La página del catálogo se publica sin productos precargados (se cargan en vivo).');

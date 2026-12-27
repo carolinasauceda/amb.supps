@@ -1100,3 +1100,42 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 /* Páginas de producto: con pocas marcas (menos de 6), los logos van juntos a la izquierda en vez de repartirse en todo el ancho */
 #marcas .brands:not(:has(> li:nth-child(6))) { justify-content: flex-start; gap: 8px 56px }
 @media (max-width: 560px) { #marcas .brands:not(:has(> li:nth-child(6))) { gap: 8px 32px } }
+
+/* Destacados (inicio y páginas de producto): mismas tarjetas que el catálogo. En celular, carril horizontal */
+.dest-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px }
+.dest-head .sub { margin-bottom: 0 }
+.dest-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px }
+.dest-card { display: flex; flex-direction: column; height: 100%; color: var(--ink); text-decoration: none }
+.dest-foto { position: relative; display: block; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: #ececf0 }
+.dest-foto img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 9%; transition: transform .35s ease }
+.dest-card:hover .dest-foto img { transform: scale(1.04) }
+.dest-marca { margin-top: 12px; color: var(--mute); font-size: .7rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase }
+.dest-nombre { margin: 2px 0; min-height: 2.5em; font-weight: 600; line-height: 1.25 }
+.dest-card:hover .dest-nombre, .dest-card:focus-visible .dest-nombre { color: var(--acc) }
+.dest-pres { color: var(--mute); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.dest-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 10px }
+.dest-precio { font: 800 1.02rem var(--f-tit); letter-spacing: -.01em }
+.dest-precio s { margin-left: 4px; font: 400 .82rem var(--f-txt); color: var(--mute) }
+.dest-ahorro { position: absolute; top: 8px; left: 8px; padding: 4px 8px; border-radius: 6px; background: var(--acc); color: #000; font: 700 .72rem var(--f-txt) }
+.dest-ver { padding: 7px 14px; border-radius: 8px; background: var(--acc); color: #000; font-weight: 700; font-size: .86rem }
+.dest-card:hover .dest-ver { background: #ffd24a }
+@media (max-width: 860px) {
+  .dest-lista { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; gap: 12px; margin: 0 -20px; padding: 0 20px 6px; scrollbar-width: none }
+  .dest-lista::-webkit-scrollbar { display: none }
+  .dest-lista > li { flex: 0 0 44%; scroll-snap-align: start }
+  .dest-head .btn { order: 2 }
+}
+@media (max-width: 560px) { .dest-nombre { font-size: .92rem } .dest-precio { font-size: .95rem } }
+
+/* Ofertas del inicio: carrusel del mismo tamaño que el de combos, con sus flechas (static/js/script.js) */
+.dest-carril { overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x mandatory; scroll-padding-left: 2px; scrollbar-width: none }
+.dest-carril::-webkit-scrollbar { display: none }
+.dest-carril .dest-lista { display: flex; gap: 18px; margin: 0; padding: 0; overflow: visible }
+.dest-carril .dest-lista > li { flex: 0 0 280px; scroll-snap-align: start }
+@media (max-width: 899px) {
+  .dest-carril .dest-lista > li { flex-basis: 78vw; max-width: 280px }
+}
+@media (max-width: 560px) {
+  .dest-head .cmb-acc, .dest-head .cmb-acc .btn { width: 100% }
+  .dest-head .cmb-acc .btn { text-align: center }
+}

@@ -72,7 +72,20 @@
     .faq-item summary { cursor: pointer; padding: 14px 16px; font-weight: 600 }
     .faq-item p { margin: 0; padding: 0 16px 14px }
     @media (max-width: 760px) { .soc-pasos { grid-template-columns: 1fr } }
-    .emp { max-width: 520px }
+    /* Formulario a la izquierda y lo que incluye la cuenta a la derecha (en celular, uno debajo del otro) */
+    .emp { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 0 56px; align-items: start }
+    .emp-info { margin: 24px 0; max-width: 46em }
+    .emp-info h2 { margin: 0 0 12px }
+    .emp-lista { list-style: none; margin: 0; padding: 0 }
+    .emp-lista li { position: relative; margin: 0 0 10px; padding-left: 26px }
+    .emp-lista li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--acc); font-weight: 800 }
+    .emp-lista b { color: var(--ink) }
+    .emp-info .soc-tabla { margin: 4px 0 6px }
+    .emp-info .soc-nota { margin: 0 0 18px }
+    .emp-otro { margin-top: 22px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card) }
+    .emp-otro p { margin: 0 }
+    .emp-otro .soc-cta { margin-top: 14px }
+    @media (max-width: 860px) { .emp { grid-template-columns: 1fr } .emp-info { margin-top: 8px } }
     .emp-caja { margin: 24px 0; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card) }
     .emp-caja[hidden] { display: none }
     .emp-tabs { display: flex; gap: 8px; margin: 0 0 16px }
@@ -82,7 +95,7 @@
     .emp form[hidden] { display: none }
     .emp label { display: grid; gap: 5px; font-size: .86rem; color: var(--mute); font-weight: 600 }
     .emp input { height: 46px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: #0b0b14; color: var(--ink); font: 500 1rem var(--f-txt) }
-    .emp .btn { justify-content: center; border: 0; cursor: pointer; font-size: 1rem }
+    .emp-col .btn { justify-content: center; border: 0; cursor: pointer; font-size: 1rem }
     .emp-msg { min-height: 1.2em; margin: 0; font-size: .9rem; color: #ff8a7a }
     .emp-msg.bien { color: #6fd39a }
     .emp-link { background: none; border: 0; color: var(--acc); font: 600 .9rem var(--f-txt); cursor: pointer; padding: 0; justify-self: start; text-decoration: underline; text-underline-offset: 3px }
@@ -130,6 +143,7 @@
     </div>
     <div class="wrap">
       <section class="emp">
+        <div class="emp-col">
         <div class="emp-caja" id="emp-acceso">
           <div class="emp-tabs" role="group" aria-label="Elegir">
             <button type="button" id="tab-entrar" aria-pressed="true">Entrar</button>
@@ -159,7 +173,32 @@
           <div class="soc-cta" id="s-acciones"></div>
           <button class="emp-link" type="button" id="s-salir">Salir de mi cuenta</button>
         </div>
-        <p class="soc-nota">Paquete emprendedor: desde $5,000 (7%), $10,000 (9%) o $20,000 (11%), al menos 3 productos distintos y pago del 100% al pedir. <a href="/socios/#emprendedor">Ver detalles</a>.</p>
+        </div>
+        <aside class="emp-info" aria-labelledby="emp-info-t">
+          <h2 id="emp-info-t">Qué incluye tu cuenta</h2>
+          <ul class="emp-lista">
+            <li><b>Tus precios en el catálogo.</b> Con tu cuenta abierta, el catálogo te muestra el precio de emprendedor de cada producto.</li>
+            <li><b>Más compras, más descuento.</b> El descuento sube según el total de tu pedido:</li>
+          </ul>
+          <table class="soc-tabla">
+            <thead><tr><th>Total de tu compra</th><th>Descuento</th></tr></thead>
+            <tbody>
+              <tr><td>Desde $5,000</td><td>7%</td></tr>
+              <tr><td>Desde $10,000</td><td>9%</td></tr>
+              <tr><td>Desde $20,000</td><td>11%</td></tr>
+            </tbody>
+          </table>
+          <p class="soc-nota">Algunos productos tienen precio mínimo y los combos ya traen su propio descuento.</p>
+          <ul class="emp-lista">
+            <li><b>Lote semanal.</b> Pides de lunes a sábado, el domingo pedimos al proveedor y te lo entregamos en Matamoros.</li>
+            <li><b>Requisitos.</b> Al menos 3 productos distintos y pago del 100% al pedir.</li>
+            <li><b>Aprobación.</b> Revisamos cada solicitud y te avisamos por WhatsApp.</li>
+          </ul>
+          <div class="emp-otro">
+            <p><b>¿Solo quieres recomendar?</b> Con Socios AMB ganas comisión sin comprar inventario.</p>
+            <div class="soc-cta"><a class="btn ghost" href="/socios/">Conoce Socios AMB</a><a class="btn ghost wa" href="https://wa.me/528683627506?text=Hola%2C%20quiero%20informaci%C3%B3n%20del%20paquete%20emprendedor%20de%20AMB." target="_blank" rel="noopener" data-wa="emprendedor_dudas">Preguntar por WhatsApp</a></div>
+          </div>
+        </aside>
       </section>
     </div>
   </main>

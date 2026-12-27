@@ -115,7 +115,8 @@
 }
   </script>
   <style>
-    .soc { max-width: 900px }
+    /* Mismo ancho que el resto del sitio (.wrap); solo el texto y las tablas se limitan para que se lean cómodo, como en las páginas de producto */
+    .soc > p, .soc-tabla { max-width: 46em }
     .soc h2 { margin: 40px 0 10px }
     .soc p, .soc li { color: rgba(255,255,255,.84); line-height: 1.6 }
     .soc-pasos { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: p }
@@ -172,6 +173,10 @@
           <span class="tag">Para entrenadores y coaches</span>
           <h1>Socios AMB.</h1>
           <p>Recomienda suplementos originales con tu código y gana comisión cada quincena. Tu cliente compra en la página y nosotros entregamos en Matamoros.</p>
+          <div class="cta">
+            <a class="btn wa" href="https://wa.me/528683627506?text=Hola%2C%20vi%20la%20p%C3%A1gina%20de%20Socios%20AMB%20y%20quiero%20mi%20c%C3%B3digo%20de%20socio." target="_blank" rel="noopener" data-wa="socios_hero">Quiero mi código de socio</a>
+            <a class="btn ghost" href="#emprendedor">Compro para revender</a>
+          </div>
         </div>
       </div>
     </div>
@@ -196,7 +201,6 @@
             <tr><td>Más de $2,160</td><td>5%</td></tr>
           </tbody>
         </table>
-        <p class="soc-nota">Ejemplo: tu cliente compra un pre-entreno de $519 y una proteína de $1,199. Ganas $51.90 + $95.92 = $147.82.</p>
 
         <h2 id="emprendedor">Paquete emprendedor</h2>
         <p>¿Compras para revender? Con una cuenta aprobada compras con descuento sobre el precio de la página:</p>
@@ -219,6 +223,17 @@
         <details class="faq-item"><summary>¿Puedo vender con mi propia marca?</summary><p>No. Como socio recomiendas AMB y el producto se vende a nombre de AMB. Si compras para revender, revisa el paquete emprendedor.</p></details>
         <details class="faq-item"><summary>¿Qué pasa si el cliente cancela o no recoge?</summary><p>No se paga comisión por pedidos cancelados o que no se entregaron.</p></details>
         <details class="faq-item"><summary>¿Cómo funciona el paquete emprendedor?</summary><p>Es para quien compra para revender: con cuenta aprobada, compras desde $5,000 con al menos 3 productos distintos y obtienes 7%, 9% u 11% menos según el total. Se paga el 100% al pedir.</p></details>
+      </section>
+
+      <section>
+        <div class="contact">
+          <h2>¿Listo para empezar?</h2>
+          <p class="sub">Pide tu código de socio o abre tu cuenta de emprendedor. Te respondemos por WhatsApp.</p>
+          <div class="cta cta-centro">
+            <a class="btn wa" href="https://wa.me/528683627506?text=Hola%2C%20vi%20la%20p%C3%A1gina%20de%20Socios%20AMB%20y%20quiero%20mi%20c%C3%B3digo%20de%20socio." target="_blank" rel="noopener" data-wa="socios_final">Quiero mi código de socio</a>
+            <a class="btn ghost" href="/emprendedor/">Crear cuenta de emprendedor</a>
+          </div>
+        </div>
       </section>
     </div>
   </main>

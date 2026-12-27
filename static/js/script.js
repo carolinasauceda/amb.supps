@@ -223,12 +223,12 @@ window.AMB_LOTE = function (hoy) {
   });
 })();
 
-/* Carrusel de combos del inicio: flechas en computadora (se desliza a mano; no se mueve solo) */
-(function () {
-  var carril = document.querySelector(".cmb-carril");
-  if (!carril) return;
-  var flechas = [].slice.call(document.querySelectorAll(".cmb-flecha"));
-  function paso() { var it = carril.querySelector(".cmb-item"); return it ? it.getBoundingClientRect().width + 18 : 300; }
+/* Carruseles del inicio (combos y ofertas): flechas en computadora (se desliza a mano; no se mueve solo).
+   Cada carrusel usa las flechas de su propia sección. */
+[].forEach.call(document.querySelectorAll(".cmb-carril, .dest-carril"), function (carril) {
+  var seccion = carril.closest("section") || document;
+  var flechas = [].slice.call(seccion.querySelectorAll(".cmb-flecha"));
+  function paso() { var it = carril.querySelector("li"); return it ? it.getBoundingClientRect().width + 18 : 300; }
   function revisar() {
     var max = carril.scrollWidth - carril.clientWidth - 2;
     flechas.forEach(function (b) {
@@ -245,4 +245,6 @@ window.AMB_LOTE = function (hoy) {
   carril.addEventListener("scroll", revisar, { passive: true });
   window.addEventListener("resize", revisar);
   revisar();
-})();
+  // Si destacados.js quita tarjetas (ofertas que ya terminaron), se revisan de nuevo las flechas
+  carril.addEventListener("carril-cambio", revisar);
+});
