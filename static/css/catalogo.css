@@ -1235,3 +1235,5 @@ body.ficha-abierta { overflow: hidden }
 .cat-emp-banner[hidden] { display: none }
 .cat-emp-salir { background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 999px; padding: 6px 14px; font: 600 .85rem var(--f-txt); cursor: pointer }
 .cat-emp-salir:hover { border-color: var(--acc) }
+
+.cat-sello { margin: 8px 0 0; font-size: .9rem; color: var(--acc); font-weight: 600 }

@@ -3,7 +3,7 @@
 
 <head>
   <script>/* Código de socio AMB (?socio=): se guarda en este navegador y se quita de la dirección antes de que cargue la analítica */(function(){try{var u=new URL(location.href),c=(u.searchParams.get("socio")||"").trim().toUpperCase();if(!u.searchParams.has("socio")&&!u.searchParams.has("emp"))return;if(/^[A-Z]{2,6}-[A-Z0-9]{4}$/.test(c))localStorage.setItem("amb_socio",JSON.stringify({c:c,t:Date.now()}));u.searchParams.delete("socio");u.searchParams.delete("emp");history.replaceState(history.state,"",u.pathname+(u.search||"")+u.hash)}catch(e){}})();</script>
-  <script>(function (w, d, s, l, i) { w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' }); var f = d.getElementsByTagName(s)[0], j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f); })(window, document, 'script', 'dataLayer', 'GTM-PJXKDZZ2');</script>
+  <script>/* Analítica (GTM): carga cuando la página ya se ve, o al primer toque, para que abra más rápido */(function (w, d, l, i) { w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' }); var hecho = false; function cargar() { if (hecho) return; hecho = true; var j = d.createElement('script'); j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i; d.head.appendChild(j); } ['pointerdown', 'keydown', 'scroll'].forEach(function (e) { w.addEventListener(e, cargar, { once: true, passive: true }); }); w.addEventListener('load', function () { setTimeout(cargar, 2500); }); })(window, document, 'dataLayer', 'GTM-PJXKDZZ2');</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Suplementos deportivos en Matamoros | AMB Mind and Body</title>
@@ -78,7 +78,15 @@
           "name": "¿Cómo hago un pedido?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Escríbenos por WhatsApp, dinos qué producto buscas y confirmamos disponibilidad y entrega."
+            "text": "Arma tu pedido en el catálogo y envíalo por WhatsApp desde la misma página. También puedes escribirnos directo y te ayudamos a elegir."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo sé que el producto es original?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Solo vendemos marcas originales, compradas a distribuidor. Si un producto que te vendimos no es original, te devolvemos el 100% de tu dinero."
           }
         },
         {
@@ -191,7 +199,7 @@
     <div class="wrap">
       <section class="confianza-sec" aria-label="Por qué comprar en AMB">
         <ul class="confianza">
-          <li><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><p><b>Producto original</b><span>Marcas reconocidas.</span></p></li>
+          <li><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><p><b>Original garantizado</b><span>O te devolvemos tu dinero.</span></p></li>
           <li><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span><p><b>Asesoría certificada</b><span>Entrenador AFFET e INAF.</span></p></li>
           <li><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><p><b>Entrega en Matamoros</b><span>En persona o a domicilio.</span></p></li>
           <li><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><p><b>Aparta con 50%</b><span>El resto al recibir.</span></p></li>
@@ -222,6 +230,15 @@
           <div class="step"><b>3 · Cerramos el lote el sábado</b><span>El domingo pedimos al proveedor.</span></div>
           <div class="step"><b>4 · Recíbelo en 10–12 días</b><span>En persona o a domicilio. Pagas el resto al recibir.</span></div>
         </div>
+      </section>
+
+      <section id="por-que-amb" class="por-que">
+        <h2>Un negocio local, no una tienda más</h2>
+        <ul class="por-que-lista">
+          <li><b>Te atiende un entrenador.</b> No un call center: alguien que entrena y te dice qué te sirve según tu objetivo.</li>
+          <li><b>Precio directo.</b> Sin renta ni intermediarios: compramos directo al distribuidor y por eso el precio es más bajo.</li>
+          <li><b>Original o te devolvemos tu dinero.</b> Solo marcas originales. Si un producto no lo es, te regresamos el 100%. <a href="/condiciones/#garantia">Ver garantía</a></li>
+        </ul>
       </section>
 
       <section id="marcas">
@@ -282,7 +299,11 @@
         </details>
         <details>
           <summary>¿Cómo hago un pedido?</summary>
-          <p>Escríbenos por WhatsApp, dinos qué producto buscas y confirmamos disponibilidad y entrega.</p>
+          <p>Arma tu pedido en el <a href="/catalogo/">catálogo</a> y envíalo por WhatsApp desde la misma página. También puedes escribirnos directo y te ayudamos a elegir.</p>
+        </details>
+        <details>
+          <summary>¿Cómo sé que el producto es original?</summary>
+          <p>Solo vendemos marcas originales, compradas a distribuidor. Si un producto que te vendimos no es original, te devolvemos el 100% de tu dinero.</p>
         </details>
         <details>
           <summary>¿Qué suplemento me conviene?</summary>
