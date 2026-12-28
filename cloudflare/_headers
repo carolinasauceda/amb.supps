@@ -1,0 +1,28 @@
+# Equivalente a las cabeceras de netlify.toml. Si cambias una allá, cámbiala aquí.
+# "! Nombre" quita el valor heredado de una regla anterior para que no se sumen.
+
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://wa.me
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
+
+/static/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/static/img/*
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+
+/emprendedor/*
+  ! Cache-Control
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/pedido/*
+  ! Referrer-Policy
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
