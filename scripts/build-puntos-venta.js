@@ -61,9 +61,9 @@ function readPoints() {
     if (/^\d{10}$/.test(tel)) tel = '+52' + tel;
     else if (/^52\d{10}$/.test(tel)) tel = '+' + tel;
     // El panel pide estos datos para que todas las tarjetas se vean iguales; si faltan, solo se avisa.
-    const faltan = ['foto', 'logo', 'horario', 'telefono'].filter(k => !txt(p[k]));
+    const faltan = ['foto', 'logo', 'horario'].filter(k => !txt(p[k]));
     if (faltan.length) warn('a "' + nombre + '" le falta: ' + faltan.join(', ') + '. Su tarjeta se verá distinta a las demás.');
-    out.push({ nombre, direccion, tipo: txt(p.tipo) || 'Punto de venta', horario: txt(p.horario), telefono: txt(p.telefono), tel, mapa, instagram, logo: txt(p.logo), foto: txt(p.foto) });
+    out.push({ nombre, direccion, tipo: txt(p.tipo) || 'Punto de venta', horario: txt(p.horario), nota: txt(p.nota), telefono: txt(p.telefono), tel, mapa, instagram, logo: txt(p.logo), foto: txt(p.foto) });
   });
   return out;
 }
@@ -99,6 +99,7 @@ function card(p) {
   if (p.logoSrc) lines.push(`            <div class="pv-logo"><img src="${esc(p.logoSrc)}" alt="Logo de ${esc(p.nombre)}" loading="lazy" decoding="async"></div>`);
   lines.push(`            <span class="k">${esc(p.tipo.toUpperCase())}</span>`);
   lines.push(`            <h3>${esc(p.nombre)}</h3>`);
+  if (p.nota) lines.push(`            <p class="pv-nota">${esc(p.nota)}</p>`);
   lines.push(`            <ul class="pv-datos">`);
   lines.push(`              <li><span aria-hidden="true">📍</span> ${esc(p.direccion)}</li>`);
   if (p.horario) lines.push(`              <li><span aria-hidden="true">🕒</span> ${esc(p.horario)}</li>`);
@@ -118,12 +119,12 @@ function card(p) {
   return lines.join('\n');
 }
 
-function homeSection(n) {
+function homeSection(n, conNota) {
   return `
       <section id="puntos-de-venta">
         <div class="contact">
           <h2>¿Lo quieres hoy?</h2>
-          <p class="sub">Cómpralo en persona en ${n === 1 ? 'nuestro punto de venta' : 'nuestros ' + n + ' puntos de venta'} de Matamoros.</p>
+          <p class="sub">Cómpralo en persona en ${n === 1 ? 'nuestro punto de venta' : 'nuestros ' + n + ' puntos de venta'} de Matamoros.${conNota.map((p) => ' ' + esc(p.nombre) + ': ' + esc(p.nota.charAt(0).toLowerCase() + p.nota.slice(1))).join('')}</p>
           <a class="btn" href="/puntos-de-venta/">Ver puntos de venta</a>
         </div>
       </section>
@@ -193,7 +194,7 @@ function replaceBetween(file, re, value, label) {
     replaceBetween(page, /(<!-- PV:ROBOTS[^>]*-->)[\s\S]*?(<!-- PV:ROBOTS:END -->)/,
       '\n  <meta name="robots" content="index, follow, max-image-preview:large">\n  ', 'PV:ROBOTS');
     replaceBetween(path.join(DIST, 'index.html'), /(<!-- PV-HOME:START[^>]*-->)[\s\S]*?(<!-- PV-HOME:END -->)/,
-      homeSection(points.length) + '      ', 'PV-HOME:START / PV-HOME:END');
+      homeSection(points.length, points.filter((p) => p.nota)) + '      ', 'PV-HOME:START / PV-HOME:END');
     replaceBetween(page, /(<!-- PV:SCHEMA[^>]*-->)[\s\S]*?(<!-- PV:SCHEMA:END -->)/,
       '\n  <script type="application/ld+json">\n' + JSON.stringify(schema(points), null, 2).replace(/</g, '\\u003c') + '\n  </script>\n  ', 'PV:SCHEMA');
     const sm = path.join(DIST, 'sitemap.xml');
@@ -220,7 +221,7 @@ function updateLlms(points) {
   const frase = (v) => txt(v).replace(/\s+/g, ' ').replace(/[.\s]+$/, '');
   const conCiudad = (d) => (/matamoros/i.test(d) ? d : d + ', Matamoros, Tamaulipas');
   const lista = points.map((p) => '- ' + frase(p.nombre) + ' (' + frase(p.tipo).toLowerCase() + '): ' + conCiudad(frase(p.direccion)) + '.' +
-    (p.horario ? ' Horario: ' + frase(p.horario) + '.' : '') + (p.telefono ? ' Tel. ' + frase(p.telefono) + '.' : ''));
+    (p.horario ? ' Horario: ' + frase(p.horario) + '.' : '') + (p.nota ? ' ' + frase(p.nota) + '.' : '') + (p.telefono ? ' Tel. ' + frase(p.telefono) + '.' : ''));
   const bloques = {
     'PV-LLMS-NOTA': points.length ? 'También se puede comprar en persona en los puntos de venta aliados (' + PAGE_URL + ').' : '',
     'PV-LLMS': points.length ? ['Puntos de venta aliados:'].concat(lista).join(nl) : '',
