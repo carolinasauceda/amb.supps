@@ -5,9 +5,9 @@
       "nombre": "Ores Gym - Girls",
       "direccion": "Av. División del Norte #16-A Col. Delicias, 87360 Heroica Matamoros, Tamps.",
       "horario": "Lunes a Viernes: 5:00 am a 10:00 pm Sábado: 10:00 am a 2:00 pm.",
-      "telefono": "868-159-1511",
       "foto": "/static/img/puntos/1000244942.jpg",
-      "logo": "/static/img/puntos/logo_ores_gym_blanco.png"
+      "logo": "/static/img/puntos/logo_ores_gym_blanco.png",
+      "nota": "Aquí solo encuentras la línea mujer, porque es un gimnasio para mujeres."
     },
     {
       "tipo": "Tienda",
@@ -15,8 +15,7 @@
       "direccion": "Voz de La Frontera, Treviño Zapata, 87450 Heroica Matamoros, Tamps.",
       "horario": " Lunes a Sábado: 12:00 pm a 8:00 pm Domingo: 12:00 pm a 5:00 pm.",
       "logo": "/static/img/puntos/logo_elevate_sportswear.png",
-      "foto": "/static/img/puntos/1000244920.jpg",
-      "telefono": "8683627506"
+      "foto": "/static/img/puntos/1000244920.jpg"
     }
   ]
 }
