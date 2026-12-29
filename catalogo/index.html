@@ -110,8 +110,8 @@
         <div class="hero-body">
           <p class="cat-lugar">Matamoros, Tamaulipas · Entrega en persona o a domicilio</p>
           <h1>Catálogo y precios de suplementos.</h1>
-          <p>Las marcas que de verdad buscas: Optimum, Dymatize, RAW, Ghost, C4 y más. Elige, revisa el total y envía tu pedido por WhatsApp: llega en 10–12 días. ¿No ves lo que buscas? Te lo conseguimos.</p>
-          <p class="cat-sello">Original garantizado o te devolvemos tu dinero · sin renta ni intermediarios, por eso el precio.</p>
+          <p>Las marcas que de verdad buscas: Optimum, Dymatize, RAW, Ghost, C4 y más. Elige, revisa el total y envía tu pedido por WhatsApp. <span data-lote="llega">Llega 10 a 12 días después del cierre del lote (sábado).</span> ¿No ves lo que buscas? Te lo conseguimos.</p>
+          <p class="cat-sello">Original garantizado o te devolvemos tu dinero · compramos por mayoreo y sin renta de local.</p>
         </div>
       </div>
     </div>
@@ -131,12 +131,12 @@
           </div>
         </div>
         <p class="sub cat-estado" id="cat-estado" role="status" aria-live="polite">Cargando catálogo…</p>
-        <p class="cat-aviso">Imágenes ilustrativas; el sabor y el tamaño pueden variar.</p>
+        <p class="cat-aviso">Imágenes ilustrativas: recibes el sabor y el tamaño que elijas.</p>
         <p class="cat-resultados" id="cat-resultados"></p>
 
         <div id="combos" class="cat-combos" hidden>
           <h2>Combos</h2>
-          <p class="sub">Todo de una sola marca y más barato que por separado. Tú eliges los sabores.</p>
+          <p class="sub">Tres productos de la misma línea, más baratos que por separado. Tú eliges los sabores.</p>
           <div class="cat-grid" id="combo-grid"></div>
         </div>
 
@@ -200,7 +200,7 @@
         <label>Tu nombre<input id="cart-nombre" type="text" maxlength="40" autocomplete="name" placeholder="Para tu comprobante"></label>
         <label>Entrega<select id="cart-entrega"><option value="">Elegir…</option><option>Recojo en persona</option><option value="A domicilio">A domicilio en Matamoros</option></select></label>
         <label class="ancho" id="cart-pago-campo">Forma de pago<select id="cart-pago"><option value="anticipo">Apartar con 50% y el resto al recibir</option><option value="completo">Pagar el 100% al pedir (envío a domicilio gratis)</option></select></label>
-        <label class="ancho" id="cart-dir-campo" hidden>Dirección de envío <small>(calle, número, colonia, CP, ciudad y estado)</small><textarea id="cart-dir" rows="2" maxlength="200" autocomplete="street-address" placeholder="Ej. Av. Juárez 123, Col. Centro, 64000, Monterrey, N.L."></textarea></label>
+        <label class="ancho" id="cart-dir-campo" hidden>Dirección en Matamoros <small>(calle, número, colonia y una referencia)</small><textarea id="cart-dir" rows="2" maxlength="200" autocomplete="street-address" placeholder="Ej. Calle 5 #123, Col. Centro, portón negro"></textarea></label>
         <label class="ancho">Tu WhatsApp <small>(para avisarte cuando llegue)</small><input id="cart-tel" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="868 000 0000"></label>
         <label class="ancho" id="cart-socio-campo">Código de socio AMB <small>(opcional, si alguien te recomendó)</small><input id="cart-socio" type="text" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej. LUIS-7K4Q"><span class="cart-socio-ok" id="cart-socio-ok" aria-live="polite"></span></label>
       </div>
@@ -209,6 +209,7 @@
       <p class="cart-sum"><span>Total estimado</span><b id="cart-sum">$0</b></p>
       <p class="cart-nota cart-pedido" id="cart-pedido" hidden></p>
       <p class="cart-nota" id="cart-condiciones">En Matamoros: recoger no tiene costo, envío a domicilio $100, apartas con 50% y el resto al recibir; si pagas el 100% al pedir, el envío a domicilio es gratis. Por ahora solo entregamos en Matamoros. Pago por transferencia o depósito (los datos vienen en tu comprobante). Al enviar tu pedido aceptas las <a href="/condiciones/" target="_blank">condiciones de compra</a> y el <a href="/privacidad/" target="_blank">aviso de privacidad</a>.</p>
+      <p class="cart-faltan" id="cart-falta-dato" role="alert" hidden></p>
       <a class="btn wa cart-send" id="cart-send" href="#" target="_blank" rel="noopener" data-wa="catalogo_pedido">Enviar pedido por WhatsApp</a>
       <button type="button" class="cart-vaciar" id="cart-clear">Vaciar pedido</button>
     </div>
@@ -223,7 +224,7 @@
       <div class="ficha-main">
         <div>
           <div class="ficha-foto" id="ficha-foto"></div>
-          <p class="ficha-aviso">Imagen ilustrativa; el sabor y el tamaño pueden variar.</p>
+          <p class="ficha-aviso">Imagen ilustrativa: recibes el sabor y el tamaño que elijas.</p>
         </div>
         <div class="ficha-info">
           <p class="ficha-marca" id="ficha-marca"></p>

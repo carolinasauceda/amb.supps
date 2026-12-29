@@ -53,6 +53,14 @@ const MARCAS_TOP = (() => {
     return m ? JSON.parse(m[1]) : [];
   } catch (e) { return []; }
 })();
+// Categorías corregidas: las mismas de CAT_FIJA en static/js/catalogo.js
+const CAT_FIJA = (() => {
+  try {
+    const m = /var CAT_FIJA = (\{[\s\S]*?\});/.exec(fs.readFileSync(path.join(ROOT, 'static', 'js', 'catalogo.js'), 'utf8'));
+    return m ? JSON.parse(m[1]) : {};
+  } catch (e) { return {}; }
+})();
+const catDe = (f) => (!/^outlet$/i.test(String(f[3] || '').trim()) && CAT_FIJA[(String(f[1] || '').trim() + '|' + String(f[2] || '').trim()).toLowerCase()]) || f[3];
 const ORDEN_CAT_DEST = ['Proteínas', 'Creatinas', 'Preentrenos', 'Aminoácidos', 'Quemadores', 'Vitaminas', 'Vitaminas y salud', 'Snacks y bebidas', 'Accesorios', 'Otros'];
 const MAX_DEST = 5;
 const MAX_OFERTAS = 12; // el inicio las muestra en carrusel, como los combos
@@ -151,7 +159,7 @@ async function leer() {
   return {
     actualizado: campo(idx, 'actualizado'),
     // Sin las categorías ocultas (Outlet: producto dañado o con detalle). Misma lista que CATS_OCULTAS en static/js/catalogo.js.
-    productos: filas.filter((f) => !/quemad|abiert/i.test(String(f[6] || '')) && (MOSTRAR_OUTLET || !/^outlet$/i.test(String(f[3] || '').trim()))).map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: f[3], precio: f[4], pres: f[5], sabor: f[6], nota: f[7], antes: f[9], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
+    productos: filas.filter((f) => !/quemad|abiert|s\/cad|sell?o int\b|bolsa (poco )?rota/i.test(String(f[6] || '')) && (MOSTRAR_OUTLET || !/^outlet$/i.test(String(f[3] || '').trim()))).map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: catDe(f), precio: f[4], pres: f[5], sabor: f[6], nota: f[7], antes: f[9], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
   };
 }
 
@@ -295,6 +303,18 @@ const FLECHA_IZQ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-
 const FLECHA_DER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 const pesos = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
 const rutaArte = (r) => (typeof r === 'string' && /^\/static\/img\/combos\/[\w-]+\.(webp|jpg|png)$/.test(r) ? r : '');
+// "Por separado" con los precios de hoy: el sabor más barato de cada producto (igual que en static/js/catalogo.js)
+function listaCombo(k, prods) {
+  let suma = 0;
+  for (const c of k.productos || []) {
+    const base = prods.find((p) => p.sku === 'p:' + c);
+    if (!base) return 0;
+    const tope = (k.topes && Number(k.topes[c])) || Infinity;
+    const precios = prods.filter((p) => p.marca === base.marca && p.nombre === base.nombre && p.pres === base.pres && p.precio && p.precio <= tope && !/^outlet$/i.test(p.cat)).map((p) => p.precio);
+    suma += precios.length ? Math.min(...precios) : base.precio;
+  }
+  return suma;
+}
 function combosInicio() {
   const file = path.join(DIST, 'index.html');
   if (!fs.existsSync(file)) return;
@@ -317,7 +337,7 @@ function combosInicio() {
         '<span class="cmb-ver">Ver qué incluye</span></span></a></li>';
     };
     bloque = '\n      <section id="combos" class="cmb">\n' +
-      '        <div class="cmb-head"><div><h2>Combos de la semana</h2><p class="sub">Proteína, pre y creatina de una sola marca, más baratos que por separado. Tú eliges los sabores.</p></div>' +
+      '        <div class="cmb-head"><div><h2>Combos de la semana</h2><p class="sub">Tres productos de la misma línea, más baratos que por separado. Tú eliges los sabores.</p></div>' +
       '<div class="cmb-acc"><button class="cmb-flecha" type="button" data-dir="-1" aria-label="Combos anteriores" hidden>' + FLECHA_IZQ + '</button>' +
       '<button class="cmb-flecha" type="button" data-dir="1" aria-label="Más combos" hidden>' + FLECHA_DER + '</button>' +
       '<a class="btn ghost" href="/catalogo/?cat=Combos">Ver todos los combos</a></div></div>\n' +
@@ -391,7 +411,7 @@ function ofertaDe(g) {
     if (!RE_OFERTA.test(o.v.nota || '')) continue;
     const antes = Math.max(o.caro, o.v.antesFila || 0);
     const ahorro = antes > o.v.precio ? antes - o.v.precio : 0;
-    if (!mejor || ahorro > mejor.ahorro) mejor = { v: o.v, antes: ahorro ? antes : 0, ahorro };
+    if (ahorro && (!mejor || ahorro > mejor.ahorro)) mejor = { v: o.v, antes: ahorro ? antes : 0, ahorro };
   }
   return mejor;
 }
@@ -464,12 +484,16 @@ function reemplazar(html, re, valor) {
   const page = path.join(DIST, 'catalogo', 'index.html');
   if (!fs.existsSync(page)) { warn('no existe dist/catalogo/index.html; se omite.'); return; }
   try { FOTOS = fotosLocales(); } catch (e) { warn('no se pudieron leer las fotos de productos: ' + e.message); }
-  try { combosInicio(); } catch (e) { warn('no se pudo armar el carrusel de combos: ' + e.message); }
+  const armarCombos = () => { try { combosInicio(); } catch (e) { warn('no se pudo armar el carrusel de combos: ' + e.message); } };
+  let combosListos = false;
   let grupos;
   try {
     const raw = await leer();
     if (raw && Array.isArray(raw.productos)) raw.productos.forEach((p) => { const c = String(p.sku || '').replace(/^p:/, ''); if (FOTOS[c]) p.foto = FOTOS[c]; });
     fechaSitemap(raw && raw.actualizado);
+    const hoy = limpiar(raw);
+    COMBOS.forEach((k) => { const s = listaCombo(k, hoy); if (s) k.lista = s; });
+    armarCombos(); combosListos = true;
     try { nombresPedido(limpiar(raw)); } catch (e) { warn('no se pudieron armar los nombres del comprobante: ' + e.message); }
     const sel = new Set(MOSTRAR);
     const elegidos = agrupar(limpiar(raw)).filter((g) => !sel.size || sel.has((g.marca + '|' + g.nombre).toLowerCase()));
@@ -477,6 +501,7 @@ function reemplazar(html, re, valor) {
     grupos = elegidos.slice(0, MAX_PRECARGA);
     if (!grupos.length) throw new Error('el catálogo publicado está vacío');
   } catch (e) {
+    if (!combosListos) armarCombos(); // sin precios de hoy: usa los de content/combos.json
     warn(e.message + '. La página del catálogo se publica sin productos precargados (se cargan en vivo).');
     return;
   }

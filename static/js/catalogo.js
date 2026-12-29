@@ -203,6 +203,25 @@
       p.foto = (p.sabor && porSabor[k + "|" + p.sabor.toLowerCase()]) || (p.pres && porPres[k + "|" + p.pres.toLowerCase()]) || foto(FOTOS_LINEA[k]) || porLinea[k] || "";
     });
   }
+  // Líneas que no se venden ni se ofrecen al buscarlas. Black Viper: su fórmula lleva efedra y yohimbe, no permitidos en suplementos en México
+  var LINEAS_FUERA = ["dragon pharma|black viper"];
+  // Productos que el proveedor manda en una categoría que no es ("marca|producto" → categoría de la página)
+  var CAT_FIJA = {
+    "ghost|whey protein": "Proteínas", "ghost|vegan protein": "Proteínas", "dymatize|iso 100": "Proteínas", "bsn|syntha-6": "Proteínas",
+    "blackbear|zero protein": "Proteínas", "dragon pharma|isophorm": "Proteínas", "raw nutrition|cbum itholate": "Proteínas",
+    "optimum nutrition|100% whey gold std": "Proteínas", "musclemeds|carnivor": "Proteínas", "musclemeds|carnivor lean meal": "Proteínas",
+    "mutant|creakong": "Creatinas", "mutant|creakong cx8": "Creatinas", "insane labz|insane cutz": "Quemadores",
+    "insane labz|insane brainz": "Vitaminas y salud", "raw nutrition|my cookie dealer": "Snacks y bebidas"
+  };
+  // Bebidas listas y galletas: el proveedor las vende por paquete; se dice en la presentación para que no parezca precio por pieza
+  function presDe(marca, nombre, pres, precio) {
+    var paquete = /\brtd\b/i.test(nombre) || (/^my cookie dealer$/i.test(nombre) && precio > 300);
+    return paquete && !/pack|paquete/i.test(pres) ? "Paquete" + (pres ? " · " + pres : "") : pres;
+  }
+  // Errores de dedo en los sabores de la lista del proveedor (solo cambia lo que se lee; el código es el mismo)
+  var ERRATAS = [[/sheer ?bet/gi, "Sherbet"], [/\bmapple\b/gi, "Maple"], [/\bstrawbery\b/gi, "Strawberry"], [/\bcapuccino\b/gi, "Cappuccino"], [/´/g, "'"], [/\bcoffe\b/gi, "Coffee"],
+    [/\bpupm n\b/gi, "Pump N"], [/\bwharheads\b/gi, "Warheads"], [/\bstufff\b/gi, "Stuff"], [/\blimade\b/gi, "Limeade"], [/\bmagnecio\b/gi, "Magnesio"], [/^\/\s*/, ""]];
+  function sinErratas(s) { ERRATAS.forEach(function (e) { s = s.replace(e[0], e[1]); }); return s; }
   function limpiarProveedor(meta, filas) {
     var dias = txt(meta.dias, 40) || "10–12 días";
     var P = [], vistos = {};
@@ -210,20 +229,21 @@
       if (!Array.isArray(f) || CATS_OCULTAS.test(txt(f[3], 40))) return;
       var codigo = txt(f[0], 40), nombre = txt(f[2], 140), precio = num(f[4]);
       if (!codigo || !nombre || !precio) return;
+      if (LINEAS_FUERA.indexOf((txt(f[1], 60) + "|" + nombre).toLowerCase()) >= 0) return;
       var sku = "p:" + codigo;
       if (vistos[sku]) return;
       vistos[sku] = 1;
       P.push({
         sku: sku, prov: true,
-        marca: txt(f[1], 60), nombre: nombre, cat: txt(f[3], 40) || "Otros",
-        precio: precio, pres: txt(f[5], 60),
-        sabor: /^s\/?s$|^sin sabor$/i.test(txt(f[6], 80)) ? "" : txt(f[6], 80),
+        marca: txt(f[1], 60), nombre: nombre, cat: (!/^outlet$/i.test(txt(f[3], 40)) && CAT_FIJA[(txt(f[1], 60) + "|" + nombre).toLowerCase()]) || txt(f[3], 40) || "Otros",
+        precio: precio, pres: presDe(txt(f[1], 60), nombre, txt(f[5], 60), precio),
+        sabor: /^s\/?s$|^sin sabor$/i.test(txt(f[6], 80)) ? "" : sinErratas(txt(f[6], 80)),
         nota: txt(f[7], 120), antesFila: num(f[9]),
         estado: "Bajo pedido", donde: "Llega en " + dias, foto: foto(FOTOS_LOCALES[codigo]) || foto(f[8])
       });
       var q = P[P.length - 1], o = outletDe(q.sabor);
       if (o && !MOSTRAR_OUTLET) { P.pop(); return; }
-      if (RE_NO_VENDER.test(q.sabor)) { P.pop(); return; } // quemado o abierto: no se vende
+      if (RE_NO_VENDER.test(q.sabor)) { P.pop(); return; } // ver RE_NO_VENDER
       if (o) { q.outlet = o.detalle; q.sabor = (o.sabor ? o.sabor + " · " : "") + "Outlet (" + o.detalle + ")"; }
       else if (/^outlet$/i.test(q.cat)) q.outlet = "pieza con detalle";
     });
@@ -248,6 +268,7 @@
       // AMB Control ya manda un solo renglón por sabor con su precio normal en la columna 10; si no, se toma del renglón repetido
       var normal = Math.max(caro[k], p.antesFila || 0);
       if (p.oferta && normal > p.precio) p.antes = normal;
+      else p.oferta = false; // "Oferta" solo si hay un precio anterior que enseñar
       return p;
     });
   }
@@ -342,7 +363,7 @@
   if (typeof cart !== "object" || Array.isArray(cart)) cart = {};
 
   // Piezas con detalle (bolsa rota, golpe, por caducar): van a Outlet con el detalle a la vista
-  var RE_NO_VENDER = /quemad|abiert/i;
+  var RE_NO_VENDER = /quemad|abiert|s\/cad|sell?o int\b|bolsa (poco )?rota/i; // quemado, abierto, bolsa rota, sin fecha de caducidad o con el sello interior roto
   var RE_DEFECTO = /golpe|rot[ao]s?\b|sin sello|abiert|\bcad\.?\s*\d/i;
   var RE_CORTE = /\s*\b(bolsa|bote|caja|tapa|sello|sin sello|etiq\w*|poco|golpead\w*|rot[ao]s?|abiert\w*|cad\.?\s*\d)/i;
   function outletDe(sabor) {
@@ -780,7 +801,7 @@
     var pr = $("cmbf-precio"); pr.textContent = money(k.precio);
     if (k.lista > k.precio) { pr.appendChild(document.createTextNode(" ")); pr.appendChild(el("s", null, money(k.lista))); }
     $("cmbf-ahorro").textContent = k.lista > k.precio ? "Ahorras " + money(k.lista - k.precio) + " (−" + Math.round((1 - k.precio / k.lista) * 100) + "%) contra comprarlos por separado." : "";
-    $("cmbf-llega").textContent = "Producto original · llega en " + ((PROV && PROV.dias) || "10–12 días") + " · se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo. El lote de esta semana cierra " + loteCuando() + ". Los sabores los eliges al confirmar tu pedido.";
+    $("cmbf-llega").textContent = "Producto original · llega " + llegaCuando() + " si pides antes del cierre (" + loteCuando() + ") · se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo. Los sabores los eliges en tu pedido.";
     $("cmbf-wa").href = waLink("Hola, me interesa el " + k.nombre + " (" + money(k.precio) + "). ¿Qué sabores tienen disponibles?");
     var ol = $("cmbf-lista"); ol.textContent = "";
     var codes = k.codigos && k.codigos.length ? k.codigos : String(k.incluye || "").split("+").map(function () { return ""; });
@@ -859,7 +880,7 @@
     "Aminoácidos": "Aminoácidos para tomar durante o después del entrenamiento. Prácticos para hidratarte mientras entrenas.",
     "Quemadores": "Apoyo para tu etapa de definición: funciona junto con tu alimentación y tu entrenamiento, no en lugar de ellos. Suele llevar estimulantes, revisa la etiqueta.",
     "Vitaminas y salud": "Suplemento para complementar tu alimentación. No sustituye una dieta variada ni el consejo de tu médico.",
-    "Snacks y bebidas": "Snack o bebida práctica para llevar al gym, al trabajo o a la escuela.",
+    "Snacks y bebidas": "Snack o bebida práctica para llevar al gym o al trabajo. Si es bebida energética, revisa la cafeína en la etiqueta.",
     "Accesorios": "Accesorio para tu entrenamiento.",
     "Outlet": "Producto en outlet: precio especial. Pregúntanos por la fecha de caducidad o el detalle del empaque antes de pedirlo."
   };
@@ -874,10 +895,17 @@
     "Accesorios": ["Proteínas", "Creatinas"],
     "Outlet": ["Proteínas", "Creatinas"]
   };
+  // "Cad 04/27 Rebajado 30%" → "abril de 2027": la caducidad se dice en la ficha y junto al sabor en el pedido
+  var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  function cadDe(v) {
+    var m = /\bcad\.?\s*(\d{1,2})\/(\d{2,4})/i.exec((v && v.nota) || ""), mes = m ? Number(m[1]) : 0;
+    return mes >= 1 && mes <= 12 ? MESES[mes - 1] + " de " + (m[2].length === 2 ? "20" + m[2] : m[2]) : "";
+  }
   function descripcion(g, v) {
     var base = [g.marca, g.nombre].filter(Boolean).join(" ") + (v.pres ? ", presentación de " + v.pres : "") + ".";
     var sab = g.vars.filter(function (x) { return x.sabor; }).length;
     var extra = sab > 1 ? " Disponible en " + sab + " sabores." : "";
+    if (/^Paquete/.test(v.pres)) extra += " El precio es por paquete, no por pieza: pregúntanos cuántas piezas trae.";
     return base + " " + (DESC[g.cat] || "Producto original de marca reconocida.") + extra;
   }
   // Puntaje para elegir recomendaciones: con foto, marca conocida y precio parecido salen primero
@@ -973,7 +1001,7 @@
     $("ficha-q").textContent = String(FICHA_Q);
     var add = $("ficha-add");
     add.textContent = v.precio ? (q ? "Agregar otro (llevas " + q + ")" : "Agregar al pedido") : "Preguntar precio por WhatsApp";
-    $("ficha-llega").textContent = v.precio ? "Producto original · llega en " + ((PROV && PROV.dias) || "10–12 días") + " · se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo · el lote de esta semana cierra " + loteCuando() + "." : "";
+    $("ficha-llega").textContent = v.precio ? "Producto original · llega " + llegaCuando() + " si pides antes del cierre (" + loteCuando() + ") · se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo." + (cadDe(v) ? " Caduca en " + cadDe(v) + "." : "") : "";
     $("ficha-desc").textContent = descripcion(g, v);
     $("ficha-asesor").href = waLink("Hola, estoy viendo " + nombreItem(v) + " en su página. ¿Me ayudas a saber si me conviene para mi objetivo?");
 
@@ -1123,7 +1151,7 @@
     lab.appendChild(el("span", null, conNombre ? etiqueta : "Sabor"));
     var sel = el("select");
     if (!actual) { var o0 = el("option", null, "Elige sabor…"); o0.value = ""; o0.disabled = true; o0.selected = true; sel.appendChild(o0); lab.classList.add("falta"); }
-    ops.forEach(function (o) { var op = el("option", null, o.sabor); op.value = o.sku; if (o.sku === actual) op.selected = true; sel.appendChild(op); });
+    ops.forEach(function (o) { var cad = cadDe(IDX[o.sku]), op = el("option", null, o.sabor + (cad ? " · caduca " + cad : "")); op.value = o.sku; if (o.sku === actual) op.selected = true; sel.appendChild(op); });
     sel.setAttribute("aria-label", "Sabor de " + etiqueta);
     sel.addEventListener("change", function () { if (sel.value) alCambiar(sel.value); });
     lab.appendChild(sel);
@@ -1156,6 +1184,7 @@
     return id.indexOf("p:") === 0 ? id.slice(2) : id;
   }
   function loteCuando() { try { return window.AMB_LOTE ? window.AMB_LOTE().cuando : "el sábado"; } catch (e) { return "el sábado"; } }
+  function llegaCuando() { try { var l = window.AMB_LOTE(); if (l.llega) return l.llega; } catch (e) { /* abajo */ } return "10 a 12 días después del cierre del lote"; }
   function waLink(msg) { return "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg); }
 
   function agregar(id) {
@@ -1464,7 +1493,8 @@
     var cpc = $("cart-pago-campo"); if (cpc) cpc.hidden = foraneo || !!EMP; // fuera de Matamoros (y emprendedor) siempre es pago completo
     var csc = $("cart-socio-campo"); if (csc) csc.hidden = !!EMP;
     var ccd = $("cart-condiciones"); if (ccd) ccd.hidden = !!EMP;
-    var cd = $("cart-dir-campo"); if (cd) cd.hidden = !foraneo;
+    var domicilio = foraneo || datos.entrega === "A domicilio";
+    var cd = $("cart-dir-campo"); if (cd) cd.hidden = !domicilio;
     $("cart-sum").textContent = money(total + envio);
     var ne = $("cart-envio"); if (ne) { ne.hidden = !envio && !completo; ne.textContent = foraneo ? "Fuera de Matamoros: pagas todo al pedir, productos más $100 de envío por paquetería. Llega a tu domicilio en 10–12 días." : completo ? (datos.entrega === "A domicilio" ? "Pagas el 100% al pedir: tu envío a domicilio es gratis." : "Pagas el 100% al pedir: tu pedido se entrega primero.") : envio ? "Incluye envío a domicilio: " + money(envio) + " (se paga al recibir). Si pagas el 100% al pedir, el envío es gratis." : ""; }
     var comp = urlComprobante(items, total, datos);
@@ -1484,7 +1514,7 @@
       (datos.nombre ? "Nombre: " + datos.nombre + "\n" : "") +
       (datos.telefono ? "WhatsApp: " + datos.telefono + "\n" : "") +
       "Entrega: " + (datos.entrega || "por confirmar") + "\n" +
-      (foraneo ? "Dirección: " + (datos.direccion || "te la mando por aquí") + "\n" : "") + "\n" +
+      (domicilio ? "Dirección: " + (datos.direccion || "te la mando por aquí") + "\n" : "") + "\n" +
       bloques.join("\n\n") +
       "\n\n----------------------------\n" +
       (envio ? "Productos: " + money(total) + "\nEnvío" + (foraneo ? " por paquetería" : "") + ": " + money(envio) + "\n" : "") +
@@ -1499,8 +1529,9 @@
     var notaPed = $("cart-pedido");
     if (notaPed) {
       notaPed.hidden = !hayPedido;
-      notaPed.textContent = hayPedido ? "Este lote cierra " + loteCuando() + "; el domingo pedimos todo al proveedor y llega en " + ((PROV && PROV.dias) || "10–12 días") + (completo ? ". Pagas el 100% al pedir." : ". Se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo.") : "";
+      notaPed.textContent = hayPedido ? "Este lote cierra " + loteCuando() + "; el domingo pedimos todo al proveedor y llega " + llegaCuando() + (completo ? ". Pagas el 100% al pedir." : ". Se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo.") : "";
     }
+    var fd = $("cart-falta-dato"); if (fd && !fd.hidden) { var fx = items.length ? faltaEnPedido() : null; fd.hidden = !fx; fd.textContent = fx ? fx.msg : ""; }
     var send = $("cart-send");
     var bloqueo = !items.length || (EMP && !(empInfo && empInfo.nivel && empInfo.distintos >= EMP_MIN_PRODUCTOS));
     send.href = bloqueo ? "#" : waLink(msg);
@@ -1509,6 +1540,15 @@
     if (!items.length) cerrarCart();
   }
 
+  // Lo mínimo para que el pedido llegue completo: sabores del combo, nombre, forma de entrega y dirección si es a domicilio
+  function faltaEnPedido() {
+    var d = datosCliente(), items = ULTIMO ? ULTIMO.items : [];
+    if (items.some(function (it) { return it.faltan; })) return { dato: "sabor", msg: "Elige los sabores de tu combo.", campo: document.querySelector("#cart-list .cart-sabor.falta select") };
+    if (!d.nombre) return { dato: "nombre", msg: "Escribe tu nombre.", campo: $("cart-nombre") };
+    if (!d.entrega) return { dato: "entrega", msg: "Elige cómo quieres recibirlo.", campo: $("cart-entrega") };
+    if (d.entrega === "A domicilio" && d.direccion.length < 8) return { dato: "direccion", msg: "Escribe tu dirección en Matamoros.", campo: $("cart-dir") };
+    return null;
+  }
   function abrirCart() {
     var d = $("cart");
     if (typeof d.showModal === "function") { if (!d.open) d.showModal(); }
@@ -1595,6 +1635,14 @@
     $("cart-clear").addEventListener("click", function () { cart = {}; guardarCart(); refrescarTarjetas(); });
     $("cart-send").addEventListener("click", function (e) {
       if (this.getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }
+      var falta = faltaEnPedido();
+      if (falta) {
+        e.preventDefault(); e.stopPropagation();
+        var av = $("cart-falta-dato"); if (av) { av.textContent = falta.msg; av.hidden = false; }
+        if (falta.campo) { falta.campo.focus(); if (falta.campo.scrollIntoView) falta.campo.scrollIntoView({ block: "center" }); }
+        track("catalogo_falta_dato", { dato: falta.dato });
+        return;
+      }
       track("catalogo_pedido", { piezas: Number($("cart-count").textContent) || 0 });
       registrarPedido();
       // Cada envío es un pedido nuevo: folio y clave nuevos para el siguiente (si corrige y reenvía, no pisa el seguimiento del anterior)
@@ -1645,6 +1693,16 @@
           (propio || MOSTRAR[g.linea] ? GRUPOS : OCULTOS).push(g);
         });
       } else { GRUPOS = todos; OCULTOS = []; }
+      // "Por separado" del combo: suma de hoy con el sabor más barato de cada producto (así el ahorro nunca se exagera ni se queda viejo)
+      DATA.combos.forEach(function (k) {
+        if (!k.codigos || !k.codigos.length) return;
+        var suma = k.codigos.reduce(function (a, c) {
+          var sku = skuDeCodigo(c), pr = sku ? opsCombo(k, c, sku).map(function (o) { return IDX[o.sku].precio; }) : [];
+          var min = pr.length ? Math.min.apply(null, pr) : sku ? IDX[sku].precio : NaN;
+          return a + min;
+        }, 0);
+        if (suma > 0) k.lista = suma;
+      });
     }
     function armar() {
       armarDatos();
@@ -1658,7 +1716,7 @@
       var f = fechaBonita((PROV && PROV.actualizado) || DATA.actualizado);
       var partes = [];
       if (nb) partes.push(plural(nb, "producto", "productos") + " con entrega inmediata");
-      if (np) partes.push(nb ? np.toLocaleString("es-MX") + " más bajo pedido" : np.toLocaleString("es-MX") + " productos · llegan en " + ((PROV && PROV.dias) || "10–12 días"));
+      if (np) partes.push(nb ? np.toLocaleString("es-MX") + " más bajo pedido" : np.toLocaleString("es-MX") + " productos · si pides ahora, llegan " + llegaCuando());
       var t = partes.join(" y ") + " · el lote cierra " + loteCuando() + (f ? " · precios del " + f : "") + ".";
       if ((bodega && bodega.origen === "cache") || origenProv === "cache") t += " Sin conexión: es la última lista guardada; confirma precios por WhatsApp.";
       return t;

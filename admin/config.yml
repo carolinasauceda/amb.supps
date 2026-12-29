@@ -90,8 +90,14 @@ collections:
               - label: Teléfono
                 name: telefono
                 widget: string
-                hint: "A 10 dígitos, por ejemplo: 868 123 4567."
-                pattern: ["^[0-9 ()+-]{10,}$", "Escribe el teléfono a 10 dígitos, por ejemplo: 868 123 4567"]
+                required: false
+                hint: "Opcional. A 10 dígitos, por ejemplo: 868 123 4567. Vacío = no se muestra."
+                pattern: ["^([0-9 ()+-]{10,})?$", "Escribe el teléfono a 10 dígitos, por ejemplo: 868 123 4567"]
+              - label: Aviso
+                name: nota
+                widget: string
+                required: false
+                hint: "Opcional. Se ve resaltado en la tarjeta. Por ejemplo: Aquí solo encuentras la línea mujer."
               - label: Enlace de Google Maps
                 name: mapa
                 widget: string
