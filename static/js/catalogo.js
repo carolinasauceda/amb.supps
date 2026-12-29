@@ -253,7 +253,7 @@
   }
   function cargarFotosLocales() {
     return fetch("/static/img/productos/index.json", { cache: "no-cache" })
-      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (r) { ponerReloj(r); return r.ok ? r.json() : {}; })
       .then(function (m) {
         if (!m || typeof m !== "object" || Array.isArray(m)) return;
         if (m.productos || m.lineas) {
@@ -1253,10 +1253,25 @@
     if (typeof v === "object") { var f = {}; Object.keys(v).forEach(function (k) { f[k] = fsValor(v[k]); }); return { mapValue: { fields: f } }; }
     return { stringValue: String(v) };
   }
-  function fsCrear(col, id, datos) {
-    var f = {}; Object.keys(datos).forEach(function (k) { f[k] = fsValor(datos[k]); });
-    return fetch(FS_DOCS + col + "?documentId=" + encodeURIComponent(id), { method: "POST", keepalive: true,
-      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: f }) });
+  // Pedido + seguimiento + contador de la hora van JUNTOS en un solo envío (o entran todos o ninguno).
+  // El contador (limite/<hora>) es el freno contra pedidos falsos en masa: las reglas de Firebase aceptan
+  // hasta 30 pedidos por hora y uno por envío. Si se llega al tope, el pedido igual sale por WhatsApp.
+  var RELOJ = 0; // diferencia con la hora del servidor, por si el teléfono tiene mal la hora
+  function ponerReloj(r) {
+    var t = Date.parse((r && r.headers && r.headers.get("date")) || "");
+    if (t && Math.abs(t - Date.now()) > 60000) RELOJ = t - Date.now();
+  }
+  function fsPedido(id, doc, token, seg, sesion) {
+    var raiz = FS_DOCS.slice(FS_DOCS.indexOf("projects/")), hora = String(Math.floor((Date.now() + RELOJ) / 3600000));
+    function campos(o) { return fsValor(o).mapValue.fields; }
+    var h = { "Content-Type": "application/json" };
+    if (sesion && sesion.idToken) h.Authorization = "Bearer " + sesion.idToken;
+    return fetch(FS_DOCS.replace(/\/$/, "") + ":commit", { method: "POST", keepalive: true, headers: h, body: JSON.stringify({ writes: [
+      { update: { name: raiz + "pedidosWeb/" + id, fields: campos(doc) }, currentDocument: { exists: false } },
+      { update: { name: raiz + "seguimiento/" + token, fields: campos(seg) }, currentDocument: { exists: false } },
+      { update: { name: raiz + "limite/" + hora, fields: campos({ pedido: id, token: token }) }, updateMask: { fieldPaths: ["pedido", "token"] },
+        updateTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] }
+    ] }) }).then(function (r) { if (!r.ok) throw new Error("pedido " + r.status); return r; });
   }
   function fechaISO(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   // Combos: cada producto va por separado (con su sabor y código) y el precio del combo se reparte
@@ -1284,13 +1299,14 @@
     var doc = { folio: FOLIO, token: TOKEN, creado: ahora.toISOString(), lote: lote, nombre: u.datos.nombre, telefono: u.datos.telefono,
       entrega: u.datos.entrega, envio: u.envio, subtotal: u.total, total: u.total + u.envio, anticipo: u.anticipo, estado: "nuevo", items: lineasPedido(u.items) };
     if (u.socio) doc.socio = u.socio;
+    var token = TOKEN, seg = { folio: FOLIO, estado: "recibido", actualizado: ahora.toISOString(), lote: lote };
+    function mandar(ses) { return fsPedido(id, doc, token, seg, ses).catch(function () { /* sin red o tope por hora: el pedido igual va por WhatsApp */ }); }
     try {
       if (u.emp && window.AMBCuenta) {
         var s = window.AMBCuenta.sesion();
         doc.emp = true; doc.uid = s ? s.uid : ""; doc.nivel = u.emp.nivel ? Math.round(u.emp.nivel.pct * 100) : 0;
-        window.AMBCuenta.crear("pedidosWeb", id, doc).catch(function () { /* el pedido igual va por WhatsApp */ });
-      } else fsCrear("pedidosWeb", id, doc).catch(function () { /* sin reglas o sin red: el pedido igual va por WhatsApp */ });
-      fsCrear("seguimiento", TOKEN, { folio: FOLIO, estado: "recibido", actualizado: ahora.toISOString(), lote: lote }).catch(function () {});
+        window.AMBCuenta.token().then(mandar, function () { /* sesión vencida: va por WhatsApp */ });
+      } else mandar(null);
     } catch (e) { /* nada */ }
   }
 
