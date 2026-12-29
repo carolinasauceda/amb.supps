@@ -1,4 +1,4 @@
-# Equivalente a las cabeceras de netlify.toml. Si cambias una allá, cámbiala aquí.
+# Cabeceras de seguridad y caché del sitio (Cloudflare las aplica al publicar; scripts/cloudflare.js las copia a dist/).
 # "! Nombre" quita el valor heredado de una regla anterior para que no se sumen.
 
 /*

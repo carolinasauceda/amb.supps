@@ -36,7 +36,7 @@ document.addEventListener("auxclick", waTrack);
  * Cada clic en un enlace con data-resena manda el evento "resena_click" con:
  *   resena_origen -> el valor de data-resena (inicio, puntos_venta...).
  *   page_path     -> la página donde se hizo el clic.
- * Los enlaces apuntan a /resena, que Netlify redirige al formulario de reseñas (ver netlify.toml).
+ * Los enlaces apuntan a /resena, que Cloudflare redirige al formulario de reseñas (ver cloudflare/_redirects).
  */
 function resenaTrack(e){
   var a = e.target.closest && e.target.closest("a[data-resena]");

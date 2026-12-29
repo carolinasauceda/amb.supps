@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /*
- * Genera la carpeta "dist" que Netlify publica.
+ * Genera la carpeta "dist" que Cloudflare publica.
  *  1. Copia el sitio a dist/ (sin scripts, contenido ni archivos de configuración).
  *  2. Lee content/instagram.json (lo edita el panel /admin).
  *  3. Optimiza cada imagen (cuadrada 600x600, WebP) y la guarda en dist/static/img/ig/web/.
  *  4. Escribe la sección de Instagram en dist/index.html, entre <!-- IG:START --> e <!-- IG:END -->.
  *
  * Si algo está mal (JSON inválido, faltan los marcadores, ninguna imagen válida) el proceso
- * termina con error: Netlify NO publica y el sitio anterior se queda como está.
+ * termina con error: Cloudflare NO publica y el sitio anterior se queda como está.
  *
  * Uso local:  npm install && npm run build      (o  npm run build:rapido  sin optimizar imágenes)
  */
@@ -25,7 +25,8 @@ const PROFILE_URL = 'https://www.instagram.com/amb.supps/';
 const FALLBACK_ALT = 'Publicación de AMB Mind and Body en Instagram';
 const EXCLUDE = new Set([
   '.git', '.github', '.gitignore', '.DS_Store', 'node_modules', 'dist',
-  'scripts', 'content', 'package.json', 'package-lock.json', 'netlify.toml', 'LEEME.md'
+  'scripts', 'content', 'package.json', 'package-lock.json', 'LEEME.md', 'LEEME.txt',
+  'cloudflare', 'wrangler.jsonc', '.wrangler'
 ]);
 
 const fail = (msg) => { console.error('\n[ig] ERROR: ' + msg + '\n'); process.exit(1); };

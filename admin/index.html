@@ -7,8 +7,11 @@
   <title>Administrar sitio | AMB Mind and Body</title>
 </head>
 <body>
-  <!-- Panel de administración (Decap CMS) -->
-  <script src="https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js"></script>
+  <!-- Panel de administración (Decap CMS), versión fija con huella de integridad:
+       si el archivo del servidor externo cambia, el navegador no lo carga.
+       Para actualizar: cambia la versión en la dirección y recalcula la huella, por ejemplo con
+       curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A   (y antepón "sha384-") -->
+  <script src="https://unpkg.com/decap-cms@3.20.0/dist/decap-cms.js" integrity="sha384-HwuwUUFG7xQ+KVx/w3JXTR0f8lFB70dK+z1dLpZcbwrE2d8r6b18AxDgX4iuUl12" crossorigin="anonymous"></script>
   <!-- Vista previa personalizada de las publicaciones -->
   <script src="/admin/preview.js"></script>
 </body>

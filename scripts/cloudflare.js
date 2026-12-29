@@ -1,5 +1,4 @@
-// Copia _headers y _redirects a dist/ solo para la publicación en Cloudflare.
-// Netlify usa "npm run build" y netlify.toml, así que no los ve.
+// Copia _headers y _redirects (carpeta cloudflare/) a dist/ para la publicación en Cloudflare.
 const fs = require('fs');
 const path = require('path');
 
