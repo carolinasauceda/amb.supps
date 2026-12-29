@@ -753,7 +753,8 @@
     var datos = el("ul", "cmbf-datos");
     if (v.pres) datos.appendChild(el("li", null, "Presentación: " + v.pres));
     var sabores = [];
-    if (g) g.vars.forEach(function (x) { if (x.sabor && (!v.pres || x.pres === v.pres) && sabores.indexOf(x.sabor) < 0) sabores.push(x.sabor); });
+    var tope = topeCombo(k, code);
+    if (g) g.vars.forEach(function (x) { if (x.sabor && !(x.precio > tope) && (!v.pres || x.pres === v.pres) && sabores.indexOf(x.sabor) < 0) sabores.push(x.sabor); });
     if (sabores.length > 1) {
       var muestra = sabores.slice(0, 4).join(", ") + (sabores.length > 4 ? " y " + (sabores.length - 4) + " más" : "");
       datos.appendChild(el("li", null, "Sabores: " + sabores.length + " a elegir (" + muestra + ")"));
@@ -835,6 +836,13 @@
   function grupoDe(sku) {
     for (var i = 0; i < GRUPOS.length; i++) for (var j = 0; j < GRUPOS[i].vars.length; j++) if (GRUPOS[i].vars[j].sku === sku) return GRUPOS[i];
     return null;
+  }
+  // Sabores que entran en un combo. "topes" (content/combos.json) = precio suelto máximo por producto:
+  // los sabores más caros se venden aparte, porque dentro del combo se venderían por debajo del costo.
+  function topeCombo(k, code) { return (k && k.topes && Number(k.topes[code])) || Infinity; }
+  function opsCombo(k, code, sku) {
+    var tope = topeCombo(k, code);
+    return sabOpciones(sku).filter(function (o) { return IDX[o.sku].precio <= tope; });
   }
   function skuDeCodigo(c) {
     c = String(c || "").trim();
@@ -1080,8 +1088,10 @@
         var k = DATA.combos[i];
         var partes = (k.codigos || []).map(function (code, j) {
           var dsku = skuDeCodigo(code), dv = dsku ? IDX[dsku] : null;
-          var ops = dsku ? sabOpciones(dsku) : [];
+          var ops = dsku ? opsCombo(k, code, dsku) : [];
           var elegido = sel[j] ? skuDeCodigo(sel[j]) : "";
+          // un sabor que ya no entra en el combo (pedido guardado de antes) se vuelve a elegir
+          if (elegido && !ops.some(function (o) { return o.sku === elegido; })) elegido = elegido === dsku && !ops.length ? dsku : "";
           if (!elegido && ops.length === 1) elegido = ops[0].sku; // un solo sabor: ya está elegido
           var ev = elegido ? IDX[elegido] : null;
           return { idx: j, sku: dsku, nombre: dv ? [dv.nombre, dv.pres].filter(Boolean).join(" ") : "Producto " + (j + 1),
@@ -1607,7 +1617,7 @@
         if (!nombre || !precio) return;
         var fotos = (Array.isArray(k.productos) ? k.productos : []).map(function (c) { var p = IDX["p:" + c] || IDX[String(c)]; return p && p.foto; }).filter(Boolean).slice(0, 3);
         DATA.combos.push({ id: "combo:" + (txt(k.id, 40) || "m" + i), nombre: nombre, marca: txt(k.marca, 40), incluye: txt(k.incluye, 300),
-          precio: precio, lista: num(k.lista), estado: "Bajo pedido", destacado: !!k.destacado, fotos: fotos, foto: "", codigos: (Array.isArray(k.productos) ? k.productos : []).map(String).slice(0, 6),
+          precio: precio, lista: num(k.lista), estado: "Bajo pedido", destacado: !!k.destacado, fotos: fotos, foto: "", codigos: (Array.isArray(k.productos) ? k.productos : []).map(String).slice(0, 6), topes: k.topes && typeof k.topes === "object" ? k.topes : null,
           promo: /^\/static\/img\/combos\/[\w-]+\.(webp|jpg|png)$/.test(k.promo || "") ? k.promo : "", imagen: /^\/static\/img\/combos\/[\w-]+\.(webp|jpg|png)$/.test(k.imagen || "") ? k.imagen : "" });
       });
       var todos = agrupar(DATA.productos);
