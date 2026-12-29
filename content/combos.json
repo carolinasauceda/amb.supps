@@ -1,5 +1,5 @@
 {
-  "nota": "Combos de la página. precio = precio del combo; lista = suma de los productos por separado. Los costos son de la lista del 17 dic 2026. imagen = arte cuadrado para la tarjeta del catálogo; promo = arte vertical 3:4 para el carrusel de inicio y la ficha del combo (si no hay, se usa imagen).",
+  "nota": "Combos de la página. precio = precio del combo; lista = suma de los productos por separado. Los costos son de la lista del 17 dic 2026. imagen = arte cuadrado para la tarjeta del catálogo; promo = arte vertical 3:4 para el carrusel de inicio y la ficha del combo (si no hay, se usa imagen). topes = precio suelto máximo de los sabores que entran en el combo, por código de producto; los más caros no se ofrecen.",
   "combos": [
     {
       "id": "combo-cbum",
@@ -12,6 +12,7 @@
         "632096514",
         "531841978"
       ],
+      "topes": { "531934337": 900 },
       "precio": 1389,
       "lista": 1547,
       "imagen": "/static/img/combos/combo-cbum.webp",
