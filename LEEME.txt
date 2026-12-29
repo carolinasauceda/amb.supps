@@ -1,0 +1,7 @@
+AMB - Paquete 28-dic (b)
+Solo 2 archivos. Súbelos en GitHub (Add file > Upload files) respetando las carpetas:
+  pedido/index.html     -> comprobante: datos de pago ocultos hasta tocar "Mostrar datos para pagar",
+                           titular "AMB Mind and Body Suplementos", aviso anti-fraude y leyenda "no es factura (CFDI)".
+  static/js/script.js   -> combos y ofertas del inicio se deslizan solos (se pausan al tocarlos,
+                           más lento en celulares modestos, apagado con "reducir movimiento").
+Ya incluye los cambios de Carolina del 28-dic (no los pisa). AMB Control no cambia.

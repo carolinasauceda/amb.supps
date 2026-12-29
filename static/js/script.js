@@ -248,3 +248,36 @@ window.AMB_LOTE = function (hoy) {
   // Si destacados.js quita tarjetas (ofertas que ya terminaron), se revisan de nuevo las flechas
   carril.addEventListener("carril-cambio", revisar);
 });
+
+/* Combos y ofertas del inicio se deslizan solos, una tarjeta cada pocos segundos.
+   - Se detienen si la persona toca, pasa el mouse o usa las flechas (siguen solos 8 s después),
+     si el carrusel no está en pantalla o si la pestaña está escondida.
+   - Al llegar al final regresan al inicio. Si casi todo cabe en pantalla, no se mueven.
+   - En equipos modestos o con ahorro de datos avanzan más despacio; con "reducir movimiento" no se mueven.
+   (Las demás animaciones del sitio están en static/js/animaciones.js.) */
+(function () {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var n = navigator, c = n.connection || {};
+  var modesto = c.saveData || /(^|-)2g|3g/.test(c.effectiveType || "") || (n.hardwareConcurrency || 4) <= 2 || (n.deviceMemory || 4) <= 2;
+  var espera = modesto ? 5000 : 3500;
+  [].forEach.call(document.querySelectorAll(".cmb-carril, .dest-carril"), function (carril) {
+    var visible = false, pausaHasta = 0;
+    function paso() { var it = carril.querySelector("li"); return it ? it.getBoundingClientRect().width + 18 : 300; }
+    function avanzar() {
+      if (!visible || document.hidden || Date.now() < pausaHasta) return;
+      var max = carril.scrollWidth - carril.clientWidth - 2;
+      if (max < paso() * 0.5) return;
+      var destino = carril.scrollLeft >= max ? 0 : carril.scrollLeft + paso();
+      carril.scrollTo({ left: destino, behavior: "smooth" });
+    }
+    function pausar() { pausaHasta = Date.now() + 8000; }
+    ["pointerdown", "touchstart", "wheel", "focusin", "keydown"].forEach(function (ev) { carril.addEventListener(ev, pausar, { passive: true }); });
+    carril.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") pausaHasta = Infinity; });
+    carril.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") pausar(); });
+    var sec = carril.closest("section");
+    if (sec) [].forEach.call(sec.querySelectorAll(".cmb-flecha"), function (b) { b.addEventListener("click", pausar); });
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }, { threshold: 0.4 }).observe(carril);
+    else visible = true;
+    setInterval(avanzar, espera);
+  });
+})();

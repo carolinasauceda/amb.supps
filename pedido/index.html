@@ -64,7 +64,12 @@
     .cval { font-family: ui-monospace, Menlo, monospace; font-size: .86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
     .cval.txt { font-family: "Outfit", sans-serif; font-size: .92rem; white-space: normal }
     .copiar { border: 0; background: var(--navy); color: #fff; border-radius: 999px; padding: 5px 11px; font: 600 .78rem "Outfit", sans-serif; cursor: pointer }
-    @media print { .copiar { display: none } .pago, .seg { -webkit-print-color-adjust: exact; print-color-adjust: exact } }
+    .ver-datos { margin: 4px 0 10px; padding: 10px 16px; border-radius: 10px; border: 0; background: var(--navy); color: #fff; font-weight: 700; font-size: .95rem; font-family: inherit; cursor: pointer }
+    .cuentas[hidden], .ver-datos[hidden] { display: none }
+    .pago-corto { display: none; margin: 6px 0 0; font-size: .9rem }
+    .cnota { grid-column: 1 / -1; margin: 2px 0 0; font-size: .82rem; color: var(--mute) }
+    .legal { margin: 16px 0 0; font-size: .8rem; color: var(--mute) }
+    @media print { .copiar, .ver-datos, .cuentas { display: none !important } .pago-corto { display: block } .pago, .seg { -webkit-print-color-adjust: exact; print-color-adjust: exact } }
     .pie { margin-top: 18px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .85rem; color: var(--mute) }
     .vacio { padding: 40px 28px; text-align: center }
     @media (max-width: 600px) { .cab, .cuerpo { padding-left: 16px; padding-right: 16px } .folio { text-align: left } th.cod-h, td.cod { display: none } }
@@ -224,7 +229,12 @@
     var pago = el("div", "pago");
     pago.appendChild(el("h3", null, (completo ? "Paga tu pedido: " : "Paga tu anticipo: ") + money(anticipo)));
     pago.appendChild(el("p", "pago-sub", "Por transferencia o depósito. Pon como concepto: Pedido " + folio + ". Después mándanos tu comprobante por WhatsApp."));
-    var cuentas = el("div", "cuentas");
+    // Datos para pagar: en pantalla se muestran al tocar el botón y NUNCA salen en el PDF o impresión
+    // (ahí solo va la terminación). Recomendación del contador: no dejar números completos en el comprobante.
+    var cuentas = el("div", "cuentas"); cuentas.hidden = true;
+    var ver = el("button", "ver-datos", "Mostrar datos para pagar"); ver.type = "button";
+    ver.addEventListener("click", function () { cuentas.hidden = false; ver.hidden = true; });
+    var corto = el("p", "pago-corto", "Transferencia: CLABE Nu terminación 9757 · Depósito OXXO o Soriana: tarjeta terminación 1439 · Titular: AMB Mind and Body Suplementos");
     function cuenta(titulo, filas) {
       var c = el("div", "cuenta"); c.appendChild(el("b", "cuenta-t", titulo));
       filas.forEach(function (f) {
@@ -237,9 +247,12 @@
       });
       cuentas.appendChild(c);
     }
-    cuenta("Transferencia · Nu", [["CLABE", "638180000196999757", "638180000196999757"], ["Cuenta", "00019699975", "00019699975"], ["Titular", "Sebastián Abreu González Vega"]]);
-    cuenta("Depósito en OXXO o Soriana", [["Tarjeta", "5101 2507 5018 1439", "5101250750181439"], ["Titular", "Sebastián Abreu González Vega"]]);
+    cuenta("Transferencia · Nu", [["CLABE", "638180000196999757", "638180000196999757"], ["Titular", "AMB Mind and Body Suplementos"]]);
+    cuenta("Depósito en OXXO o Soriana", [["Tarjeta", "5101 2507 5018 1439", "5101250750181439"], ["Titular", "AMB Mind and Body Suplementos"]]);
+    cuentas.appendChild(el("p", "cnota", "Tu banco puede mostrar el nombre del dueño del negocio (Sebastián A.). Solo pagamos a estas cuentas: si alguien te pide depositar a otra, no lo hagas y avísanos por WhatsApp."));
+    pago.appendChild(ver);
     pago.appendChild(cuentas);
+    pago.appendChild(corto);
     cu.appendChild(pago);
 
     var cond = el("div", "cond");
@@ -249,6 +262,7 @@
     cond.appendChild(document.createTextNode(" · "));
     var lp = el("a", null, "Aviso de privacidad"); lp.href = "/privacidad/"; cond.appendChild(lp);
     cu.appendChild(cond);
+    cu.appendChild(el("p", "legal", "Comprobante de pedido para control interno de AMB Mind and Body Suplementos. No es factura fiscal (CFDI). Si necesitas factura, pídela por WhatsApp."));
     var pie = el("div", "pie"); pie.appendChild(el("span", null, "WhatsApp 868 362 7506 · @amb.supps · ambsuplementos.com")); pie.appendChild(el("span", null, "Folio " + folio));
     cu.appendChild(pie);
     hoja.appendChild(cu);
