@@ -257,12 +257,12 @@
 
     var cond = el("div", "cond");
     cond.appendChild(el("b", null, "Cómo sigue tu pedido: "));
-    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp. " + (foraneo ? "Fuera de Matamoros pagas todo al pedir (productos más $100 de envío) y te lo enviamos por paquetería a tu domicilio; te mandamos la guía de rastreo. " : (completo ? "Pagaste el 100% al pedir" + (d.e === "A domicilio" ? ", así que tu envío a domicilio es gratis. " : ", así que tu pedido se entrega primero. ") : "En Matamoros apartas con el 50% y pagas el resto al recibir; recoger no tiene costo y el envío a domicilio es de $100 (gratis si pagas el 100% al pedir). ")) + "Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan en 10–12 días. Producto original. "));
+    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp. " + (foraneo ? "Fuera de Matamoros pagas todo al pedir (productos más $100 de envío) y te lo enviamos por paquetería a tu domicilio; te mandamos la guía de rastreo. " : (completo ? "Pagaste el 100% al pedir" + (d.e === "A domicilio" ? ", así que tu envío a domicilio es gratis. " : ", así que tu pedido se entrega primero. ") : "En Matamoros apartas con el 50% y pagas el resto al recibir; recoger no tiene costo y el envío a domicilio es de $100 (gratis si pagas el 100% al pedir). ")) + "Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan 10 a 12 días después del cierre del lote. Producto original. "));
     var lc = el("a", null, "Condiciones de compra"); lc.href = "/condiciones/"; cond.appendChild(lc);
     cond.appendChild(document.createTextNode(" · "));
     var lp = el("a", null, "Aviso de privacidad"); lp.href = "/privacidad/"; cond.appendChild(lp);
     cu.appendChild(cond);
-    cu.appendChild(el("p", "legal", "Comprobante de pedido para control interno de AMB Mind and Body Suplementos. No es factura fiscal (CFDI). Si necesitas factura, pídela por WhatsApp."));
+    cu.appendChild(el("p", "legal", "Comprobante de pedido para control interno de AMB Mind and Body Suplementos. No es factura fiscal (CFDI). Si necesitas factura, pregúntanos antes de pagar."));
     var pie = el("div", "pie"); pie.appendChild(el("span", null, "WhatsApp 868 362 7506 · @amb.supps · ambsuplementos.com")); pie.appendChild(el("span", null, "Folio " + folio));
     cu.appendChild(pie);
     hoja.appendChild(cu);
