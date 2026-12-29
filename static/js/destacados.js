@@ -12,7 +12,7 @@
   var BASE = "https://firestore.googleapis.com/v1/projects/amb-control/databases/(default)/documents/publico/";
   var KEY = "amb_proveedor_v1"; // misma caché que static/js/catalogo.js
   var VIGENCIA = 10 * 60 * 1000;
-  var NO_VENDER = /quemad|abiert/i;
+  var NO_VENDER = /quemad|abiert|s\/cad|sell?o int\b|bolsa (poco )?rota/i;
   var CON_DETALLE = /golpe|rot[ao]s?\b|sin sello|abiert|\bcad\.?\s*\d/i; // van al Outlet: no cuentan para el "Desde"
 
   function lsGet() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
@@ -57,7 +57,7 @@
       var o = porSabor[k], precio = Number(o.f[4]);
       if (!RE_OFERTA.test(String(o.f[7] || ""))) return;
       var antes = Math.max(o.caro, Number(o.f[9]) || 0), ahorro = antes > precio ? antes - precio : 0;
-      if (!mejor || ahorro > mejor.ahorro) mejor = { precio: precio, antes: ahorro ? antes : 0, ahorro: ahorro };
+      if (ahorro && (!mejor || ahorro > mejor.ahorro)) mejor = { precio: precio, antes: ahorro ? antes : 0, ahorro: ahorro };
     });
     return mejor;
   }

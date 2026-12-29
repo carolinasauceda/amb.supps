@@ -212,7 +212,11 @@ window.AMB_LOTE = function (hoy) {
   var cierre = new Date(d.getFullYear(), d.getMonth(), d.getDate() + faltan);
   var fecha = cierre.toLocaleDateString("es-MX", { day: "numeric", month: "long" });
   var cuando = faltan === 0 ? "hoy sábado " + fecha : (faltan === 1 ? "mañana sábado " + fecha : "el sábado " + fecha);
-  return { cierre: cierre, fecha: fecha, cuando: cuando, frase: "El lote de esta semana cierra " + cuando + "." };
+  // Entrega estimada: 10 a 12 días después del cierre del lote (lo mismo que dicen las condiciones de compra)
+  var a = new Date(cierre.getFullYear(), cierre.getMonth(), cierre.getDate() + 10), b = new Date(cierre.getFullYear(), cierre.getMonth(), cierre.getDate() + 12);
+  function dm(x) { return x.toLocaleDateString("es-MX", { day: "numeric", month: "long" }); }
+  var llega = "entre el " + (a.getMonth() === b.getMonth() ? a.getDate() : dm(a)) + " y el " + dm(b);
+  return { cierre: cierre, fecha: fecha, cuando: cuando, llega: llega, frase: "El lote de esta semana cierra " + cuando + "." };
 };
 (function () {
   var l = window.AMB_LOTE();
@@ -220,6 +224,7 @@ window.AMB_LOTE = function (hoy) {
     var k = e.getAttribute("data-lote");
     if (k === "frase") e.textContent = l.frase;
     else if (k === "cierre") e.textContent = l.cuando;
+    else if (k === "llega") e.textContent = "Pide antes de que termine " + l.cuando + " y llega " + l.llega + ".";
   });
 })();
 
