@@ -1191,3 +1191,13 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
   .anima .confianza .ico { transition: transform .25s ease, background .25s ease }
   .anima .confianza li:hover .ico { transform: scale(1.1) rotate(-6deg) }
 }
+
+/* Nombre y ciudad en el pie (los mismos datos en todas las páginas: SEO local) */
+footer .nap {
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-size: .85rem;
+  line-height: 1.6
+}
+
+footer .nap a { color: inherit; text-decoration: underline; text-underline-offset: 3px }
