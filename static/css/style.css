@@ -1146,17 +1146,17 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .por-que-lista a { color: var(--acc); font-weight: 600 }
 @media (max-width: 760px) { .por-que-lista { grid-template-columns: 1fr } }
 
-/* ===== Animaciones del inicio (static/js/animaciones.js pone la clase .anima; sin ella todo se ve quieto y normal) ===== */
+/* ===== Animaciones del sitio (static/js/animaciones.js pone la clase .anima; sin ella todo se ve quieto y normal) ===== */
 /* 1. Aparición al bajar: secciones y tarjetas (las tarjetas con un pequeño retraso entre cada una) */
 .anima .revela { opacity: 0; transform: translateY(var(--y, 18px)); transition: opacity .6s ease var(--d, 0s), transform .6s cubic-bezier(.2, .7, .2, 1) var(--d, 0s) }
 .anima .revela.visible { opacity: 1; transform: none }
 
-/* 2. Entrada de la portada al abrir la página (solo el inicio tiene .hero-carrusel) */
+/* 2. Entrada de la portada al abrir cualquier página (las fotos que cambian solo están en el inicio) */
 @media (prefers-reduced-motion: no-preference) {
-  .hero-carrusel .hero-body > * { animation: entra-portada .7s cubic-bezier(.2, .7, .2, 1) both }
-  .hero-carrusel .hero-body > :nth-child(2) { animation-delay: .12s }
-  .hero-carrusel .hero-body > :nth-child(3) { animation-delay: .24s }
-  .hero-carrusel .hero-body > :nth-child(n+4) { animation-delay: .36s }
+  .hero .hero-body > * { animation: entra-portada .7s cubic-bezier(.2, .7, .2, 1) both }
+  .hero .hero-body > :nth-child(2) { animation-delay: .12s }
+  .hero .hero-body > :nth-child(3) { animation-delay: .24s }
+  .hero .hero-body > :nth-child(n+4) { animation-delay: .36s }
   .hero-carrusel .hero-fotos { animation: entra-fotos 1.2s ease both }
 }
 @keyframes entra-portada { from { opacity: 0; transform: translateY(22px) } to { opacity: 1; transform: none } }
