@@ -1145,3 +1145,49 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .por-que-lista b { display: block; color: var(--ink); font-size: 1.02rem; margin-bottom: 4px }
 .por-que-lista a { color: var(--acc); font-weight: 600 }
 @media (max-width: 760px) { .por-que-lista { grid-template-columns: 1fr } }
+
+/* ===== Animaciones del inicio (static/js/animaciones.js pone la clase .anima; sin ella todo se ve quieto y normal) ===== */
+/* 1. Aparición al bajar: secciones y tarjetas (las tarjetas con un pequeño retraso entre cada una) */
+.anima .revela { opacity: 0; transform: translateY(var(--y, 18px)); transition: opacity .6s ease var(--d, 0s), transform .6s cubic-bezier(.2, .7, .2, 1) var(--d, 0s) }
+.anima .revela.visible { opacity: 1; transform: none }
+
+/* 2. Entrada de la portada al abrir la página (solo el inicio tiene .hero-carrusel) */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-carrusel .hero-body > * { animation: entra-portada .7s cubic-bezier(.2, .7, .2, 1) both }
+  .hero-carrusel .hero-body > :nth-child(2) { animation-delay: .12s }
+  .hero-carrusel .hero-body > :nth-child(3) { animation-delay: .24s }
+  .hero-carrusel .hero-body > :nth-child(n+4) { animation-delay: .36s }
+  .hero-carrusel .hero-fotos { animation: entra-fotos 1.2s ease both }
+}
+@keyframes entra-portada { from { opacity: 0; transform: translateY(22px) } to { opacity: 1; transform: none } }
+@keyframes entra-fotos { from { opacity: 0; transform: scale(1.04) } to { opacity: 1; transform: none } }
+
+/* 3. Marcas en movimiento continuo (se detiene al pasar el mouse o al navegar con teclado) */
+.brands-carril { overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent) }
+#marcas .brands.en-marcha { width: max-content; overflow: visible; justify-content: flex-start; gap: 0; padding-left: 0; padding-right: 0;
+  scroll-snap-type: none; -webkit-mask-image: none; mask-image: none; animation: marcas-mover var(--dur, 32s) linear infinite }
+#marcas .brands.en-marcha > li { margin-right: 56px }
+#marcas .brands-carril:hover .brands.en-marcha, #marcas .brands-carril:focus-within .brands.en-marcha { animation-play-state: paused }
+@keyframes marcas-mover { to { transform: translateX(-50%) } }
+@media (max-width: 560px) { #marcas .brands.en-marcha > li { margin-right: 36px } }
+
+/* 4. Efectos al pasar el mouse (solo en equipos con mouse) */
+@media (hover: hover) {
+  .anima .btn { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease }
+  .anima .btn:hover { transform: translateY(-2px) }
+  .anima .btn:not(.ghost):not(.fab) { position: relative; overflow: hidden }
+  .anima .fab { overflow: hidden } /* el botón flotante sigue fijo; su posición ya sirve para el brillo */
+  .anima .btn:not(.ghost)::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%); transform: translateX(-120%); transition: transform .6s ease }
+  .anima .btn:not(.ghost):hover { box-shadow: 0 8px 22px rgba(242, 194, 48, .28) }
+  .anima .btn:not(.ghost):hover::after { transform: translateX(120%) }
+  .anima .btn.ghost:hover { border-color: var(--acc) }
+  .anima .dest-foto { transition: transform .25s ease, box-shadow .25s ease }
+  .anima .dest-card:hover .dest-foto { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--acc), 0 12px 26px rgba(0, 0, 0, .4) }
+  .anima .step { border-radius: 0 12px 12px 0; transition: background .25s ease, transform .25s ease }
+  .anima .step:hover { background: rgba(242, 194, 48, .06); transform: translateX(3px) }
+  .anima .confianza .ico { transition: transform .25s ease, background .25s ease }
+  .anima .confianza li:hover .ico { transform: scale(1.1) rotate(-6deg) }
+}
