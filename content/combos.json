@@ -1,5 +1,5 @@
 {
-  "nota": "Combos de la página. precio = precio del combo; lista = suma de los productos por separado con el sabor más barato; la página la recalcula sola con los precios del día. Los costos son de la lista del 17 dic 2026. imagen = arte cuadrado para la tarjeta del catálogo; promo = arte vertical 3:4 para el carrusel de inicio y la ficha del combo (si no hay, se usa imagen). topes = precio suelto máximo de los sabores que entran en el combo, por código de producto; los más caros no se ofrecen.",
+  "nota": "Combos de la página. precio = precio del combo; lista = suma de los productos por separado con el sabor más barato; la página la recalcula sola con los precios del día. Los costos son de la lista del 17 dic 2026. imagen = arte cuadrado para la tarjeta del catálogo; promo = arte vertical 3:4 para el carrusel de inicio y la ficha del combo (si no hay, se usa imagen). topes = precio suelto máximo de los sabores que entran en el combo, por código de producto; los más caros no se ofrecen. base = precio suelto de cada producto (el sabor más caro que entra) cuando se fijó el precio del combo: si uno sube en la lista nueva, el combo sube lo mismo. sinOferta = lo que se suma si ese producto deja de traer 'Oferta' (para los que tienen precio manual). lineas = marca|producto|presentación: si se acaba el sabor de ese código, el combo toma otro del mismo producto. Si un producto ya no viene o el ahorro queda en menos de 4%, el combo se esconde solo.",
   "combos": [
     {
       "id": "combo-cbum",
@@ -12,27 +12,46 @@
         "632096514",
         "531841978"
       ],
-      "topes": { "531934337": 900 },
-      "precio": 1389,
+      "topes": {
+        "531934337": 900
+      },
+      "precio": 1499,
       "lista": 1667,
       "imagen": "/static/img/combos/combo-cbum-v2.webp",
-      "promo": "/static/img/combos/combo-cbum-promo-v2.webp"
+      "promo": "/static/img/combos/combo-cbum-promo-v2.webp",
+      "base": {
+        "531934337": 869,
+        "632096514": 519,
+        "531841978": 399
+      },
+      "lineas": {
+        "531934337": "Raw Nutrition|Cbum Itholate|2 lbs",
+        "632096514": "Raw Nutrition|Cbum Essential PWO|30 serv",
+        "531841978": "Raw Nutrition|Creatine Monohydrate|50 serv"
+      }
     },
     {
-      "id": "combo-venom",
-      "marca": "Dragon Pharma",
-      "nombre": "Combo Venom",
+      "id": "pareja-cbum",
+      "marca": "RAW",
+      "nombre": "Combo Pareja CBUM",
       "destacado": true,
-      "incluye": "Venom Inferno 20 serv + Creatine Monohydrate 300 grs + Wheyphorm 2 lbs",
+      "incluye": "2 Cbum Essential PWO 30 serv + Creatine Monohydrate RAW 100 serv",
       "productos": [
-        "532058281",
-        "531669667",
-        "532020884"
+        "632096514",
+        "632096514",
+        "531790308"
       ],
-      "precio": 1569,
-      "lista": 1837,
-      "imagen": "/static/img/combos/combo-venom-v2.webp",
-      "promo": "/static/img/combos/combo-venom-promo-v2.webp"
+      "precio": 1289,
+      "lista": 1537,
+      "base": {
+        "632096514": 519,
+        "531790308": 499
+      },
+      "lineas": {
+        "632096514": "Raw Nutrition|Cbum Essential PWO|30 serv",
+        "531790308": "Raw Nutrition|Creatine Monohydrate|100 serv"
+      },
+      "promo": "/static/img/combos/combo-pareja-cbum-promo.webp"
     },
     {
       "id": "clasico-gold",
@@ -48,7 +67,127 @@
       "precio": 2379,
       "lista": 2577,
       "imagen": "/static/img/combos/clasico-gold-v2.webp",
-      "promo": "/static/img/combos/clasico-gold-promo-v2.webp"
+      "promo": "/static/img/combos/clasico-gold-promo-v2.webp",
+      "base": {
+        "364431": 1829,
+        "114245": 349,
+        "531626708": 399
+      },
+      "sinOferta": {
+        "114245": 50
+      },
+      "lineas": {
+        "364431": "Optimum Nutrition|100% Whey Gold Std|5 lbs",
+        "114245": "Optimum Nutrition|Creatine Powder|300 grs",
+        "531626708": "Optimum Nutrition|Gold Std PRE-Workout|30 serv"
+      }
+    },
+    {
+      "id": "combo-venom",
+      "marca": "Dragon Pharma",
+      "nombre": "Combo Venom",
+      "destacado": true,
+      "incluye": "Venom Inferno 20 serv + Creatine Monohydrate 300 grs + Wheyphorm 2 lbs",
+      "productos": [
+        "532058281",
+        "531669667",
+        "532020884"
+      ],
+      "precio": 1569,
+      "lista": 1837,
+      "imagen": "/static/img/combos/combo-venom-v2.webp",
+      "promo": "/static/img/combos/combo-venom-promo-v2.webp",
+      "base": {
+        "532058281": 599,
+        "531669667": 359,
+        "532020884": 879
+      },
+      "lineas": {
+        "532058281": "Dragon Pharma|Venom Inferno|20 serv",
+        "531669667": "Dragon Pharma|Creatine Monohydrate|300 grs",
+        "532020884": "Dragon Pharma|Wheyphorm|2 lbs"
+      }
+    },
+    {
+      "id": "combo-ghost",
+      "marca": "Ghost",
+      "nombre": "Combo Ghost",
+      "destacado": true,
+      "incluye": "Whey Protein 2 lb + Legend PWO 30 serv + Creatine 40 serv",
+      "productos": [
+        "531732486",
+        "531732412",
+        "632097790"
+      ],
+      "precio": 1879,
+      "lista": 2207,
+      "promo": "/static/img/combos/combo-ghost-promo.webp",
+      "base": {
+        "531732486": 859,
+        "531732412": 799,
+        "632097790": 549
+      },
+      "lineas": {
+        "531732486": "Ghost|Whey Protein|2 lb",
+        "531732412": "Ghost|Legend PWO|30 serv",
+        "632097790": "Ghost|Creatine|40 serv"
+      }
+    },
+    {
+      "id": "combo-dymatize-iso",
+      "marca": "Dymatize",
+      "nombre": "Combo ISO Elite",
+      "destacado": false,
+      "incluye": "ISO 100 3 lbs + Cbum Essential PWO 30 serv + Creatine Powder ON 300 grs",
+      "productos": [
+        "333947",
+        "632096514",
+        "114245"
+      ],
+      "precio": 2399,
+      "lista": 2637,
+      "topes": {
+        "333947": 1900
+      },
+      "promo": "/static/img/combos/combo-dymatize-iso-promo.webp",
+      "base": {
+        "333947": 1769,
+        "632096514": 519,
+        "114245": 349
+      },
+      "sinOferta": {
+        "114245": 50
+      },
+      "lineas": {
+        "333947": "Dymatize|ISO 100|3 lbs",
+        "632096514": "Raw Nutrition|Cbum Essential PWO|30 serv",
+        "114245": "Optimum Nutrition|Creatine Powder|300 grs"
+      }
+    },
+    {
+      "id": "combo-mutant",
+      "marca": "Mutant",
+      "nombre": "Combo Mutant",
+      "destacado": true,
+      "incluye": "Mutant Whey 5 lbs + Madness 30 serv + Creakong 300 grs",
+      "productos": [
+        "531145128",
+        "3325",
+        "140907"
+      ],
+      "precio": 1299,
+      "lista": 1427,
+      "promo": "/static/img/combos/combo-mutant-promo.webp",
+      "base": {
+        "531145128": 949,
+        "3325": 279,
+        "140907": 199
+      },
+      "lineas": {
+        "531145128": "Mutant|Mutant Whey|5 lbs",
+        "3325": "Mutant|Madness|30 serv",
+        "140907": "Mutant|Creakong|300 grs"
+      }
     },
     {
       "id": "she-fit-completo",
@@ -64,7 +203,485 @@
       "precio": 1199,
       "lista": 1357,
       "imagen": "/static/img/combos/she-fit-completo-v2.webp",
-      "promo": "/static/img/combos/she-fit-completo-promo-v2.webp"
+      "promo": "/static/img/combos/she-fit-completo-promo-v2.webp",
+      "base": {
+        "531961282": 599,
+        "532070320": 359,
+        "531244290": 399
+      },
+      "lineas": {
+        "531961282": "BHP|She Fit Woman Protein|3 lbs",
+        "532070320": "BHP|She Fit Women Creatine|490 grs",
+        "531244290": "BHP|Colageno Hidrolizado Ultra|30 serv"
+      }
+    },
+    {
+      "id": "primer-stack",
+      "marca": "BHP + C4",
+      "nombre": "Combo Primer Stack",
+      "destacado": false,
+      "incluye": "Whey Ultra Bag 5 lb + Creatina Monohidratada BHP 450 grs + C4 Original 30 serv",
+      "productos": [
+        "531244172",
+        "531846410",
+        "340302"
+      ],
+      "precio": 1269,
+      "lista": 1407,
+      "base": {
+        "531244172": 699,
+        "531846410": 299,
+        "340302": 409
+      },
+      "lineas": {
+        "531244172": "BHP|Whey Ultra Bag|5 lb",
+        "531846410": "BHP|Creatina Monohidratada|450 grs",
+        "340302": "Cellucor|C4 Original|30 serv"
+      },
+      "promo": "/static/img/combos/combo-primer-stack-promo.webp"
+    },
+    {
+      "id": "combo-volumen",
+      "marca": "Optimum Nutrition",
+      "nombre": "Combo Volumen",
+      "destacado": false,
+      "incluye": "Serious Mass 6 lbs + Creatine Powder ON 300 grs + Gold Std PRE-Workout 30 serv",
+      "productos": [
+        "531505991",
+        "114245",
+        "531626708"
+      ],
+      "precio": 1529,
+      "lista": 1747,
+      "base": {
+        "531505991": 999,
+        "114245": 349,
+        "531626708": 399
+      },
+      "sinOferta": {
+        "531505991": 140,
+        "114245": 50
+      },
+      "lineas": {
+        "531505991": "Optimum Nutrition|Serious Mass|6 lbs",
+        "114245": "Optimum Nutrition|Creatine Powder|300 grs",
+        "531626708": "Optimum Nutrition|Gold Std PRE-Workout|30 serv"
+      },
+      "promo": "/static/img/combos/combo-volumen-promo.webp"
+    },
+    {
+      "id": "combo-c4",
+      "marca": "Cellucor",
+      "nombre": "Combo C4",
+      "destacado": false,
+      "incluye": "C4 Original 30 serv + Creatine Performance 72 serv",
+      "productos": [
+        "340302",
+        "531547068"
+      ],
+      "precio": 749,
+      "lista": 858,
+      "promo": "/static/img/combos/combo-c4-promo.webp",
+      "base": {
+        "340302": 409,
+        "531547068": 449
+      },
+      "lineas": {
+        "340302": "Cellucor|C4 Original|30 serv",
+        "531547068": "Cellucor|Creatine Performance|72 serv"
+      }
+    },
+    {
+      "id": "combo-psychotic",
+      "marca": "Insane Labz",
+      "nombre": "Combo Psychotic",
+      "destacado": false,
+      "incluye": "Psychotic Gold 35 serv + Insane Veinz 35 serv + Crea2 Monohidratada + HCL 60 serv",
+      "productos": [
+        "531887747",
+        "531460401",
+        "532005791"
+      ],
+      "precio": 1139,
+      "lista": 1337,
+      "promo": "/static/img/combos/combo-psychotic-promo.webp",
+      "base": {
+        "531887747": 469,
+        "531460401": 469,
+        "532005791": 399
+      },
+      "lineas": {
+        "531887747": "Insane Labz|Psychotic Gold|35 serv",
+        "531460401": "Insane Labz|Insane Veinz|35 serv",
+        "532005791": "Insane Labz|Crea2 Monohidratada + Hcl Unflavored|60 serv"
+      }
+    },
+    {
+      "id": "combo-blackbear",
+      "marca": "Blackbear",
+      "nombre": "Combo Blackbear",
+      "destacado": false,
+      "incluye": "Zero Protein 4.8 lbs + Creatine Monohidratada 400 grs",
+      "productos": [
+        "531557130",
+        "531555540"
+      ],
+      "precio": 789,
+      "lista": 898,
+      "promo": "/static/img/combos/combo-blackbear-promo.webp",
+      "base": {
+        "531557130": 599,
+        "531555540": 299
+      },
+      "lineas": {
+        "531557130": "Blackbear|Zero Protein|4.8 lbs",
+        "531555540": "Blackbear|Creatine Monohidratada|400 grs"
+      }
+    },
+    {
+      "id": "combo-bucked-up",
+      "marca": "Bucked Up",
+      "nombre": "Combo Bucked Up",
+      "destacado": false,
+      "incluye": "Woke AF 30 serv + Creatine Candy",
+      "productos": [
+        "531843706",
+        "632107723"
+      ],
+      "precio": 989,
+      "lista": 1108,
+      "promo": "/static/img/combos/combo-bucked-up-promo.webp",
+      "base": {
+        "531843706": 599,
+        "632107723": 509
+      },
+      "lineas": {
+        "531843706": "Bucked Up|Up Woke Af|30 serv",
+        "632107723": "Bucked Up|Up Creatine Candy 120 Chewable Tablets Green Apple|"
+      }
+    },
+    {
+      "id": "combo-ronnie",
+      "marca": "Ronnie Coleman",
+      "nombre": "Combo Ronnie",
+      "destacado": false,
+      "incluye": "King Mass XL 6 lbs + Yeah Buddy 30 serv + Creatine XS 300 grs",
+      "productos": [
+        "531626136",
+        "531608752",
+        "531446906"
+      ],
+      "precio": 1239,
+      "lista": 1367,
+      "promo": "/static/img/combos/combo-ronnie-promo.webp",
+      "base": {
+        "531626136": 749,
+        "531608752": 349,
+        "531446906": 269
+      },
+      "lineas": {
+        "531626136": "Ronnie Coleman|King Mass Xl|6 lbs",
+        "531608752": "Ronnie Coleman|Yeah Buddy|30 serv",
+        "531446906": "Ronnie Coleman|Creatine Xs Unflavored|300 grs 120 serv"
+      }
+    },
+    {
+      "id": "combo-muscletech",
+      "marca": "MuscleTech",
+      "nombre": "Combo MuscleTech",
+      "destacado": false,
+      "incluye": "Nitro-Tech Whey Gold 2 lbs + Vapor X5 30 serv + Platinum Creatine 60 serv",
+      "productos": [
+        "531504895",
+        "264188",
+        "532049091"
+      ],
+      "precio": 1559,
+      "lista": 1747,
+      "promo": "/static/img/combos/combo-muscletech-promo.webp",
+      "base": {
+        "531504895": 799,
+        "264188": 449,
+        "532049091": 499
+      },
+      "lineas": {
+        "531504895": "MuscleTech|Nitro-Tech Whey Gold|2 lbs",
+        "264188": "MuscleTech|Vapor X5|30 serv",
+        "532049091": "MuscleTech|Platinum Creatine Monohydrate|60 serv"
+      }
+    },
+    {
+      "id": "combo-bsn",
+      "marca": "BSN",
+      "nombre": "Combo BSN",
+      "destacado": false,
+      "incluye": "Syntha-6 2.91 lbs + No-Xplode 3.0 30 serv + Creatine Powder 300 grs",
+      "productos": [
+        "12343",
+        "148177",
+        "145393"
+      ],
+      "precio": 1709,
+      "lista": 1927,
+      "promo": "/static/img/combos/combo-bsn-promo.webp",
+      "base": {
+        "12343": 869,
+        "148177": 509,
+        "145393": 549
+      },
+      "lineas": {
+        "12343": "BSN|Syntha-6|2.91 lbs",
+        "148177": "BSN|No-Xplode 3.0|30 serv",
+        "145393": "BSN|Creatine Powder|300 grs"
+      }
+    },
+    {
+      "id": "combo-ryse",
+      "marca": "Ryse",
+      "nombre": "Combo Ryse",
+      "destacado": false,
+      "incluye": "Protein 2 lbs + Loaded PRE 30 serv",
+      "productos": [
+        "531637890",
+        "632095692"
+      ],
+      "precio": 1479,
+      "lista": 1588,
+      "promo": "/static/img/combos/combo-ryse-promo.webp",
+      "base": {
+        "531637890": 939,
+        "632095692": 649
+      },
+      "lineas": {
+        "531637890": "Ryse|Protein|2 lbs 27 serv",
+        "632095692": "Ryse|Loaded PRE|30 serv"
+      }
+    },
+    {
+      "id": "combo-nitraflex",
+      "marca": "GAT",
+      "nombre": "Combo Nitraflex",
+      "destacado": false,
+      "incluye": "Nitraflex 300 grs + Creatine Monohydrate 300 grs",
+      "productos": [
+        "235458",
+        "531120285"
+      ],
+      "precio": 679,
+      "lista": 808,
+      "promo": "/static/img/combos/combo-nitraflex-promo.webp",
+      "base": {
+        "235458": 459,
+        "531120285": 349
+      },
+      "lineas": {
+        "235458": "German American Technology|Nitraflex|300 grs",
+        "531120285": "German American Technology|Creatine Monohydrate|300 grs"
+      }
+    },
+    {
+      "id": "combo-isopure",
+      "marca": "Isopure",
+      "nombre": "Combo Isopure",
+      "destacado": false,
+      "incluye": "Isopure Zero Carb 1 lb + Isopure Creatine 500 grs",
+      "productos": [
+        "531233796",
+        "531507493"
+      ],
+      "precio": 1159,
+      "lista": 1298,
+      "topes": {
+        "531233796": 850
+      },
+      "promo": "/static/img/combos/combo-isopure-promo.webp",
+      "base": {
+        "531233796": 749,
+        "531507493": 549
+      },
+      "lineas": {
+        "531233796": "Nature's Best|Isopure Zero Carb|1 lb 454 grs",
+        "531507493": "Nature's Best|Isopure Creatine Monohydrate|500 grs"
+      }
+    },
+    {
+      "id": "combo-total-war",
+      "marca": "Redcon1",
+      "nombre": "Combo Total War",
+      "destacado": false,
+      "incluye": "Total War 30 serv + Creatine Monohydrate 300 grs",
+      "productos": [
+        "297486",
+        "531626128"
+      ],
+      "precio": 799,
+      "lista": 918,
+      "promo": "/static/img/combos/combo-total-war-promo.webp",
+      "base": {
+        "297486": 449,
+        "531626128": 469
+      },
+      "lineas": {
+        "297486": "Redcon1|Total War PRE-Work|30 serv",
+        "531626128": "Redcon1|Creatine Monohydrate|300 grs"
+      }
+    },
+    {
+      "id": "combo-birdman",
+      "marca": "Birdman",
+      "nombre": "Combo Birdman",
+      "destacado": false,
+      "incluye": "Creatina Monohidratada 450 grs + BCAA y Glutamina 405 grs",
+      "productos": [
+        "531657626",
+        "531619515"
+      ],
+      "precio": 1029,
+      "lista": 1148,
+      "promo": "/static/img/combos/combo-birdman-promo.webp",
+      "base": {
+        "531657626": 549,
+        "531619515": 599
+      },
+      "lineas": {
+        "531657626": "Birdman|Creatina Monohidratada|450 grs",
+        "531619515": "Birdman|BCAA Y Glutamina|405 grs"
+      }
+    },
+    {
+      "id": "combo-the-curse",
+      "marca": "Cobra Labs",
+      "nombre": "Combo The Curse",
+      "destacado": false,
+      "incluye": "The Curse 50 serv + The Curse Creatine 300 grs",
+      "productos": [
+        "137461",
+        "531568830"
+      ],
+      "precio": 589,
+      "lista": 648,
+      "promo": "/static/img/combos/combo-the-curse-promo.webp",
+      "base": {
+        "137461": 399,
+        "531568830": 249
+      },
+      "lineas": {
+        "137461": "Cobra Labs|The Curse|50 serv",
+        "531568830": "Cobra Labs|The Curse Creatine|300 grs 60 serv"
+      }
+    },
+    {
+      "id": "combo-evogen",
+      "marca": "Evogen",
+      "nombre": "Combo Evogen",
+      "destacado": false,
+      "incluye": "Isoject 1.71 lbs + EVP Xtreme 40 serv + Creatine Monohydrate 300 grs",
+      "productos": [
+        "531609094",
+        "532005975",
+        "531685824"
+      ],
+      "precio": 1809,
+      "lista": 1967,
+      "promo": "/static/img/combos/combo-evogen-promo.webp",
+      "base": {
+        "531609094": 999,
+        "532005975": 599,
+        "531685824": 369
+      },
+      "lineas": {
+        "531609094": "Evogen|Isoject|1.71 lbs",
+        "532005975": "Evogen|Evp Xtreme|40 serv",
+        "531685824": "Evogen|Creatine Monohydrate|300 grs 60 serv"
+      }
+    },
+    {
+      "id": "combo-meta",
+      "marca": "Meta Nutrition",
+      "nombre": "Combo Meta",
+      "destacado": false,
+      "incluye": "Full Protein 4.4 lbs + Creatina 500 grs",
+      "productos": [
+        "272535",
+        "272292"
+      ],
+      "precio": 1129,
+      "lista": 1228,
+      "promo": "/static/img/combos/combo-meta-promo.webp",
+      "base": {
+        "272535": 879,
+        "272292": 349
+      },
+      "lineas": {
+        "272535": "Meta Nutrition|Full Protein|4.4 lbs",
+        "272292": "Meta Nutrition|Creatina|500 grs"
+      }
+    },
+    {
+      "id": "combo-carnivor",
+      "marca": "MuscleMeds",
+      "nombre": "Combo Carnivor",
+      "destacado": false,
+      "incluye": "Carnivor 4 lbs + Carnivor Beef Aminos 300 tabletas",
+      "productos": [
+        "333598",
+        "131346"
+      ],
+      "precio": 1329,
+      "lista": 1448,
+      "promo": "/static/img/combos/combo-carnivor-promo.webp",
+      "base": {
+        "333598": 1049,
+        "131346": 399
+      },
+      "lineas": {
+        "333598": "MuscleMeds|Carnivor|4 lbs",
+        "131346": "MuscleMeds|Carnivor Beef Aminos|300ct"
+      }
+    },
+    {
+      "id": "combo-nutrex",
+      "marca": "Nutrex",
+      "nombre": "Combo Nutrex",
+      "destacado": false,
+      "incluye": "Isofit 2.2 lbs + Creatine 400 grs",
+      "productos": [
+        "394227",
+        "531930592"
+      ],
+      "precio": 1149,
+      "lista": 1218,
+      "promo": "/static/img/combos/combo-nutrex-promo.webp",
+      "base": {
+        "394227": 899,
+        "531930592": 319
+      },
+      "lineas": {
+        "394227": "NT|Isofit|2.2 lbs",
+        "531930592": "NT|Creatine|400 grs"
+      }
+    },
+    {
+      "id": "combo-panda",
+      "marca": "Panda",
+      "nombre": "Combo Panda",
+      "destacado": false,
+      "incluye": "Rampage PWO 50 serv + Creatine Monohydrate 60 serv",
+      "productos": [
+        "531649444",
+        "532031006"
+      ],
+      "precio": 889,
+      "lista": 978,
+      "promo": "/static/img/combos/combo-panda-promo.webp",
+      "base": {
+        "531649444": 649,
+        "532031006": 329
+      },
+      "lineas": {
+        "531649444": "Panda|Rampage PWO|50 serv",
+        "532031006": "Panda|Creatine Monohydrate|60 serv"
+      }
     }
   ]
 }
