@@ -315,13 +315,35 @@ function listaCombo(k, prods) {
   }
   return suma;
 }
+// Igual que otroSabor y cuidarPrecio en static/js/catalogo.js: si un producto subió o se acabó su oferta, el combo sube lo mismo;
+// regresa false (no sale en el inicio) si falta un producto o ya casi no hay ahorro.
+function cuidarPrecio(k, prods) {
+  if (!k.base) return true;
+  let extra = 0, lista = 0;
+  for (const c of k.productos || []) {
+    const cod = prods.find((p) => p.sku === 'p:' + c);
+    const l = cod ? cod.marca + '|' + cod.nombre + '|' + cod.pres : String((k.lineas || {})[c] || '');
+    const todos = prods.filter((p) => p.precio && !/^outlet$/i.test(p.cat) && (p.marca + '|' + p.nombre + '|' + p.pres).toLowerCase() === l.toLowerCase());
+    if (!todos.length) return false;
+    const tope = (k.topes && Number(k.topes[c])) || Infinity;
+    let ops = todos.filter((p) => p.precio <= tope);
+    if (!ops.length) ops = [cod || todos[0]];
+    let sube = k.base[c] ? Math.max(0, Math.max(...ops.map((p) => p.precio)) - Number(k.base[c])) : 0;
+    if (k.sinOferta && k.sinOferta[c] && ops.some((p) => !/oferta|rebajad/i.test(p.nota || ''))) sube = Math.max(sube, Number(k.sinOferta[c]) || 0);
+    extra += sube;
+    lista += Math.min(...ops.map((p) => p.precio));
+  }
+  k.lista = lista;
+  if (extra > 0) k.precio = Math.ceil((k.precio + extra + 1) / 10) * 10 - 1;
+  return k.precio <= k.lista * 0.96;
+}
 function combosInicio() {
   const file = path.join(DIST, 'index.html');
   if (!fs.existsSync(file)) return;
   let html = fs.readFileSync(file, 'utf8');
   const re = /(<!-- COMBOS-HOME:START[^>]*-->)[\s\S]*?(<!-- COMBOS-HOME:END -->)/;
   if (!re.test(html)) return;
-  const lista = COMBOS.filter((k) => rutaArte(k.promo) || rutaArte(k.imagen));
+  const lista = COMBOS.filter((k) => k.destacado && !k.pausa && (rutaArte(k.promo) || rutaArte(k.imagen)));
   let bloque = '';
   if (lista.length) {
     const item = (k, copia) => {
@@ -337,7 +359,7 @@ function combosInicio() {
         '<span class="cmb-ver">Ver qué incluye</span></span></a></li>';
     };
     bloque = '\n      <section id="combos" class="cmb">\n' +
-      '        <div class="cmb-head"><div><h2>Combos de la semana</h2><p class="sub">Tres productos de la misma línea, más baratos que por separado. Tú eliges los sabores.</p></div>' +
+      '        <div class="cmb-head"><div><h2>Combos de la semana</h2><p class="sub">Productos que se complementan, más baratos que por separado. Tú eliges los sabores.</p></div>' +
       '<div class="cmb-acc"><button class="cmb-flecha" type="button" data-dir="-1" aria-label="Combos anteriores" hidden>' + FLECHA_IZQ + '</button>' +
       '<button class="cmb-flecha" type="button" data-dir="1" aria-label="Más combos" hidden>' + FLECHA_DER + '</button>' +
       '<a class="btn ghost" href="/catalogo/?cat=Combos">Ver todos los combos</a></div></div>\n' +
@@ -492,7 +514,7 @@ function reemplazar(html, re, valor) {
     if (raw && Array.isArray(raw.productos)) raw.productos.forEach((p) => { const c = String(p.sku || '').replace(/^p:/, ''); if (FOTOS[c]) p.foto = FOTOS[c]; });
     fechaSitemap(raw && raw.actualizado);
     const hoy = limpiar(raw);
-    COMBOS.forEach((k) => { const s = listaCombo(k, hoy); if (s) k.lista = s; });
+    COMBOS.forEach((k) => { const s = listaCombo(k, hoy); if (s) k.lista = s; k.pausa = !cuidarPrecio(k, hoy); if (k.pausa) warn('combo escondido (falta un producto o ya no hay ahorro): ' + k.nombre); });
     armarCombos(); combosListos = true;
     try { nombresPedido(limpiar(raw)); } catch (e) { warn('no se pudieron armar los nombres del comprobante: ' + e.message); }
     const sel = new Set(MOSTRAR);
