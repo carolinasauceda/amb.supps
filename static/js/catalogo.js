@@ -775,7 +775,7 @@
     if (v.pres) datos.appendChild(el("li", null, "Presentación: " + v.pres));
     var sabores = [];
     var tope = topeCombo(k, code);
-    if (g) g.vars.forEach(function (x) { if (x.sabor && !(x.precio > tope) && (!v.pres || x.pres === v.pres) && sabores.indexOf(x.sabor) < 0) sabores.push(x.sabor); });
+    if (g) g.vars.forEach(function (x) { if (x.sabor && !x.outlet && !(x.precio > tope) && (!v.pres || x.pres === v.pres) && sabores.indexOf(x.sabor) < 0) sabores.push(x.sabor); });
     if (sabores.length > 1) {
       var muestra = sabores.slice(0, 4).join(", ") + (sabores.length > 4 ? " y " + (sabores.length - 4) + " más" : "");
       datos.appendChild(el("li", null, "Sabores: " + sabores.length + " a elegir (" + muestra + ")"));
@@ -801,7 +801,7 @@
     var pr = $("cmbf-precio"); pr.textContent = money(k.precio);
     if (k.lista > k.precio) { pr.appendChild(document.createTextNode(" ")); pr.appendChild(el("s", null, money(k.lista))); }
     $("cmbf-ahorro").textContent = k.lista > k.precio ? "Ahorras " + money(k.lista - k.precio) + " (−" + Math.round((1 - k.precio / k.lista) * 100) + "%) contra comprarlos por separado." : "";
-    $("cmbf-llega").textContent = "Producto original · llega " + llegaCuando() + " si pides antes del cierre (" + loteCuando() + ") · se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo. Los sabores los eliges en tu pedido.";
+    $("cmbf-llega").textContent = "Producto original · llega " + llegaCuando() + " si pides antes del cierre (" + loteCuando() + ") · se paga completo al pedir. Los sabores los eliges en tu pedido.";
     $("cmbf-wa").href = waLink("Hola, me interesa el " + k.nombre + " (" + money(k.precio) + "). ¿Qué sabores tienen disponibles?");
     var ol = $("cmbf-lista"); ol.textContent = "";
     var codes = k.codigos && k.codigos.length ? k.codigos : String(k.incluye || "").split("+").map(function () { return ""; });
@@ -863,7 +863,43 @@
   function topeCombo(k, code) { return (k && k.topes && Number(k.topes[code])) || Infinity; }
   function opsCombo(k, code, sku) {
     var tope = topeCombo(k, code);
-    return sabOpciones(sku).filter(function (o) { return IDX[o.sku].precio <= tope; });
+    return sabOpciones(sku).filter(function (o) { return !IDX[o.sku].outlet && IDX[o.sku].precio <= tope; }); // sin piezas de Outlet: tienen otro precio y detalle
+  }
+  function mapa(o) { return o && typeof o === "object" && !Array.isArray(o) ? o : null; }
+  // Si el sabor con el que se armó el combo ya no viene en la lista, usa otro del mismo producto y presentación
+  function otroSabor(k) {
+    if (!k.lineas || !k.codigos) return;
+    k.codigos = k.codigos.map(function (c) {
+      if (skuDeCodigo(c) || !k.lineas[c]) return c;
+      var l = String(k.lineas[c]).toLowerCase();
+      var p = DATA.productos.filter(function (x) { return !x.outlet && x.precio && (x.marca + "|" + x.nombre + "|" + x.pres).toLowerCase() === l; })[0];
+      if (!p) return c;
+      var n = codigoItem(p.sku);
+      ["topes", "base", "sinOferta", "lineas"].forEach(function (m) {
+        if (!k[m] || k[m][c] === undefined) return;
+        var copia = {}; Object.keys(k[m]).forEach(function (x) { copia[x] = k[m][x]; }); copia[n] = k[m][c]; k[m] = copia;
+      });
+      return n;
+    });
+  }
+  // Cuida la ganancia del combo cuando cambia la lista del proveedor: si un producto subió (o se acabó su oferta),
+  // el combo sube lo mismo. Regresa false (el combo no se muestra) si falta un producto o ya casi no hay ahorro.
+  // Misma regla en scripts/build-catalogo.js (cuidarPrecio).
+  function cuidarPrecio(k) {
+    if (!k.base || !k.codigos) return true;
+    var extra = 0, falta = false;
+    k.codigos.forEach(function (c) {
+      var sku = skuDeCodigo(c);
+      if (!sku) { falta = true; return; }
+      var ops = opsCombo(k, c, sku).map(function (o) { return IDX[o.sku]; });
+      if (!ops.length) ops = [IDX[sku]];
+      var hoy = Math.max.apply(null, ops.map(function (p) { return p.precio; }));
+      var sube = k.base[c] ? Math.max(0, hoy - Number(k.base[c])) : 0;
+      if (k.sinOferta && k.sinOferta[c] && ops.some(function (p) { return !RE_OFERTA.test(p.nota || ""); })) sube = Math.max(sube, Number(k.sinOferta[c]) || 0);
+      extra += sube;
+    });
+    if (extra > 0) k.precio = Math.ceil((k.precio + extra + 1) / 10) * 10 - 1;
+    return !falta && k.precio <= k.lista * 0.96;
   }
   function skuDeCodigo(c) {
     c = String(c || "").trim();
@@ -1127,7 +1163,7 @@
         });
         var faltan = partes.filter(function (p) { return p.ops.length > 1 && !p.elegido; }).length;
         var det = partes.length ? partes.map(function (p) { return p.nombre + " — " + (p.sabor || (p.ops.length > 1 ? "sabor por elegir" : "")) + (p.codigo ? " [" + p.codigo + "]" : ""); }).join(" + ") : (k.incluye || "");
-        return { id: id, base: base, combo: true, partes: partes, faltan: faltan, nombre: k.nombre, corto: k.nombre, detalle: det, precio: k.precio };
+        return { id: id, base: base, combo: true, partes: partes, faltan: faltan, nombre: k.nombre, corto: k.nombre, detalle: det, precio: k.precio, pedido: /pedido/i.test(k.estado) };
       }
       return null;
     }
@@ -1350,10 +1386,12 @@
       direccion: $("cart-dir") ? $("cart-dir").value.trim().slice(0, 200) : "" };
   }
   var FORANEO = "Fuera de Matamoros";
-  // En Matamoros, quien paga el 100% al pedir no paga el envío a domicilio
+  // En Matamoros, el envío a domicilio es gratis si pagas el 100% al pedir y tus productos suman ENVIO_GRATIS_DESDE o más.
+  // Mismo monto en AMB Control (revisión de pedidos web), condiciones/, index.html, llms.txt y catalogo/index.html.
+  var ENVIO_GRATIS_DESDE = 1000;
   // Fuera de Matamoros: el proveedor lo manda por paquetería directo al cliente; envío fijo de $100 que se paga junto con los productos
   var ENVIO_FORANEO = 100;
-  function envioDe(datos) { return esForaneo(datos) ? ENVIO_FORANEO : datos.entrega === "A domicilio" && !datos.completo ? ENVIO_DOMICILIO : 0; }
+  function envioDe(datos, total) { return esForaneo(datos) ? ENVIO_FORANEO : datos.entrega === "A domicilio" && !(datos.completo && total >= ENVIO_GRATIS_DESDE) ? ENVIO_DOMICILIO : 0; }
   function pagoCompleto(datos) { return esForaneo(datos) || datos.completo; }
   // En Matamoros se aparta con 50% y el resto al recibir; fuera de Matamoros se paga el 100% de los productos al pedir
   function esForaneo(datos) { return datos.entrega === FORANEO; }
@@ -1378,7 +1416,7 @@
     });
     var e = datos.entrega === "A domicilio" ? "d" : datos.entrega === "Recojo en persona" ? "r" : esForaneo(datos) ? "f" : "";
     if (datos.completo && (e === "d" || e === "r")) e = e.toUpperCase(); // mayúscula = pagó el 100% al pedir
-    var marcas = (socioDelPedido() ? "|s=" + socioDelPedido() : "") + (EMP ? "|e" : "");
+    var marcas = (socioDelPedido() ? "|s=" + socioDelPedido() : "") + (EMP ? "|e" : "") + (datos.completo && !esForaneo(datos) && envioDe(datos, total) ? "|c" : ""); // |c = pagó el 100% y también el envío
     return location.origin + "/pedido/#3." + FOLIO + "." + Date.now().toString(36) + "." + e + "." + enc(datos.nombre || "").replace(/%20/g, "+") + "." + TOKEN + "." + partes.join(",") + marcas;
   }
   function iniciarDatosCliente() {
@@ -1487,16 +1525,19 @@
     if (!items.length) { FOLIO = nuevoFolio(); TOKEN = nuevoToken(); } // pedido nuevo, folio nuevo
     // Mensaje corto y fácil de leer; el detalle completo (marcas y códigos) va en el comprobante
     var datos = datosCliente();
-    var envio = items.length ? envioDe(datos) : 0;
+    // Los combos ya traen descuento: un pedido que lleva alguno se paga al 100% al pedir
+    var llevaCombo = !EMP && items.some(function (it) { return it.combo; });
+    if (llevaCombo) datos.completo = true;
+    var envio = items.length ? envioDe(datos, total) : 0;
     var foraneo = esForaneo(datos), completo = pagoCompleto(datos);
-    var anticipo = foraneo ? total + envio : completo ? total : Math.ceil(total / 2);
-    var cpc = $("cart-pago-campo"); if (cpc) cpc.hidden = foraneo || !!EMP; // fuera de Matamoros (y emprendedor) siempre es pago completo
+    var anticipo = completo ? total + envio : Math.ceil(total / 2);
+    var cpc = $("cart-pago-campo"); if (cpc) cpc.hidden = foraneo || !!EMP || llevaCombo; // fuera de Matamoros (y emprendedor) siempre es pago completo
     var csc = $("cart-socio-campo"); if (csc) csc.hidden = !!EMP;
     var ccd = $("cart-condiciones"); if (ccd) ccd.hidden = !!EMP;
     var domicilio = foraneo || datos.entrega === "A domicilio";
     var cd = $("cart-dir-campo"); if (cd) cd.hidden = !domicilio;
     $("cart-sum").textContent = money(total + envio);
-    var ne = $("cart-envio"); if (ne) { ne.hidden = !envio && !completo; ne.textContent = foraneo ? "Fuera de Matamoros: pagas todo al pedir, productos más $100 de envío por paquetería. Llega a tu domicilio en 10–12 días." : completo ? (datos.entrega === "A domicilio" ? "Pagas el 100% al pedir: tu envío a domicilio es gratis." : "Pagas el 100% al pedir: tu pedido se entrega primero.") : envio ? "Incluye envío a domicilio: " + money(envio) + " (se paga al recibir). Si pagas el 100% al pedir, el envío es gratis." : ""; }
+    var ne = $("cart-envio"); if (ne) { ne.hidden = !envio && !completo; ne.textContent = (llevaCombo && !foraneo ? "Tu pedido lleva combo y se paga completo al pedir. " : "") + (foraneo ? "Fuera de Matamoros: pagas todo al pedir, productos más $100 de envío por paquetería. Llega a tu domicilio en 10–12 días." : completo ? (envio ? (llevaCombo ? "Incluye " : "Pagas todo al pedir: productos más ") + money(envio) + " de envío a domicilio. Agrega " + money(ENVIO_GRATIS_DESDE - total) + " y tu envío es gratis; recoger no tiene costo." : datos.entrega === "A domicilio" ? (llevaCombo ? "Tu envío a domicilio es gratis." : "Pagas el 100% al pedir: tu envío a domicilio es gratis.") : (llevaCombo ? "Tu pedido se entrega primero." : "Pagas el 100% al pedir: tu pedido se entrega primero.")) : envio ? "Incluye envío a domicilio: " + money(envio) + " (se paga al recibir). " + (total >= ENVIO_GRATIS_DESDE ? "Si pagas el 100% al pedir, el envío es gratis." : "Es gratis desde " + money(ENVIO_GRATIS_DESDE) + " si pagas el 100% al pedir.") : ""); }
     var comp = urlComprobante(items, total, datos);
     // Mensaje de WhatsApp: ordenado por bloques, sin símbolos raros (se ven mal en algunos teléfonos)
     var bloques = items.map(function (it) {
@@ -1520,7 +1561,7 @@
       (envio ? "Productos: " + money(total) + "\nEnvío" + (foraneo ? " por paquetería" : "") + ": " + money(envio) + "\n" : "") +
       (empAhorro ? "Precio normal: " + money(empInfo.lista) + "\nDescuento emprendedor " + Math.round(empInfo.nivel.pct * 100) + "%: -" + money(empAhorro) + "\n" : "") +
       "*TOTAL: " + money(total + envio) + "*\n" +
-      (completo && !foraneo && datos.entrega === "A domicilio" ? "Envío: gratis (pago completo)\n" : "") +
+      (completo && !foraneo && !envio && datos.entrega === "A domicilio" ? "Envío: gratis (pago completo)\n" : "") +
       (foraneo ? "Pago completo (fuera de Matamoros): " + money(anticipo) + "\n" : completo ? "Pago completo al pedir: " + money(anticipo) + "\n" : "Anticipo 50%: " + money(anticipo) + "\n") +
       "----------------------------\n\n" +
       "El lote cierra " + loteCuando() + ".\n\n" +
@@ -1681,7 +1722,7 @@
         if (!nombre || !precio) return;
         var fotos = (Array.isArray(k.productos) ? k.productos : []).map(function (c) { var p = IDX["p:" + c] || IDX[String(c)]; return p && p.foto; }).filter(Boolean).slice(0, 3);
         DATA.combos.push({ id: "combo:" + (txt(k.id, 40) || "m" + i), nombre: nombre, marca: txt(k.marca, 40), incluye: txt(k.incluye, 300),
-          precio: precio, lista: num(k.lista), estado: "Bajo pedido", destacado: !!k.destacado, fotos: fotos, foto: "", codigos: (Array.isArray(k.productos) ? k.productos : []).map(String).slice(0, 6), topes: k.topes && typeof k.topes === "object" ? k.topes : null,
+          precio: precio, lista: num(k.lista), estado: "Bajo pedido", destacado: !!k.destacado, fotos: fotos, foto: "", codigos: (Array.isArray(k.productos) ? k.productos : []).map(String).slice(0, 6), topes: mapa(k.topes), base: mapa(k.base), sinOferta: mapa(k.sinOferta), lineas: mapa(k.lineas),
           promo: /^\/static\/img\/combos\/[\w-]+\.(webp|jpg|png)$/.test(k.promo || "") ? k.promo : "", imagen: /^\/static\/img\/combos\/[\w-]+\.(webp|jpg|png)$/.test(k.imagen || "") ? k.imagen : "" });
       });
       var todos = agrupar(DATA.productos);
@@ -1693,6 +1734,7 @@
           (propio || MOSTRAR[g.linea] ? GRUPOS : OCULTOS).push(g);
         });
       } else { GRUPOS = todos; OCULTOS = []; }
+      if (PROV) DATA.combos.forEach(otroSabor);
       // "Por separado" del combo: suma de hoy con el sabor más barato de cada producto (así el ahorro nunca se exagera ni se queda viejo)
       DATA.combos.forEach(function (k) {
         if (!k.codigos || !k.codigos.length) return;
@@ -1703,6 +1745,7 @@
         }, 0);
         if (suma > 0) k.lista = suma;
       });
+      if (PROV) DATA.combos = DATA.combos.filter(cuidarPrecio);
     }
     function armar() {
       armarDatos();
