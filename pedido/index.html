@@ -103,8 +103,8 @@
       var p = h.split("."), v3 = p[0] === "3"; if (p.length < (v3 ? 7 : 6)) return null;
       var token = v3 ? String(p[5]).replace(/[^a-z0-9]/g, "").slice(0, 20) : "";
       // Marcas al final (opcionales): "|s=CODIGO" (socio AMB) y "|e" (pedido emprendedor)
-      var cola = p.slice(v3 ? 6 : 5).join(".").split("|"), socio = "", emp = false;
-      cola.slice(1).forEach(function (m) { if (/^s=[A-Z]{2,6}-[A-Z0-9]{4}$/.test(m)) socio = m.slice(2); else if (m === "e") emp = true; });
+      var cola = p.slice(v3 ? 6 : 5).join(".").split("|"), socio = "", emp = false, cobraEnvio = false;
+      cola.slice(1).forEach(function (m) { if (/^s=[A-Z]{2,6}-[A-Z0-9]{4}$/.test(m)) socio = m.slice(2); else if (m === "e") emp = true; else if (m === "c") cobraEnvio = true; });
       var items = cola[0].split(",").filter(Boolean).slice(0, 60).map(function (x) {
         var f = x.split(":"), id = f[0], q = f[1], precio = f[2], extra = f.slice(3).join(":");
         var combo = nom.combos[id];
@@ -124,7 +124,7 @@
       var ec = String(p[3] || ""), e = /^d$/i.test(ec) ? "A domicilio" : /^r$/i.test(ec) ? "Recojo en persona" : ec === "f" ? "Fuera de Matamoros" : "";
       var pc = ec === "D" || ec === "R"; // mayúscula: pagó el 100% al pedir
       var t = parseInt(p[2], 36) || Date.now();
-      return { f: p[1], t: t, e: e, n: decodeURIComponent((p[4] || "").replace(/\+/g, " ")), l: loteDe(new Date(t)), i: items, k: token, pc: pc || emp, socio: socio, emp: emp };
+      return { f: p[1], t: t, e: e, n: decodeURIComponent((p[4] || "").replace(/\+/g, " ")), l: loteDe(new Date(t)), i: items, k: token, pc: pc || emp, socio: socio, emp: emp, ce: cobraEnvio };
     }
     function loteDe(hoy) {
       var d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
@@ -157,9 +157,9 @@
     });
     var total = 0, piezas = 0; items.forEach(function (it) { total += it.q * it.precio; piezas += it.q; });
     var foraneo = d.e === "Fuera de Matamoros"; // fuera de Matamoros se paga el 100% de los productos al pedir
-    var completo = foraneo || !!d.pc; // en Matamoros, quien paga el 100% no paga envío a domicilio
-    var envio = foraneo ? 100 : d.e === "A domicilio" && !completo ? 100 : 0;
-    var anticipo = foraneo ? total + envio : completo ? total : Math.ceil(total / 2);
+    var completo = foraneo || !!d.pc; // en Matamoros, pagar el 100% da envío gratis desde $1,000; abajo de eso el link trae la marca |c
+    var envio = foraneo ? 100 : d.e === "A domicilio" && (!completo || d.ce) ? 100 : 0;
+    var anticipo = completo ? total + envio : Math.ceil(total / 2);
     document.title = "Pedido #" + folio + " | AMB Mind and Body";
 
     var hoja = $("hoja"); hoja.textContent = "";
@@ -179,7 +179,7 @@
     dato("Lote", d.l ? "Cierra el sábado " + String(d.l).slice(0, 30) : "Semana en curso");
     if (d.socio) dato("Código de socio", d.socio);
     if (d.emp) dato("Tipo", "Pedido emprendedor");
-    dato("Condiciones", foraneo ? "Pago 100% al pedir · envío por paquetería $100" : completo ? "Pago 100% al pedir" + (d.e === "A domicilio" ? " · envío gratis" : " · entrega prioritaria") : "50% anticipo · resto al recibir");
+    dato("Condiciones", foraneo ? "Pago 100% al pedir · envío por paquetería $100" : completo ? "Pago 100% al pedir" + (envio ? " · incluye envío a domicilio $100" : d.e === "A domicilio" ? " · envío gratis" : " · entrega prioritaria") : "50% anticipo · resto al recibir");
     cu.appendChild(datos);
 
     var t = el("table"), th = el("thead"), tr = el("tr");
@@ -203,7 +203,7 @@
     if (envio) { fila("Productos", money(total)); fila(foraneo ? "Envío por paquetería" : "Envío a domicilio", money(envio)); }
     fila("Total estimado", money(total + envio), "g");
     if (foraneo) { fila("Pago completo", money(anticipo), "a"); }
-    else if (completo) { if (d.e === "A domicilio") fila("Envío a domicilio", "Gratis"); fila("Pago completo", money(anticipo), "a"); }
+    else if (completo) { if (d.e === "A domicilio" && !envio) fila("Envío a domicilio", "Gratis"); fila("Pago completo", money(anticipo), "a"); }
     else { fila("Anticipo (50%)", money(anticipo), "a"); fila("Resta al recibir", money(total + envio - anticipo)); }
     cu.appendChild(tot);
 
@@ -257,7 +257,7 @@
 
     var cond = el("div", "cond");
     cond.appendChild(el("b", null, "Cómo sigue tu pedido: "));
-    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp. " + (foraneo ? "Fuera de Matamoros pagas todo al pedir (productos más $100 de envío) y te lo enviamos por paquetería a tu domicilio; te mandamos la guía de rastreo. " : (completo ? "Pagaste el 100% al pedir" + (d.e === "A domicilio" ? ", así que tu envío a domicilio es gratis. " : ", así que tu pedido se entrega primero. ") : "En Matamoros apartas con el 50% y pagas el resto al recibir; recoger no tiene costo y el envío a domicilio es de $100 (gratis si pagas el 100% al pedir). ")) + "Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan 10 a 12 días después del cierre del lote. Producto original. "));
+    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp. " + (foraneo ? "Fuera de Matamoros pagas todo al pedir (productos más $100 de envío) y te lo enviamos por paquetería a tu domicilio; te mandamos la guía de rastreo. " : (completo ? "Pagaste el 100% al pedir" + (envio ? ", con tu envío a domicilio incluido. " : d.e === "A domicilio" ? ", así que tu envío a domicilio es gratis. " : ", así que tu pedido se entrega primero. ") : "En Matamoros apartas con el 50% y pagas el resto al recibir; recoger no tiene costo y el envío a domicilio es de $100 (gratis desde $1,000 si pagas el 100% al pedir). ")) + "Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan 10 a 12 días después del cierre del lote. Producto original. "));
     var lc = el("a", null, "Condiciones de compra"); lc.href = "/condiciones/"; cond.appendChild(lc);
     cond.appendChild(document.createTextNode(" · "));
     var lp = el("a", null, "Aviso de privacidad"); lp.href = "/privacidad/"; cond.appendChild(lp);
