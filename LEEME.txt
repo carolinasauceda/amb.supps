@@ -1,7 +1,10 @@
-AMB - Paquete 28-dic (b)
-Solo 2 archivos. Súbelos en GitHub (Add file > Upload files) respetando las carpetas:
-  pedido/index.html     -> comprobante: datos de pago ocultos hasta tocar "Mostrar datos para pagar",
-                           titular "AMB Mind and Body Suplementos", aviso anti-fraude y leyenda "no es factura (CFDI)".
-  static/js/script.js   -> combos y ofertas del inicio se deslizan solos (se pausan al tocarlos,
-                           más lento en celulares modestos, apagado con "reducir movimiento").
-Ya incluye los cambios de Carolina del 28-dic (no los pisa). AMB Control no cambia.
+AMB - Paquete 31-dic (incluye TODO el paquete del 30-dic; ese ya no se sube)
+Sube todo en una sola subida (Add file > Upload files) respetando las carpetas.
+
+Archivos que puedes editar sin tocar código:
+  content/destacados.json    -> "Más vendidos" y "Recién llegados" del inicio.
+  content/resenas.json       -> opiniones REALES de clientes. Vacío = la sección no sale.
+  content/puntos-venta.json  -> puntos de venta y su nota (si cambia lo que hay, cambia también "cat-hoy" en catalogo/index.html).
+Nuevo: /producto/<marca-producto>/ se genera solo al publicar, una página por producto.
+Si el proveedor se atrasa: AMB_DIAS_EXTRA = 7 en static/js/script.js (normal: 0).
+Para volver atrás: Revert del cambio en GitHub. Firebase y AMB Control no cambian.
