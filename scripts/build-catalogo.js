@@ -60,6 +60,24 @@ const CAT_FIJA = (() => {
     return m ? JSON.parse(m[1]) : {};
   } catch (e) { return {}; }
 })();
+// "12 piezas", "Caja de 12", "1 galleta"…: la misma función presDe de static/js/catalogo.js
+const presDe = (() => {
+  try {
+    const m = /function presDe\([\s\S]*?\n  \}/.exec(fs.readFileSync(path.join(ROOT, 'static', 'js', 'catalogo.js'), 'utf8'));
+    return new Function('return (' + m[0] + ')')();
+  } catch (e) { return (marca, nombre, pres) => pres; }
+})();
+// Nombre legible y textos por categoría: los mismos de static/js/catalogo.js
+const delCatalogo = (re, alterno) => {
+  try {
+    const m = re.exec(fs.readFileSync(path.join(ROOT, 'static', 'js', 'catalogo.js'), 'utf8'));
+    return new Function('return (' + m[1] + ')')();
+  } catch (e) { return alterno; }
+};
+const bonito = delCatalogo(/(function bonito\([\s\S]*?\n  \})/, (marca, nombre) => nombre);
+const DESC = delCatalogo(/var DESC = (\{[\s\S]*?\n  \});/, {});
+// Dirección de la página de cada producto: /producto/<marca-nombre>/
+const slug = (g) => (g.marca + ' ' + bonito(g.marca, g.nombre)).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 const catDe = (f) => (!/^outlet$/i.test(String(f[3] || '').trim()) && CAT_FIJA[(String(f[1] || '').trim() + '|' + String(f[2] || '').trim()).toLowerCase()]) || f[3];
 const ORDEN_CAT_DEST = ['Proteínas', 'Creatinas', 'Preentrenos', 'Aminoácidos', 'Quemadores', 'Vitaminas', 'Vitaminas y salud', 'Snacks y bebidas', 'Accesorios', 'Otros'];
 const MAX_DEST = 5;
@@ -67,6 +85,8 @@ const MAX_OFERTAS = 12; // el inicio las muestra en carrusel, como los combos
 const ES_MUJER = /she fit|wom[ae]n|mujer|inositol/i;
 const DEST_PAGINAS = {
   inicio: { archivo: 'index.html', ofertas: true, filtro: () => true },
+  vendidos: { archivo: 'index.html', lista: 'masVendidos' }, // content/destacados.json
+  nuevos: { archivo: 'index.html', lista: 'nuevos' },
   proteina: { archivo: 'productos/proteina/index.html', filtro: (g) => g.cat === 'Proteínas' },
   creatina: { archivo: 'productos/creatina/index.html', filtro: (g) => g.cat === 'Creatinas' },
   preentreno: { archivo: 'productos/pre-entreno/index.html', filtro: (g) => g.cat === 'Preentrenos' },
@@ -159,7 +179,7 @@ async function leer() {
   return {
     actualizado: campo(idx, 'actualizado'),
     // Sin las categorías ocultas (Outlet: producto dañado o con detalle). Misma lista que CATS_OCULTAS en static/js/catalogo.js.
-    productos: filas.filter((f) => !/quemad|abiert|s\/cad|sell?o int\b|bolsa (poco )?rota/i.test(String(f[6] || '')) && (MOSTRAR_OUTLET || !/^outlet$/i.test(String(f[3] || '').trim()))).map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: catDe(f), precio: f[4], pres: f[5], sabor: f[6], nota: f[7], antes: f[9], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
+    productos: filas.filter((f) => !/quemad|abiert|s\/cad|sell?o int\b|bolsa (poco )?rota/i.test(String(f[6] || '')) && (MOSTRAR_OUTLET || !/^outlet$/i.test(String(f[3] || '').trim()))).map((f) => ({ sku: 'p:' + f[0], marca: f[1], nombre: f[2], cat: catDe(f), precio: f[4], pres: presDe(txt(f[1], 60), txt(f[2], 140), txt(f[5], 60), num(f[4])), sabor: f[6], nota: f[7], antes: f[9], foto: FOTOS[f[0]] || f[8] || '', estado: 'Bajo pedido' }))
   };
 }
 
@@ -247,18 +267,19 @@ function agrupar(prods) {
 
 function tarjeta(g) {
   const e = g.mejor.estado;
-  const sabores = g.vars.map((v) => v.sabor).filter(Boolean);
+  const sabores = [...new Set(g.vars.map((v) => v.sabor).filter(Boolean))]; // distintos, no sabor x tamaño
   const meta = [g.pres, sabores.length === 1 ? sabores[0] : sabores.length > 1 ? sabores.length + ' sabores' : ''].filter(Boolean).join(' · ');
   const alt = [g.marca, g.nombre, g.pres].filter(Boolean).join(' ');
+  const tam = new Set(g.vars.map((v) => v.pres)).size > 1 ? (g.vars.find((v) => v.precio === g.desde) || {}).pres : ''; // de qué tamaño es el precio
   const foto = g.vars.map((v) => v.foto).filter(Boolean)[0] || '';
   const href = '/catalogo/?p=' + encodeURIComponent(String(g.mejor.sku || '').replace(/^p:/, ''));
   return `          <article class="cat-card">
             <a class="cat-abrir" href="${esc(href)}" tabindex="-1" aria-hidden="true">${foto ? `<div class="cat-foto"><img src="${esc(foto)}" alt="${esc(alt)}" loading="lazy" decoding="async" width="400" height="400"></div>` : `<div class="cat-foto sin-foto" role="img" aria-label="${esc(alt)}"><div class="cat-etiqueta"><span class="cat-et-marca">${esc(g.marca || 'AMB')}</span></div></div>`}</a>
             <div class="cat-body">
               <div class="cat-top"><span class="k">${esc(g.marca || g.cat)}</span>${e === 'Bajo pedido' ? '' : `<span class="cat-badge ${BADGE[e]}">${esc(e)}</span>`}</div>
-              <h3><a class="cat-nombre" href="${esc(href)}">${esc(g.nombre)}</a></h3>
+              <h3><a class="cat-nombre" href="/producto/${slug(g)}/">${esc(bonito(g.marca, g.nombre))}</a></h3>
               <p class="cat-pres">${esc(meta) || '&nbsp;'}</p>
-              <div class="cat-pie"><span class="cat-precio${g.desde ? '' : ' sin-precio'}">${g.desde ? (g.varios ? 'Desde ' : '') + money(g.desde) : 'Precio por WhatsApp'}</span></div>
+              <div class="cat-pie"><span class="cat-precio${g.desde ? '' : ' sin-precio'}">${g.desde ? (g.varios ? 'Desde ' : '') + money(g.desde) + (tam ? `<small class="cat-tam">${esc(tam)}</small>` : '') : 'Precio por WhatsApp'}</span></div>
             </div>
           </article>`;
 }
@@ -353,9 +374,9 @@ function combosInicio() {
       const href = '/catalogo/?combo=' + encodeURIComponent(k.id || '');
       return '<li class="cmb-item"' + (copia ? ' aria-hidden="true"' : '') + '><a class="cmb-card" href="' + href + '"' + (copia ? ' tabindex="-1"' : '') + ' data-combo="' + esc(k.id) + '">' +
         '<img src="' + arte + '" alt="' + (copia ? '' : esc(k.nombre + ': ' + (k.incluye || ''))) + '" width="' + (vertical ? 450 : 600) + '" height="600" loading="lazy" decoding="async"' + (vertical ? '' : ' class="cuadrada"') + '>' +
-        '<span class="cmb-info"><span class="cmb-nombre">' + esc(k.nombre) + '</span>' +
-        '<span class="cmb-precio">' + pesos(k.precio) + (ahorro ? ' <s>' + pesos(k.lista) + '</s>' : '') + '</span>' +
-        (ahorro ? '<span class="cmb-ahorro">Ahorras ' + pesos(ahorro) + '</span>' : '') +
+        '<span class="cmb-info"><span class="cmb-nombre">' + esc(k.nombre) + '</span><span class="cmb-incluye">' + esc(k.incluye || '') + '</span>' +
+        '<span class="cmb-precio">' + pesos(k.precio) + '</span>' +
+        (ahorro ? '<span class="cmb-ahorro">Por separado <s>' + pesos(k.lista) + '</s> · ahorras ' + pesos(ahorro) + '</span>' : '') +
         '<span class="cmb-ver">Ver qué incluye</span></span></a></li>';
     };
     bloque = '\n      <section id="combos" class="cmb">\n' +
@@ -367,6 +388,8 @@ function combosInicio() {
       lista.map((k) => item(k, false)).join('') +
       '</ul></div>\n      </section>\n      ';
   }
+  // Recomendaciones por objetivo: si su combo hoy no sale (falta un producto), esa tarjeta tampoco
+  COMBOS.filter((k) => k.pausa).forEach((k) => { html = html.replace(new RegExp('\\s*<li class="reco">\\s*<a class="reco-foto" href="/catalogo/\\?combo=' + k.id + '"[\\s\\S]*?</li>'), ''); });
   fs.writeFileSync(file, html.replace(re, (m, a, b) => a + bloque + b));
   console.log('[cat] combos en inicio: ' + lista.length);
 }
@@ -390,6 +413,131 @@ function nombresPedido(prods) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'nombres.json'), JSON.stringify({ productos, combos }));
   console.log('[cat] nombres para comprobantes: ' + Object.keys(productos).length);
+}
+
+// "Más vendidos" y "Recién llegados": productos escritos a mano en content/destacados.json, en ese orden
+function deLista(grupos, clave) {
+  try {
+    const l = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'destacados.json'), 'utf8'))[clave] || [];
+    return l.map((k) => grupos.find((g) => (g.marca + '|' + g.nombre).toLowerCase() === String(k).toLowerCase())).filter((g) => g && g.desde).slice(0, MAX_DEST);
+  } catch (e) { warn('content/destacados.json no se pudo leer: ' + e.message); return []; }
+}
+
+// Opiniones reales (content/resenas.json). Sin opiniones no se escribe nada en la página.
+function opiniones() {
+  const file = path.join(DIST, 'index.html');
+  let l = [];
+  try { l = (JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'resenas.json'), 'utf8')).opiniones || []).filter((o) => o && txt(o.nombre) && txt(o.texto, 600)); } catch (e) { warn('content/resenas.json: ' + e.message); }
+  if (!l.length || !fs.existsSync(file)) return;
+  const li = l.slice(0, 6).map((o) => `<li><blockquote>${esc(txt(o.texto, 600))}</blockquote><p><b>${esc(txt(o.nombre, 60))}</b>${[o.producto, o.fecha, o.fuente].map((x) => txt(x, 60)).filter(Boolean).map((x) => ' · ' + esc(x)).join('')}</p></li>`).join('');
+  const html = fs.readFileSync(file, 'utf8');
+  fs.writeFileSync(file, html.replace(/(<!-- RESENAS:START[^>]*-->)[\s\S]*?(<!-- RESENAS:END -->)/, (m, a, b) => a + '\n      <section id="opiniones"><h2>Lo que dicen nuestros clientes</h2><ul class="opis">' + li + '</ul></section>\n      ' + b));
+  console.log('[cat] opiniones: ' + l.length);
+}
+
+// Una página por producto (/producto/<slug>/) para que Google muestre cada uno. El encabezado y el pie se copian del inicio.
+// El precio se actualiza en vivo con static/js/destacados.js; para comprar, el botón abre la ficha del catálogo.
+function paginasProducto(grupos) {
+  const inicio = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  const trozo = (re) => { const m = re.exec(inicio); if (!m) throw new Error('el inicio no trae ' + re.source.slice(0, 30)); return m[0]; };
+  const header = trozo(/<header class="site-header">[\s\S]*?<\/header>/), footer = trozo(/<footer>[\s\S]*?<\/footer>/);
+  const scripts = (trozo(/<head>[\s\S]*?<meta charset/).match(/<script>[\s\S]*?<\/script>/g) || []).join('\n  ');
+  const vistos = new Set(), urls = [];
+  for (const g of grupos) {
+    if (/^outlet$/i.test(g.cat) || !g.desde) continue;
+    const s = slug(g);
+    if (!s || vistos.has(s)) continue;
+    vistos.add(s);
+    const nombre = bonito(g.marca, g.nombre), completo = (nombre.toLowerCase().startsWith(g.marca.toLowerCase()) ? '' : g.marca + ' ') + nombre;
+    const url = 'https://ambsuplementos.com/producto/' + s + '/';
+    const foto = g.vars.map((v) => v.foto).filter(Boolean)[0] || '';
+    const href = '/catalogo/?p=' + encodeURIComponent(String(g.mejor.sku).replace(/^p:/, ''));
+    const porPres = new Map();
+    for (const v of g.vars) { if (CON_DETALLE.test(v.sabor || '')) continue; const k = v.pres || 'Presentación única'; if (!porPres.has(k)) porPres.set(k, new Set()); if (v.sabor) porPres.get(k).add(v.sabor); }
+    const nSab = new Set(g.vars.map((v) => (v.sabor || '').toLowerCase()).filter(Boolean)).size;
+    const cat = g.cat, catUrl = '/catalogo/?cat=' + encodeURIComponent(cat);
+    const titulo = (completo + ' en Matamoros').length > 58 ? completo.slice(0, 70) : completo + ' en Matamoros';
+    const meta = `${completo} original en Matamoros, Tamaulipas, desde ${money(g.desde)}${nSab > 1 ? ', ' + nSab + ' sabores' : ''}. Pídelo sobre pedido por WhatsApp y recíbelo en persona o a domicilio.`;
+    const rel = grupos.filter((o) => o !== g && o.cat === g.cat && o.desde && o.vars.some((v) => v.foto)).sort((a, b) => ((a.marca === g.marca ? 0 : 1) - (b.marca === g.marca ? 0 : 1)) || Math.abs(a.desde - g.desde) - Math.abs(b.desde - g.desde)).slice(0, 5);
+    const precios = g.vars.filter((v) => v.precio && !CON_DETALLE.test(v.sabor || '')).map((v) => v.precio), hi = Math.max(g.desde, ...precios);
+    const ld = { '@context': 'https://schema.org', '@graph': [
+      { '@type': 'BreadcrumbList', itemListElement: [['Inicio', 'https://ambsuplementos.com/'], ['Catálogo', PAGE_URL], [completo, url]].map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x[0], item: x[1] })) }
+    ] };
+    // Google exige "image" en Product: sin foto solo va la ruta
+    if (absoluta(foto)) ld['@graph'].push({ '@type': 'Product', name: completo, url, image: absoluta(foto), category: cat, brand: { '@type': 'Brand', name: g.marca }, description: DESC[cat] || undefined,
+      offers: Object.assign(hi > g.desde ? { '@type': 'AggregateOffer', lowPrice: String(g.desde), highPrice: String(hi), offerCount: precios.length } : { '@type': 'Offer', price: String(g.desde) }, { priceCurrency: 'MXN', availability: DISPONIBILIDAD[g.mejor.estado], url, seller: { '@id': 'https://ambsuplementos.com/#negocio' } }) });
+    const wa = 'Hola, vi ' + completo + ' en su página. ¿Me conviene para mi objetivo?';
+    const html = `<!DOCTYPE html>
+<html lang="es-MX">
+
+<head>
+  ${scripts}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>${esc(titulo)} | AMB</title>
+  <meta name="description" content="${esc(meta)}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#000018">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="${url}">
+  <link rel="icon" type="image/jpeg" href="/static/img/logo.jpg">
+  <meta property="og:type" content="product">
+  <meta property="og:locale" content="es_MX">
+  <meta property="og:site_name" content="AMB Mind and Body">
+  <meta property="og:title" content="${esc(completo)}">
+  <meta property="og:description" content="${esc(meta)}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${esc(absoluta(foto) || 'https://ambsuplementos.com/static/img/default-og.jpg')}">
+  <link rel="preload" href="/static/fonts/unbounded-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/outfit-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
+</head>
+
+<body>
+  <main>
+    <div class="wrap">
+      ${header}
+      <nav class="crumbs" aria-label="Ruta de navegación"><a href="/">Inicio</a> <span aria-hidden="true">›</span> <a href="/catalogo/">Catálogo</a> <span aria-hidden="true">›</span> <a href="${esc(catUrl)}">${esc(cat)}</a></nav>
+      <article class="prod" data-linea="${esc((g.marca + '|' + g.nombre).toLowerCase())}">
+        <div class="prod-foto">${foto ? `<img src="${esc(foto)}" alt="${esc(completo)}" width="600" height="600" fetchpriority="high">` : `<span>${esc(g.marca)}</span>`}</div>
+        <div class="prod-info">
+          <p class="prod-marca">${esc(g.marca)}</p>
+          <h1>${esc(nombre)}</h1>
+          <p class="prod-precio"><span class="dest-precio">${(g.varios ? 'Desde ' : '') + money(g.desde)}</span></p>
+          <p class="prod-llega"><span data-lote="llega">Sobre pedido: llega de 10 a 12 días después del sábado, o antes.</span> En persona o a domicilio en Matamoros.</p>
+          <div class="cta"><a class="btn" href="${esc(href)}" data-catalogo="producto_pedir">${g.vars.length > 1 ? 'Elegir opción y pedir' : 'Agregar a mi pedido'}</a><a class="btn ghost wa" href="https://wa.me/528683627506?text=${encodeURIComponent(wa)}" data-msg="${esc(wa)}" target="_blank" rel="noopener" data-wa="producto">Preguntar si me conviene</a></div>
+          <p class="prod-sello">Original o te devolvemos tu dinero. <a href="/condiciones/#garantia">Ver garantía</a></p>
+          <h2>Descripción</h2>
+          <p>${esc(DESC[cat] || 'Producto original de marca reconocida.')}</p>
+          <h2>Presentaciones${nSab > 1 ? ' y sabores' : ''}</h2>
+          <dl class="prod-pres">${[...porPres].map(([p, x]) => `<div><dt>${esc(p)}</dt><dd>${x.size ? esc([...x].sort((a, b) => a.localeCompare(b, 'es')).join(', ')) : 'Una sola opción'}</dd></div>`).join('')}</dl>
+          <p class="prod-nota">Imagen ilustrativa. Confirmamos sabor y disponibilidad por WhatsApp. No sustituye una alimentación variada ni el consejo médico.</p>
+        </div>
+      </article>
+      ${rel.length ? `<section class="dest"><div class="dest-head"><div><h2>También te puede servir</h2></div><a class="btn ghost" href="${esc(catUrl)}" data-catalogo="producto_categoria">Ver ${esc(cat.toLowerCase())}</a></div><ul class="dest-lista">\n${rel.map((o) => tarjetaDestacado(o, 'producto').replace(/href="[^"]*"/, 'href="/producto/' + slug(o) + '/"')).join('\n')}\n</ul></section>` : ''}
+    </div>
+  </main>
+  <div class="wrap">
+    ${footer}
+  </div>
+  <script src="/static/js/script.js"></script>
+  <script src="/static/js/destacados.js" defer></script>
+</body>
+
+</html>
+`;
+    const dir = path.join(DIST, 'producto', s);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.html'), html);
+    urls.push(url);
+  }
+  const sm = path.join(DIST, 'sitemap.xml');
+  if (urls.length && fs.existsSync(sm)) {
+    const hoy = new Date().toISOString().slice(0, 10);
+    fs.writeFileSync(sm, fs.readFileSync(sm, 'utf8').replace('</urlset>', urls.map((u) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${hoy}</lastmod>\n    <priority>0.6</priority>\n  </url>\n`).join('') + '</urlset>'));
+  }
+  console.log('[cat] páginas de producto: ' + urls.length);
 }
 
 function elegirDestacados(grupos, filtro) {
@@ -456,7 +604,7 @@ function tarjetaOferta(g, origen) {
     '<span class="dest-foto"><img src="' + esc(foto) + '" alt="' + esc(alt) + '" width="400" height="400" loading="lazy" decoding="async">' +
     (o.ahorro ? '<span class="dest-ahorro">Ahorras ' + money(o.ahorro) + '</span>' : '<span class="dest-ahorro">Oferta</span>') + '</span>' +
     '<span class="dest-marca">' + esc(g.marca) + '</span>' +
-    '<span class="dest-nombre">' + esc(g.nombre) + '</span>' +
+    '<span class="dest-nombre">' + esc(bonito(g.marca, g.nombre)) + '</span>' +
     '<span class="dest-pres">' + (esc(meta) || '&nbsp;') + '</span>' +
     '<span class="dest-pie"><span class="dest-precio">' + money(v.precio) + (o.antes ? ' <s>' + money(o.antes) + '</s>' : '') + '</span><span class="dest-ver">Ver</span></span>' +
     '</a></li>';
@@ -471,7 +619,7 @@ function tarjetaDestacado(g, origen) {
   return '          <li><a class="dest-card" href="' + esc(href) + '" data-catalogo="destacado_' + origen + '" data-linea="' + esc((g.marca + '|' + g.nombre).toLowerCase()) + '">' +
     '<span class="dest-foto"><img src="' + esc(foto) + '" alt="' + esc(alt) + '" width="400" height="400" loading="lazy" decoding="async"></span>' +
     '<span class="dest-marca">' + esc(g.marca) + '</span>' +
-    '<span class="dest-nombre">' + esc(g.nombre) + '</span>' +
+    '<span class="dest-nombre">' + esc(bonito(g.marca, g.nombre)) + '</span>' +
     '<span class="dest-pres">' + (esc(meta) || '&nbsp;') + '</span>' +
     '<span class="dest-pie"><span class="dest-precio">' + (g.varios ? 'Desde ' : '') + money(g.desde) + '</span><span class="dest-ver">Ver</span></span>' +
     '</a></li>';
@@ -486,7 +634,7 @@ function destacados(grupos) {
     const re = new RegExp('(<!-- DEST:START ' + origen + '\\b[^>]*-->)([\\s\\S]*?)(<!-- DEST:END -->)');
     const m = re.exec(html);
     if (!m) { warn(pag.archivo + ' no tiene los marcadores DEST de "' + origen + '".'); continue; }
-    const lista = pag.ofertas ? elegirOfertas(grupos, pag.filtro) : elegirDestacados(grupos, pag.filtro);
+    const lista = pag.lista ? deLista(grupos, pag.lista) : pag.ofertas ? elegirOfertas(grupos, pag.filtro) : elegirDestacados(grupos, pag.filtro);
     const tarjeta = pag.ofertas ? tarjetaOferta : tarjetaDestacado;
     if (!lista.length) { warn('sin ' + (pag.ofertas ? 'ofertas' : 'destacados') + ' para ' + origen + '; la sección se queda oculta.'); continue; }
     const bloque = m[2]
@@ -520,6 +668,7 @@ function reemplazar(html, re, valor) {
     const sel = new Set(MOSTRAR);
     const elegidos = agrupar(limpiar(raw)).filter((g) => !sel.size || sel.has((g.marca + '|' + g.nombre).toLowerCase()));
     try { destacados(elegidos); } catch (e) { warn('no se pudieron armar los destacados: ' + e.message); }
+    try { opiniones(); paginasProducto(elegidos); } catch (e) { warn('no se pudieron armar las páginas de producto: ' + e.message); }
     grupos = elegidos.slice(0, MAX_PRECARGA);
     if (!grupos.length) throw new Error('el catálogo publicado está vacío');
   } catch (e) {
@@ -528,6 +677,12 @@ function reemplazar(html, re, valor) {
     return;
   }
   let html = fs.readFileSync(page, 'utf8');
+  // Combos destacados ya escritos (mismas clases que tarjetaCombo en static/js/catalogo.js): así la página no brinca al cargar
+  const dc = COMBOS.filter((k) => k.destacado && !k.pausa && rutaArte(k.promo));
+  if (dc.length) html = html.replace('<div id="combos" class="cat-combos" hidden>', '<div id="combos" class="cat-combos">').replace(/(<div class="cat-grid" id="combo-grid">)(<\/div>)/, (m, a, b) => a + dc.map((k, i) => {
+    const ah = Number(k.lista) - Number(k.precio), h = '/catalogo/?combo=' + encodeURIComponent(k.id);
+    return `<article class="cat-card cat-combo"><div class="cat-foto combo-arte vertical"><img src="${rutaArte(k.promo)}" alt="${esc(k.nombre + ': ' + (k.incluye || ''))}" width="810" height="1080"${i < 2 ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"></div><div class="cat-body"><div class="cat-top"><span class="k">${esc(k.marca ? 'Combo ' + k.marca : 'Combo')}</span></div><h3><a class="cat-abrir-txt" href="${esc(h)}">${esc(k.nombre)}</a></h3><p class="cat-donde">${esc(k.incluye || '')}</p><a class="cat-ver-combo" href="${esc(h)}">Ver qué incluye →</a>${ah > 0 ? `<p class="cat-ahorro">Ahorras ${pesos(ah)}</p>` : ''}<div class="cat-pie"><span class="cat-precio">${pesos(k.precio)}${ah > 0 ? ` <s>${pesos(k.lista)}</s>` : ''}</span><a class="btn cat-add" href="${esc(h)}">Ver combo</a></div></div></article>`;
+  }).join('') + '<span class="cat-mas combo-ver">Ver los ' + COMBOS.filter((k) => !k.pausa).length + ' combos →</span>' + b);
   html = reemplazar(html, /(<!-- CAT:START[^>]*-->)[\s\S]*?(<!-- CAT:END -->)/, '\n' + grupos.map(tarjeta).join('\n') + '\n          ');
   html = reemplazar(html, /(<!-- CAT:SCHEMA[^>]*-->)[\s\S]*?(<!-- CAT:SCHEMA:END -->)/,
     '\n  <script type="application/ld+json" id="cat-schema">\n' + JSON.stringify(schema(grupos)).replace(/</g, '\\u003c') + '\n  </script>\n  ');

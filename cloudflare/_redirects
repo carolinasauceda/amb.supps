@@ -1,3 +1,2 @@
-# Liga corta para pedir reseñas en Google (para WhatsApp, QR impresos, bio de Instagram).
-# Si cambia el enlace de Google, solo se edita el destino y los QR siguen funcionando.
-/resena https://g.page/r/CWc1YkW4dSSQEBM/review 302
+# Redirecciones de Cloudflare (una por línea: /origen destino código).
+# /resena ya no va aquí: es una página (resena/index.html) para poder pedirle a Google que no la muestre en resultados.

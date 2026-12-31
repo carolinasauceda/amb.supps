@@ -36,7 +36,7 @@ document.addEventListener("auxclick", waTrack);
  * Cada clic en un enlace con data-resena manda el evento "resena_click" con:
  *   resena_origen -> el valor de data-resena (inicio, puntos_venta...).
  *   page_path     -> la página donde se hizo el clic.
- * Los enlaces apuntan a /resena, que Cloudflare redirige al formulario de reseñas (ver cloudflare/_redirects).
+ * Los enlaces apuntan a /resena, una página que manda al formulario de reseñas de Google (resena/index.html).
  */
 function resenaTrack(e){
   var a = e.target.closest && e.target.closest("a[data-resena]");
@@ -204,6 +204,9 @@ document.addEventListener("click", function (e) {
  * window.AMB_LOTE() da la fecha de cierre (sábado) del lote actual; los domingos ya cuenta el lote siguiente.
  * Llena cualquier elemento con data-lote="frase" | "cierre".
  */
+// AJUSTE INTERNO: si el proveedor viene atrasado, poner 7 y publicar. Suma esos días a la fecha estimada que ve el
+// cliente en toda la página (sin decirle por qué). Los comprobantes ya enviados conservan su fecha. Normal: 0.
+var AMB_DIAS_EXTRA = 0;
 window.AMB_LOTE = function (hoy) {
   hoy = hoy || new Date();
   var d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
@@ -213,10 +216,10 @@ window.AMB_LOTE = function (hoy) {
   var fecha = cierre.toLocaleDateString("es-MX", { day: "numeric", month: "long" });
   var cuando = faltan === 0 ? "hoy sábado " + fecha : (faltan === 1 ? "mañana sábado " + fecha : "el sábado " + fecha);
   // Entrega estimada: 10 a 12 días después del cierre del lote (lo mismo que dicen las condiciones de compra)
-  var a = new Date(cierre.getFullYear(), cierre.getMonth(), cierre.getDate() + 10), b = new Date(cierre.getFullYear(), cierre.getMonth(), cierre.getDate() + 12);
+  var a = new Date(cierre.getFullYear(), cierre.getMonth(), cierre.getDate() + 10 + AMB_DIAS_EXTRA), b = new Date(cierre.getFullYear(), cierre.getMonth(), cierre.getDate() + 12 + AMB_DIAS_EXTRA);
   function dm(x) { return x.toLocaleDateString("es-MX", { day: "numeric", month: "long" }); }
   var llega = "entre el " + (a.getMonth() === b.getMonth() ? a.getDate() : dm(a)) + " y el " + dm(b);
-  return { cierre: cierre, fecha: fecha, cuando: cuando, llega: llega, frase: "El lote de esta semana cierra " + cuando + "." };
+  return { cierre: cierre, fecha: fecha, cuando: cuando, llega: llega, extra: AMB_DIAS_EXTRA, frase: "Pide a más tardar " + cuando + "." };
 };
 (function () {
   var l = window.AMB_LOTE();
@@ -224,7 +227,7 @@ window.AMB_LOTE = function (hoy) {
     var k = e.getAttribute("data-lote");
     if (k === "frase") e.textContent = l.frase;
     else if (k === "cierre") e.textContent = l.cuando;
-    else if (k === "llega") e.textContent = "Pide antes de que termine " + l.cuando + " y llega " + l.llega + ".";
+    else if (k === "llega") e.textContent = "Pide a más tardar " + l.cuando + " y llega " + l.llega + ". Puede llegar antes.";
   });
 })();
 
@@ -286,3 +289,34 @@ window.AMB_LOTE = function (hoy) {
     setInterval(avanzar, espera);
   });
 })();
+
+/* Pedido a la vista en todas las páginas: si hay productos guardados, aparece "Mi pedido" junto al menú y abre el pedido en el catálogo.
+   En el catálogo no hace falta: ahí está su propia barra. También enseña "Mi último pedido" en el pie (comprobante y seguimiento). */
+(function () {
+  function leer(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  var u = leer("amb_ultimo_pedido"), a = document.querySelector("[data-ultimo-pedido]");
+  if (a && u && typeof u.u === "string" && u.u.indexOf(location.origin + "/pedido/#") === 0) { a.href = u.u; a.textContent = "Mi último pedido (#" + String(u.f).replace(/\D/g, "") + ")"; a.hidden = false; }
+  var nav = document.querySelector(".site-nav");
+  if (!nav || document.body.classList.contains("pagina-catalogo")) return;
+  function pintar() {
+    var c = leer("amb_pedido_v1"), n = 0;
+    if (c && typeof c === "object") Object.keys(c).forEach(function (k) { n += Math.max(0, Math.floor(Number(c[k])) || 0); });
+    var b = nav.querySelector(".nav-pedido");
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement("a"); b.className = "nav-pedido"; b.href = "/catalogo/?pedido=1"; b.setAttribute("data-catalogo", "mi_pedido");
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8zM8.5 8V7a3.5 3.5 0 0 1 7 0v1"/></svg><span></span>';
+      nav.insertBefore(b, nav.querySelector(".nav-cta"));
+    }
+    b.querySelector("span").textContent = n;
+    b.setAttribute("aria-label", "Ver mi pedido: " + n + (n === 1 ? " pieza" : " piezas"));
+  }
+  pintar();
+  window.addEventListener("pageshow", pintar); // al regresar con el botón Atrás
+})();
+
+/* Si una foto de producto no carga (algunas vienen de otro servidor), se deja el cuadro limpio en vez del ícono roto */
+document.addEventListener("error", function (e) {
+  var i = e.target;
+  if (i && i.tagName === "IMG" && i.closest && i.closest(".dest-foto, .prod-foto")) i.style.visibility = "hidden";
+}, true);

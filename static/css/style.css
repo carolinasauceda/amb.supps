@@ -1204,3 +1204,85 @@ footer .nap a { color: inherit; text-decoration: underline; text-underline-offse
 
 /* Aviso de un punto de venta (por ejemplo: solo línea mujer) */
 .pv-card .pv-nota { margin: 8px 0 4px; padding: 8px 12px; border-radius: 10px; background: rgba(242, 194, 48, .12); color: var(--acc); font-weight: 600; font-size: .95rem }
+
+/* ===== Tienda (31 dic 2026): categorías, recomendaciones, stack, asesoría, páginas de producto y pie ===== */
+.nav-pedido { position: relative; display: grid; place-items: center; width: 42px; height: 42px; color: var(--ink) }
+.nav-pedido svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round }
+.nav-pedido span { position: absolute; top: 1px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: #111; font: 700 .72rem/18px var(--f-txt); text-align: center }
+@media (max-width: 760px) { .nav-pedido { order: 0; width: 38px } }
+
+.cates { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px }
+.cate { display: block; color: var(--ink); text-decoration: none; line-height: 1.3 }
+.cate-foto { display: block; aspect-ratio: 1; margin-bottom: 10px; border-radius: 8px; overflow: hidden; background: #e9e9ee }
+.cate-foto img { display: block; width: 100%; height: 100%; padding: 12%; object-fit: contain; mix-blend-mode: multiply; transition: transform .35s ease }
+.cate b { display: block; font-weight: 700 }
+.cate > span:last-child { color: var(--mute); font-size: .86rem }
+.cate:hover b, .cate:focus-visible b { color: var(--acc) }
+.cate:hover img { transform: scale(1.04) }
+@media (max-width: 860px) { .cates { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px } .cate > span:last-child { font-size: .8rem } }
+
+.recos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 32px }
+.reco { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; align-items: center }
+.reco-foto { display: block; border-radius: 10px; overflow: hidden }
+.reco-foto img { display: block; width: 100%; height: auto }
+.reco h3 { margin: 0 0 6px; font-size: 1.2rem }
+.reco p { margin: 0 0 12px; color: var(--mute) }
+.reco-combo, .reco-mas { display: block; width: fit-content; padding: 5px 0; font-weight: 600; text-decoration: none }
+.reco-combo { color: var(--acc) }
+.reco-mas { color: var(--ink) }
+.reco-combo:hover, .reco-mas:hover { text-decoration: underline; text-underline-offset: 3px }
+@media (max-width: 860px) { .recos { grid-template-columns: 1fr; gap: 22px } .reco { grid-template-columns: 112px minmax(0, 1fr); gap: 16px } .reco h3 { font-size: 1.08rem } .reco p { font-size: .94rem; margin-bottom: 8px } }
+
+.cmb-incluye { color: var(--mute); font-size: .84rem; line-height: 1.35; min-height: 2.7em; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+.cmb-ahorro s { color: var(--mute); font-weight: 400 }
+
+.stk-banda { display: flex; align-items: center; justify-content: space-between; gap: 20px 40px; padding: 30px 32px; border-radius: 14px; background: #0a1440 }
+.stk-banda .sub { margin: 0; max-width: 58ch; color: #c5cbe6 }
+.stk-banda .btn { flex: none }
+@media (max-width: 760px) { .stk-banda { flex-direction: column; align-items: stretch; padding: 24px 20px } }
+
+.ases { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 44px; align-items: center }
+.ases-foto img { display: block; width: 100%; height: auto; border-radius: 14px }
+.ases p { margin: 10px 0 18px; color: #c9c9d1; font-size: 1.05rem; max-width: 56ch }
+.ases-lista { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 12px; max-width: 60ch; color: var(--mute) }
+.ases-lista b { color: var(--ink) }
+.ases-lista a { color: var(--acc) }
+@media (max-width: 860px) { .ases { grid-template-columns: 1fr; gap: 22px } .ases-foto img { aspect-ratio: 4 / 3; object-fit: cover; object-position: center 18% } }
+
+.opis { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px }
+.opis blockquote { margin: 0 0 10px; font-size: 1.05rem }
+.opis p { margin: 0; color: var(--mute); font-size: .9rem }
+
+/* Página de producto */
+.prod { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; padding: 26px 0 20px }
+.prod-foto { aspect-ratio: 1; border-radius: 14px; background: #e9e9ee; display: grid; place-items: center; overflow: hidden }
+.prod-foto img { width: 100%; height: 100%; padding: 8%; object-fit: contain; mix-blend-mode: multiply }
+.prod-foto span { color: #12123a; font: 800 1.2rem var(--f-tit) }
+.prod-marca { margin: 0 0 4px; color: var(--mute); font-weight: 600 }
+.prod h1 { margin: 0 0 14px; font-size: clamp(1.5rem, 3.2vw, 2.3rem); line-height: 1.12; overflow-wrap: anywhere }
+.prod-precio { margin: 0 0 12px }
+.prod-precio .dest-precio { font-size: 1.6rem; color: var(--acc) }
+.prod-llega { margin: 0 0 18px; color: #c9c9d1 }
+.prod-sello { margin: 16px 0 26px; font-size: .94rem; color: var(--mute) }
+.prod-sello a { color: var(--acc) }
+.prod h2 { margin: 22px 0 6px; font-size: 1.05rem }
+.prod-info > p { max-width: 58ch }
+.prod-pres { margin: 0 }
+.prod-pres div { padding: 10px 0; border-top: 1px solid var(--line) }
+.prod-pres dt { font-weight: 600 }
+.prod-pres dd { margin: 2px 0 0; color: var(--mute); font-size: .94rem }
+.prod-nota { color: var(--mute); font-size: .86rem }
+@media (max-width: 760px) { .prod { grid-template-columns: 1fr; gap: 22px; padding-top: 14px } .prod .cta .btn { width: 100% } }
+
+/* Pie completo */
+.pie { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 24px; margin: 0 0 30px; padding: 34px 0 0; border-top: 1px solid var(--line); text-align: left; font-size: .94rem }
+.pie b { display: block; margin-bottom: 6px; color: var(--ink) }
+.pie a { display: block; width: fit-content; padding: 6px 0; color: var(--mute); text-decoration: none }
+.pie a[hidden] { display: none }
+.pie a:hover, .pie a:focus-visible { color: var(--acc) }
+@media (max-width: 760px) { .pie { grid-template-columns: 1fr 1fr } .pie a { padding: 9px 0 } }
+
+/* Las fotos con fondo blanco se funden con el gris de la tarjeta, igual que en el catálogo */
+.dest-foto { background: #e9e9ee }
+.dest-foto img { mix-blend-mode: multiply }
+@media (max-width: 560px) { .hero-carrusel h1 { font-size: 1.5rem } }

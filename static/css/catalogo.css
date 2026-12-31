@@ -1237,3 +1237,80 @@ body.ficha-abierta { overflow: hidden }
 .cat-emp-salir:hover { border-color: var(--acc) }
 
 .cat-sello { margin: 8px 0 0; font-size: .9rem; color: var(--acc); font-weight: 600 }
+
+
+/* tamaño al que corresponde el precio, y sabor pendiente de elegir en la ficha */
+.cat-tam { display: block; margin-top: 3px; font: 500 .76rem var(--f-txt); color: var(--mute); letter-spacing: 0 }
+.ficha-opc.falta select, .stk select.falta { border-color: var(--acc); color: var(--acc) }
+.link-acc { color: var(--acc); font-weight: 600 }
+
+/* ===== Filtros: objetivo, marca, precio, disponibilidad y orden ===== */
+.cat-filtros { justify-content: space-between; align-items: flex-start }
+.cat-filtros-campos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.cat-sel select {
+  height: 42px; max-width: 220px; padding: 0 34px 0 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); cursor: pointer;
+  font: 600 .92rem var(--f-txt); text-overflow: ellipsis; appearance: none; -webkit-appearance: none;
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 11px center / 15px no-repeat
+}
+.cat-sel select:hover { border-color: #55556a }
+.cat-sel select.activo { border-color: var(--acc); color: var(--acc) }
+.cat-quitar { height: 42px; padding: 0 8px; border: 0; background: none; color: var(--mute); font: 600 .9rem var(--f-txt); text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
+.cat-quitar:hover { color: var(--ink) }
+.cat-filtros-btn { display: none }
+@media (max-width: 760px) {
+  .cat-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+  .cat-filtros-btn { display: block; height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: 600 .92rem var(--f-txt); cursor: pointer }
+  .cat-filtros-campos { display: none; grid-column: 1 / -1; order: 3; grid-template-columns: 1fr 1fr; gap: 8px }
+  .cat-filtros.abierto .cat-filtros-campos { display: grid }
+  .cat-filtros.abierto .cat-filtros-btn { border-color: var(--acc); color: var(--acc) }
+  .cat-sel select, .cat-marca-wrap select { width: 100%; max-width: none; height: 42px; padding: 0 30px 0 12px; font-size: .92rem }
+  .cat-quitar { grid-column: 1 / -1 }
+}
+.cat-hoy { margin: 0 0 34px; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--card) }
+.cat-hoy h2 { font-size: 1.25rem; margin-bottom: 10px }
+.cat-hoy p { margin: 0 0 12px; color: var(--mute); max-width: 62ch }
+.cat-hoy p b { color: var(--ink) }
+
+.ficha-ver { width: 100%; margin: 0 0 12px; border-radius: 10px; font: 700 1rem var(--f-txt); cursor: pointer }
+
+/* ===== Arma tu stack ===== */
+.stk { width: min(720px, 100vw - 32px) }
+.stk .ficha-barra h2 { margin: 6px 0; font-size: 1.1rem }
+.stk .ficha-scroll { padding: 18px 22px }
+.stk .sub { margin-bottom: 14px }
+.stk-paso { display: grid; grid-template-columns: 76px minmax(0, 1fr) 76px; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line) }
+.stk-foto { width: 76px; height: 76px; border-radius: 8px; background: #11112e; display: grid; place-items: center; overflow: hidden }
+.stk-paso.lleno .stk-foto { background: #e9e9ee }
+.stk-foto img { width: 86%; height: 86%; object-fit: contain; mix-blend-mode: multiply }
+.stk-campos { display: grid; gap: 8px }
+.stk-lbl { font-weight: 600 }
+.stk-var { margin: 0; color: var(--mute); font-size: .9rem }
+.stk-precio { text-align: right; font: 800 1rem var(--f-tit) }
+.stk-pie { flex: none; display: grid; gap: 10px; padding: 14px 22px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--card) }
+.stk-add { border: 0; height: 50px; border-radius: 10px; font: 700 1rem var(--f-txt); cursor: pointer }
+.stk-add:disabled { background: #26263d; color: #a3a3a8; cursor: default }
+.stk-pie .ficha-asesor { text-align: center }
+.stk-combo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--acc); border-radius: 10px }
+.stk-combo p { margin: 0; font-size: .92rem }
+.stk-cambiar { flex: none; height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--acc); color: #111; font: 700 .88rem var(--f-txt); cursor: pointer }
+@media (max-width: 760px) {
+  .stk { width: 100vw }
+  .stk .ficha-scroll { flex: 1; padding: 14px 16px }
+  .stk-paso { grid-template-columns: 58px minmax(0, 1fr); gap: 4px 12px; align-items: start }
+  .stk-foto { width: 58px; height: 58px; margin-top: 30px }
+  .stk-precio { grid-column: 2; text-align: left }
+  .stk-pie { padding-left: 16px; padding-right: 16px }
+}
+
+/* Buscador en su propio renglón; filtros debajo */
+.cat-toolbar { display: flex; flex-direction: column; align-items: stretch }
+.cat-toolbar > * { width: 100%; max-width: none }
+.cat-toolbar:has(.cat-filtros.abierto) { position: static }
+@media (min-width: 761px) { .cat-filtros { display: flex; flex-wrap: nowrap } .cat-orden { flex: none } }
+@media (max-width: 560px) { .cat-hero .cat-sello { display: none } }
+
+/* Espacio reservado para que nada brinque mientras cargan los precios */
+.cat-chips { min-height: 49px }
+.cat-estado { min-height: 1.5em }
+@media (max-width: 560px) { .cat-estado { min-height: 4.5em } }
+.cat-ver-combo { display: block; padding: 8px 0; margin: 0; text-decoration: none }

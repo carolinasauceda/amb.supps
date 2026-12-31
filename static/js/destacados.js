@@ -6,7 +6,7 @@
  */
 (function () {
   "use strict";
-  var tarjetas = document.querySelectorAll(".dest-card[data-linea]");
+  var tarjetas = document.querySelectorAll(".dest-card[data-linea], .prod[data-linea]");
   if (!tarjetas.length || !window.fetch) return;
 
   var BASE = "https://firestore.googleapis.com/v1/projects/amb-control/databases/(default)/documents/publico/";
@@ -75,6 +75,8 @@
     });
     Array.prototype.forEach.call(tarjetas, function (a) {
       var renglones = porLinea[a.getAttribute("data-linea")];
+      // Página de producto: si ya no viene en la lista, se queda la página pero sin precio
+      if (!renglones && a.classList.contains("prod")) { var pp = a.querySelector(".dest-precio"); if (pp) pp.textContent = "Pregunta disponibilidad"; return; }
       if (!renglones) { quitar(a); return; }
       var el = a.querySelector(".dest-precio");
       if (a.hasAttribute("data-oferta")) {
@@ -106,7 +108,7 @@
   function iniciar() { filas().then(actualizar).catch(function (e) { if (window.console) console.warn("[destacados]", e && e.message); }); }
 
   // Se carga cuando la sección está por verse, para no gastar datos si nadie baja hasta ahí
-  var seccion = tarjetas[0].closest ? tarjetas[0].closest(".dest") : null;
+  var seccion = tarjetas[0].closest ? tarjetas[0].closest(".dest, .prod") : null;
   if (seccion && "IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (e) {
       if (e.some(function (x) { return x.isIntersecting; })) { io.disconnect(); iniciar(); }

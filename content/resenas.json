@@ -1,0 +1,4 @@
+{
+  "nota": "Opiniones REALES de clientes, con su permiso. Ejemplo de renglón: {\"nombre\": \"Nombre I.\", \"texto\": \"Lo que escribió\", \"producto\": \"opcional\", \"fecha\": \"enero de 2027\", \"fuente\": \"Google o WhatsApp\"}. Mientras 'opiniones' esté vacío, la sección no aparece.",
+  "opiniones": []
+}
