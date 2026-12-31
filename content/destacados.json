@@ -1,0 +1,17 @@
+{
+  "nota": "Listas del inicio. Cada renglón es 'marca|producto' como viene en la lista del proveedor (en minúsculas). masVendidos: según el registro de ventas de AMB (oct-nov 2026); actualizar cuando cambie. nuevos: lo último que entró. Si un producto deja de venir en la lista, no sale. Máximo 5 por sección.",
+  "masVendidos": [
+    "raw nutrition|cbum essential pwo",
+    "optimum nutrition|100% whey gold std",
+    "raw nutrition|cbum itholate",
+    "dymatize|iso 100",
+    "dragon pharma|venom inferno"
+  ],
+  "nuevos": [
+    "bhp|she fit woman protein",
+    "bhp|she fit women creatine",
+    "bhp|she fit myo & d chiro inositol",
+    "bhp|colageno hidrolizado ultra",
+    "dragon pharma|atp force"
+  ]
+}

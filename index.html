@@ -7,7 +7,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Suplementos deportivos en Matamoros | AMB Mind and Body</title>
-  <meta name="description" content="Proteína, creatina y pre-entreno en Matamoros. AMB Mind and Body te orienta según tu objetivo y atiende tus pedidos por WhatsApp.">
+  <meta name="description" content="Proteína, creatina y pre-entreno originales en Matamoros, Tamaulipas. Precios en línea, asesoría de entrenador certificado y pedido por WhatsApp.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#000018">
   <meta name="color-scheme" content="dark">
@@ -34,6 +34,14 @@
 {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://ambsuplementos.com/#sitio",
+      "url": "https://ambsuplementos.com/",
+      "name": "AMB Mind and Body",
+      "inLanguage": "es-MX",
+      "publisher": { "@id": "https://ambsuplementos.com/#negocio" }
+    },
     {
       "@type": "Store",
       "@id": "https://ambsuplementos.com/#negocio",
@@ -111,7 +119,23 @@
           "name": "¿Hacen entregas en Matamoros?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sí. Recoger en persona no tiene costo y el envío a domicilio cuesta $100, o es gratis en pedidos desde $1,000 si pagas el 100% al pedir. Tu pedido llega 10 a 12 días después de que cierra el lote del sábado."
+            "text": "Sí. Recoger en persona no tiene costo y el envío a domicilio cuesta $100, o es gratis en pedidos desde $1,000 si pagas el 100% al pedir. Es sobre pedido: lo que pides de lunes a sábado llega de 10 a 12 días después de ese sábado, y puede llegar antes. Si no llega en la fecha acordada, eliges esperar o te devolvemos tu dinero."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Tienen producto para llevar hoy?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "El catálogo en línea es sobre pedido. Para el mismo día hay piezas en nuestros puntos de venta: Elevate sportswear (sobre todo pre-entrenos) y Ores Gym - Girls (solo línea mujer). Pregúntanos antes qué queda."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo le doy seguimiento a mi pedido?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Al enviar tu pedido se crea tu comprobante con un link. Ábrelo cuando quieras para ver en qué va. Si lo perdiste, escríbenos con tu número de pedido."
           }
         },
         {
@@ -141,7 +165,7 @@
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PJXKDZZ2" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <main>
     <div class="hero hero-carrusel">
-      <!-- Carrusel: el título y el botón de WhatsApp quedan fijos; cambian la foto, la frase y el segundo botón.
+      <!-- Carrusel: el título y el botón de WhatsApp quedan fijos; cambian la foto, la frase y el botón principal (dorado).
            Para agregar una foto (1920x800, lo importante a la derecha) copia la segunda línea, y agrega también su frase en
            "hero-frases" y su botón en "hero-enlaces", en el mismo orden. --foco es qué parte de la foto se ve en celular (0% izquierda, 100% derecha);
            --brillo oscurece en celular las fotos muy claras para que se lea el texto (1 = sin cambio);
@@ -168,6 +192,8 @@
                   <li><a href="/productos/creatina/">Creatina</a></li>
                   <li><a href="/productos/pre-entreno/">Pre-entreno</a></li>
                   <li><a href="/productos/suplementos-mujer/">Línea mujer</a></li>
+                  <li><a href="/catalogo/?cat=combos">Combos</a></li>
+                  <li><a href="/catalogo/?stack=1">Arma tu stack</a></li>
                 </ul>
               </li>
               <li><a href="/puntos-de-venta/">Puntos de venta</a></li>
@@ -179,7 +205,7 @@
           </nav>
         </header>
         <div class="hero-body">
-          <h1>Suplementos deportivos originales en Matamoros.</h1>
+          <h1>Suplementos deportivos originales y asesoría personalizada en Matamoros.</h1>
           <div class="hero-frases">
             <p class="activa">Te oriento según tu objetivo y te ayudo a elegir tu suplemento. Conoce el catálogo y haz tu pedido directo por WhatsApp.</p>
             <p>Completa tu proteína del día con whey de marcas como Raw, Dymatize y Optimum Nutrition. Te ayudo a elegir el tipo y el sabor.</p>
@@ -187,13 +213,13 @@
             <p>Proteína, creatina, inositol y colágeno de marcas pensadas para mujeres: She Fit y Meta Nutrition.</p>
           </div>
           <div class="cta">
-            <a class="btn wa" href="https://wa.me/528683627506?text=Hola%2C%20vi%20su%20p%C3%A1gina%20web%20y%20quiero%20que%20me%20orienten%20para%20elegir%20mi%20suplemento." target="_blank" rel="noopener" data-msg="Hola, vi su página web y quiero que me orienten para elegir mi suplemento." data-wa="hero">Pide tu asesoría por WhatsApp</a>
             <div class="hero-enlaces">
-              <a class="btn ghost activa" href="/catalogo/" data-hero="catalogo">Ver catálogo con precios</a>
-              <a class="btn ghost" href="/productos/proteina/" data-hero="proteina">Ver proteínas</a>
-              <a class="btn ghost" href="/productos/pre-entreno/" data-hero="preentreno">Ver pre-entrenos</a>
-              <a class="btn ghost" href="/productos/suplementos-mujer/" data-hero="linea_mujer">Ver línea mujer</a>
+              <a class="btn activa" href="/catalogo/" data-hero="catalogo">Explorar el catálogo</a>
+              <a class="btn" href="/productos/proteina/" data-hero="proteina">Ver proteínas</a>
+              <a class="btn" href="/productos/pre-entreno/" data-hero="preentreno">Ver pre-entrenos</a>
+              <a class="btn" href="/productos/suplementos-mujer/" data-hero="linea_mujer">Ver línea mujer</a>
             </div>
+            <a class="btn ghost wa" href="https://wa.me/528683627506?text=Hola%2C%20vi%20su%20p%C3%A1gina%20web%20y%20quiero%20que%20me%20orienten%20para%20elegir%20mi%20suplemento." target="_blank" rel="noopener" data-msg="Hola, vi su página web y quiero que me orienten para elegir mi suplemento." data-wa="hero">Pedir asesoría por WhatsApp</a>
           </div>
         </div>
       </div>
@@ -207,11 +233,84 @@
           <li><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><p><b>Aparta con 50%</b><span>El resto al recibir.</span></p></li>
         </ul>
       </section>
+
+      <section id="categorias">
+        <h2>Compra por categoría</h2>
+        <ul class="cates">
+          <li><a class="cate" href="/catalogo/?cat=proteinas" data-catalogo="cat_proteinas"><span class="cate-foto"><img src="/static/img/productos/531732486.webp" alt="" width="400" height="400" loading="lazy" decoding="async"></span><b>Proteínas</b><span>Whey, aislada y vegana</span></a></li>
+          <li><a class="cate" href="/catalogo/?cat=creatinas" data-catalogo="cat_creatinas"><span class="cate-foto"><img src="/static/img/productos/linea-ghost-creatine.webp" alt="" width="400" height="400" loading="lazy" decoding="async"></span><b>Creatinas</b><span>Con y sin sabor</span></a></li>
+          <li><a class="cate" href="/catalogo/?cat=preentrenos" data-catalogo="cat_preentrenos"><span class="cate-foto"><img src="/static/img/productos/linea-dragon-pharma-venom-fully-loaded.webp" alt="" width="400" height="400" loading="lazy" decoding="async"></span><b>Pre-entrenos</b><span>Con y sin cafeína</span></a></li>
+          <li><a class="cate" href="/catalogo/?obj=peso" data-catalogo="cat_peso"><span class="cate-foto"><img src="/static/img/productos/531505991.webp" alt="" width="400" height="400" loading="lazy" decoding="async"></span><b>Ganadores de peso</b><span>Más calorías por porción</span></a></li>
+          <li><a class="cate" href="/catalogo/?cat=aminoacidos" data-catalogo="cat_aminos"><span class="cate-foto"><img src="/static/img/productos/linea-bsn-amino-x.webp" alt="" width="400" height="400" loading="lazy" decoding="async"></span><b>Aminoácidos</b><span>Para durante el entreno</span></a></li>
+          <li><a class="cate" href="/catalogo/?obj=mujer" data-catalogo="cat_mujer"><span class="cate-foto"><img src="/static/img/productos/532070320.webp" alt="" width="400" height="400" loading="lazy" decoding="async"></span><b>Línea mujer</b><span>She Fit y más</span></a></li>
+        </ul>
+      </section>
+
+      <!-- DEST:START vendidos (la lista está en content/destacados.json; las tarjetas las escribe scripts/build-catalogo.js) -->
+      <section id="mas-vendidos" class="dest" hidden>
+        <div class="dest-head">
+          <div><h2>Más vendidos</h2><p class="sub">Lo que más nos han pedido en AMB.</p></div>
+          <a class="btn ghost" href="/catalogo/" data-catalogo="vendidos_ver">Ver todo el catálogo</a>
+        </div>
+        <ul class="dest-lista"></ul>
+      </section>
+      <!-- DEST:END -->
+
+      <section id="recomendaciones">
+        <h2>Recomendaciones AMB según tu objetivo</h2>
+        <p class="sub">Un punto de partida para cada meta. Si tomas medicamento, estás embarazada o tienes alguna condición, consulta antes a tu médico.</p>
+        <ul class="recos">
+          <li class="reco">
+            <a class="reco-foto" href="/catalogo/?combo=primer-stack" data-catalogo="reco_primer-stack" tabindex="-1" aria-hidden="true"><img src="/static/img/combos/combo-primer-stack-promo.webp" alt="" width="810" height="1080" loading="lazy" decoding="async"></a>
+            <div>
+              <h3>Voy empezando</h3>
+              <p>Proteína, creatina y pre-entreno, lo básico para arrancar en un solo pedido.</p>
+              <a class="reco-combo" href="/catalogo/?combo=primer-stack" data-catalogo="reco_primer-stack">Ver Combo Primer Stack</a>
+              <a class="reco-mas" href="/catalogo/?obj=musculo" data-catalogo="reco_musculo">Todos los productos</a>
+            </div>
+          </li>
+          <li class="reco">
+            <a class="reco-foto" href="/catalogo/?combo=combo-volumen" data-catalogo="reco_combo-volumen" tabindex="-1" aria-hidden="true"><img src="/static/img/combos/combo-volumen-promo.webp" alt="" width="810" height="1080" loading="lazy" decoding="async"></a>
+            <div>
+              <h3>Quiero subir de peso</h3>
+              <p>Ganador de peso con creatina y pre-entreno, si te cuesta comer lo suficiente.</p>
+              <a class="reco-combo" href="/catalogo/?combo=combo-volumen" data-catalogo="reco_combo-volumen">Ver Combo Volumen</a>
+              <a class="reco-mas" href="/catalogo/?obj=peso" data-catalogo="reco_peso">Todos los productos</a>
+            </div>
+          </li>
+          <li class="reco">
+            <a class="reco-foto" href="/catalogo/?combo=pareja-cbum" data-catalogo="reco_pareja-cbum" tabindex="-1" aria-hidden="true"><img src="/static/img/combos/combo-pareja-cbum-promo.webp" alt="" width="810" height="1080" loading="lazy" decoding="async"></a>
+            <div>
+              <h3>Quiero más energía</h3>
+              <p>Dos pre-entrenos y creatina, para compartir con quien entrenas. Lleva cafeína.</p>
+              <a class="reco-combo" href="/catalogo/?combo=pareja-cbum" data-catalogo="reco_pareja-cbum">Ver Combo Pareja CBUM</a>
+              <a class="reco-mas" href="/catalogo/?obj=energia" data-catalogo="reco_energia">Todos los productos</a>
+            </div>
+          </li>
+          <li class="reco">
+            <a class="reco-foto" href="/catalogo/?combo=she-fit-completo" data-catalogo="reco_she-fit-completo" tabindex="-1" aria-hidden="true"><img src="/static/img/combos/she-fit-completo-promo-v2.webp" alt="" width="810" height="1080" loading="lazy" decoding="async"></a>
+            <div>
+              <h3>Línea mujer</h3>
+              <p>Proteína, creatina y colágeno. Son de She Fit y BHP.</p>
+              <a class="reco-combo" href="/catalogo/?combo=she-fit-completo" data-catalogo="reco_she-fit-completo">Ver She Fit Completo</a>
+              <a class="reco-mas" href="/catalogo/?obj=mujer" data-catalogo="reco_mujer">Todos los productos</a>
+            </div>
+          </li>
+        </ul>
+      </section>
+
       <!-- COMBOS-HOME:START (no editar a mano: el carrusel sale de content/combos.json) -->
       <!-- COMBOS-HOME:END -->
 
-      <!-- PV-HOME:START (no editar a mano: la sección "Puntos de venta" aparece sola cuando hay puntos en content/puntos-venta.json) -->
-      <!-- PV-HOME:END -->
+      <section id="arma-tu-stack">
+        <div class="stk-banda">
+          <div>
+            <h2>Arma tu stack AMB</h2>
+            <p class="sub">Elige proteína, creatina y pre-entreno de la marca que quieras y ve el total al momento. Si tu mezcla ya existe como combo, te avisamos cuánto ahorras.</p>
+          </div>
+          <a class="btn" href="/catalogo/?stack=1" data-catalogo="stack_inicio">Armar mi stack</a>
+        </div>
+      </section>
 
       <!-- DEST:START inicio (los productos los escribe scripts/build-catalogo.js; sin productos la sección no se ve) -->
       <section id="ofertas" class="dest" hidden>
@@ -223,25 +322,43 @@
       </section>
       <!-- DEST:END -->
 
+      <!-- PV-HOME:START (no editar a mano: la sección "Puntos de venta" aparece sola cuando hay puntos en content/puntos-venta.json) -->
+      <!-- PV-HOME:END -->
+
       <section id="como-comprar">
         <h2>Cómo comprar en línea</h2>
-        <p class="sub">Juntamos los pedidos de lunes a sábado y los pedimos al proveedor el domingo.</p>
+        <p class="sub">Es sobre pedido: eliges, apartas y te damos la fecha en la que llega.</p>
         <div class="steps">
           <div class="step"><b>1 · Elige en el catálogo</b><span>Sueltos o en combo, con precio.</span><a class="step-link" href="/catalogo/" data-catalogo="como_comprar">Ir al catálogo</a></div>
           <div class="step"><b>2 · Mándalo por WhatsApp</b><span>Confirmamos sabores y total. Apartas con 50%; los combos se pagan completos.</span></div>
-          <div class="step"><b>3 · Cerramos el lote el sábado</b><span>El domingo pedimos al proveedor.</span></div>
-          <div class="step"><b>4 · Recíbelo 10–12 días después</b><span data-lote="llega">En persona o a domicilio. Pagas el resto al recibir.</span></div>
+          <div class="step"><b>3 · Lo pedimos para ti</b><span>Te avisamos por WhatsApp cuando llegue.</span></div>
+          <div class="step"><b>4 · Recíbelo en la fecha acordada</b><span data-lote="llega">De 10 a 12 días después del sábado. Puede llegar antes.</span></div>
         </div>
       </section>
 
-      <section id="por-que-amb" class="por-que">
-        <h2>Un negocio local, no una tienda más</h2>
-        <ul class="por-que-lista">
-          <li><b>Te atiende un entrenador.</b> No un call center: alguien que entrena y te dice qué te sirve según tu objetivo.</li>
-          <li><b>Precio directo.</b> Compramos por mayoreo y no pagamos renta de local, y eso se nota en el precio.</li>
-          <li><b>Original o te devolvemos tu dinero.</b> Solo marcas originales. Si un producto no lo es, te regresamos el 100%. <a href="/condiciones/#garantia">Ver garantía</a></li>
-        </ul>
+      <section id="asesoria" class="ases">
+        <div class="ases-foto"><img src="/static/img/asesor-amb.webp" alt="Entrenador de AMB Mind and Body" width="800" height="800" loading="lazy" decoding="async"></div>
+        <div>
+          <h2>Te asesora un entrenador, no un vendedor</h2>
+          <p>Soy Sebastián. Entreno, soy entrenador certificado y atiendo AMB en Matamoros. Cuéntame tu objetivo, qué has tomado y cuánto quieres gastar, y te digo qué te conviene y qué no necesitas.</p>
+          <ul class="ases-lista">
+            <li><b>Original o te devolvemos tu dinero.</b> Solo marcas originales. Si un producto no lo es, te regresamos el 100%. <a href="/condiciones/#garantia">Ver garantía</a></li>
+            <li><b>Llega a tiempo o tú decides.</b> Si tu pedido no llega en la fecha acordada, esperas o te devolvemos tu dinero. <a href="/condiciones/#garantia-entrega">Ver garantía de entrega</a></li>
+            <li><b>Precio directo.</b> Compramos por mayoreo y no pagamos renta de local, y eso se nota en el precio.</li>
+          </ul>
+          <a class="btn wa" href="#" data-msg="Hola, vi su página web y quiero asesoría. Mi objetivo es:" data-wa="asesoria">Contar mi objetivo</a>
+        </div>
       </section>
+
+      <!-- DEST:START nuevos (la lista está en content/destacados.json; las tarjetas las escribe scripts/build-catalogo.js) -->
+      <section id="nuevos" class="dest" hidden>
+        <div class="dest-head">
+          <div><h2>Recién llegados</h2><p class="sub">Lo último que sumamos al catálogo.</p></div>
+          <a class="btn ghost" href="/catalogo/?cat=destacados" data-catalogo="nuevos_ver">Ver destacados</a>
+        </div>
+        <ul class="dest-lista"></ul>
+      </section>
+      <!-- DEST:END -->
 
       <section id="marcas">
         <h2>Marcas disponibles</h2>
@@ -258,6 +375,65 @@
           <li class="brand" style="--h:44px"><a href="/catalogo/?marca=Blackbear" data-catalogo="marca_blackbear" title="Ver Blackbear en el catálogo"><img src="/static/img/marcas/blackbear.webp" alt="Blackbear" width="134" height="120" loading="lazy" decoding="async"></a></li>
           <li class="brand" style="--h:36px"><a href="/catalogo/?marca=Ghost" data-catalogo="marca_ghost" title="Ver Ghost en el catálogo"><img src="/static/img/marcas/ghost.webp" alt="Ghost" width="266" height="120" loading="lazy" decoding="async"></a></li>
         </ul>
+      </section>
+
+      <!-- RESENAS:START (opiniones reales de clientes: se escriben en content/resenas.json; mientras esté vacío no sale nada) -->
+      <!-- RESENAS:END -->
+
+      <section id="resenas">
+        <div class="resena">
+          <div>
+            <h2>¿Ya compraste con nosotros?</h2>
+            <p class="sub">Cuéntanos cómo te fue en Google. Tu reseña ayuda a otras personas de Matamoros a encontrarnos y nos ayuda a mejorar.</p>
+          </div>
+          <div class="resena-actions">
+            <a class="btn" href="/resena" target="_blank" rel="noopener" data-resena="inicio">Dejar reseña en Google</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="preguntas">
+        <h2>Preguntas frecuentes</h2>
+        <details>
+          <summary>¿Dónde atiende AMB Mind and Body?</summary>
+          <p>En Matamoros, Tamaulipas. Los pedidos en línea se hacen en el catálogo y se confirman por WhatsApp. También puedes comprar en persona en nuestros puntos de venta.</p>
+        </details>
+        <details>
+          <summary>¿Cómo hago un pedido?</summary>
+          <p>Arma tu pedido en el <a href="/catalogo/">catálogo</a> y envíalo por WhatsApp desde la misma página. También puedes escribirnos directo y te ayudamos a elegir.</p>
+        </details>
+        <details>
+          <summary>¿Cómo sé que el producto es original?</summary>
+          <p>Solo vendemos marcas originales, compradas a distribuidor. Si un producto que te vendimos no es original, te devolvemos el 100% de tu dinero.</p>
+        </details>
+        <details>
+          <summary>¿Qué suplemento me conviene?</summary>
+          <p>Te orientamos según tu objetivo. Las categorías más comunes son proteína, creatina y pre-entreno.</p>
+        </details>
+        <details>
+          <summary>¿Qué diferencia hay entre proteína, creatina y pre-entreno?</summary>
+          <p>La proteína ayuda a completar tu consumo diario de proteína. La creatina es un suplemento muy estudiado para el rendimiento en ejercicios de alta intensidad. El pre-entreno suele incluir estimulantes como la cafeína, así que revisa siempre la etiqueta.</p>
+        </details>
+        <details>
+          <summary>¿Hacen entregas en Matamoros?</summary>
+          <p>Sí. Recoger en persona no tiene costo y el envío a domicilio cuesta $100, o es gratis en pedidos desde $1,000 si pagas el 100% al pedir. Es sobre pedido: lo que pides de lunes a sábado llega de 10 a 12 días después de ese sábado, y puede llegar antes. Si no llega en la fecha acordada, eliges esperar o te devolvemos tu dinero.</p>
+        </details>
+        <details>
+          <summary>¿Tienen producto para llevar hoy?</summary>
+          <p>El catálogo en línea es sobre pedido. Para el mismo día hay piezas en nuestros puntos de venta: Elevate sportswear (sobre todo pre-entrenos) y Ores Gym - Girls (solo línea mujer). Pregúntanos antes qué queda.</p>
+        </details>
+        <details>
+          <summary>¿Cómo le doy seguimiento a mi pedido?</summary>
+          <p>Al enviar tu pedido se crea tu comprobante con un link. Ábrelo cuando quieras para ver en qué va. Si lo perdiste, escríbenos con tu número de pedido.</p>
+        </details>
+        <details>
+          <summary>¿Tienen promociones?</summary>
+          <p>Sí. Cada semana publicamos ofertas y combos en el catálogo, con el precio ya rebajado.</p>
+        </details>
+        <details>
+          <summary>¿Los suplementos sustituyen a la comida o al médico?</summary>
+          <p>No. Los suplementos no sustituyen una alimentación variada ni el consejo médico. Consulta a un profesional de la salud antes de usarlos.</p>
+        </details>
       </section>
 
       <section id="socios-amb">
@@ -293,55 +469,6 @@
       <!-- Tarjeta de lealtad guardada para más adelante (quitada de la página el 21 dic 2026):
            "3 compras = recompensa · Cada compra suma. Pregunta por tu tarjeta AMB." -->
 
-      <section id="preguntas">
-        <h2>Preguntas frecuentes</h2>
-        <details>
-          <summary>¿Dónde atiende AMB Mind and Body?</summary>
-          <p>En Matamoros, Tamaulipas. Los pedidos en línea se hacen en el catálogo y se confirman por WhatsApp. También puedes comprar en persona en nuestros puntos de venta.</p>
-        </details>
-        <details>
-          <summary>¿Cómo hago un pedido?</summary>
-          <p>Arma tu pedido en el <a href="/catalogo/">catálogo</a> y envíalo por WhatsApp desde la misma página. También puedes escribirnos directo y te ayudamos a elegir.</p>
-        </details>
-        <details>
-          <summary>¿Cómo sé que el producto es original?</summary>
-          <p>Solo vendemos marcas originales, compradas a distribuidor. Si un producto que te vendimos no es original, te devolvemos el 100% de tu dinero.</p>
-        </details>
-        <details>
-          <summary>¿Qué suplemento me conviene?</summary>
-          <p>Te orientamos según tu objetivo. Las categorías más comunes son proteína, creatina y pre-entreno.</p>
-        </details>
-        <details>
-          <summary>¿Qué diferencia hay entre proteína, creatina y pre-entreno?</summary>
-          <p>La proteína ayuda a completar tu consumo diario de proteína. La creatina es un suplemento muy estudiado para el rendimiento en ejercicios de alta intensidad. El pre-entreno suele incluir estimulantes como la cafeína, así que revisa siempre la etiqueta.</p>
-        </details>
-        <details>
-          <summary>¿Hacen entregas en Matamoros?</summary>
-          <p>Sí. Recoger en persona no tiene costo y el envío a domicilio cuesta $100, o es gratis en pedidos desde $1,000 si pagas el 100% al pedir. Tu pedido llega 10 a 12 días después de que cierra el lote del sábado.</p>
-        </details>
-        <details>
-          <summary>¿Tienen promociones?</summary>
-          <p>Sí. Cada semana publicamos ofertas y combos en el catálogo, con el precio ya rebajado.</p>
-        </details>
-        <details>
-          <summary>¿Los suplementos sustituyen a la comida o al médico?</summary>
-          <p>No. Los suplementos no sustituyen una alimentación variada ni el consejo médico. Consulta a un profesional de la salud antes de usarlos.</p>
-        </details>
-      </section>
-
-      <section id="resenas">
-        <div class="resena">
-          <div>
-            <span class="stars" aria-hidden="true">★★★★★</span>
-            <h2>¿Ya compraste con nosotros?</h2>
-            <p class="sub">Cuéntanos cómo te fue en Google. Tu reseña ayuda a otras personas de Matamoros a encontrarnos y nos ayuda a mejorar.</p>
-          </div>
-          <div class="resena-actions">
-            <a class="btn" href="/resena" target="_blank" rel="noopener" data-resena="inicio">Dejar reseña en Google</a>
-          </div>
-        </div>
-      </section>
-
       <section id="contacto">
         <div class="contact">
           <h2>Haz tu pedido</h2>
@@ -354,9 +481,14 @@
   </main>
   <div class="wrap">
     <footer>
+      <nav class="pie" aria-label="Pie de página">
+        <div><b>Comprar</b><a href="/catalogo/">Catálogo</a><a href="/catalogo/?cat=combos">Combos</a><a href="/catalogo/?cat=ofertas">Ofertas</a><a href="/catalogo/?stack=1">Arma tu stack</a><a href="/puntos-de-venta/">Puntos de venta</a></div>
+        <div><b>Productos</b><a href="/productos/proteina/">Proteína</a><a href="/productos/creatina/">Creatina</a><a href="/productos/pre-entreno/">Pre-entreno</a><a href="/productos/suplementos-mujer/">Línea mujer</a></div>
+        <div><b>Ayuda</b><a href="/#como-comprar">Cómo comprar</a><a href="/#preguntas">Preguntas frecuentes</a><a href="#" data-ultimo-pedido hidden>Mi último pedido</a><a href="/condiciones/">Condiciones y garantías</a><a href="/privacidad/">Aviso de privacidad</a></div>
+        <div><b>AMB Mind and Body</b><a class="wa" href="https://wa.me/528683627506" data-msg="Hola, vi su página web y tengo una pregunta." data-wa="pie">WhatsApp 868 362 7506</a><a href="https://www.instagram.com/amb.supps/" target="_blank" rel="noopener">Instagram @amb.supps</a><a href="https://www.facebook.com/share/1ADUdUJB42/" target="_blank" rel="noopener">Facebook</a><a href="/socios/">Socios AMB</a><a href="/contacto/">Contacto</a></div>
+      </nav>
       <p class="nap"><strong>AMB Mind and Body</strong> · Matamoros, Tamaulipas · <a href="https://share.google/hESsYFs37gMSiZta3" target="_blank" rel="noopener" data-perfil="footer">Ver en Google</a></p>
       Los suplementos no sustituyen una alimentación variada ni el consejo médico. Consulta a un profesional de la salud antes de usarlos. Las marcas mencionadas pertenecen a sus respectivos dueños.
-      <p class="credit"><a href="/condiciones/">Condiciones de compra</a> · <a href="/privacidad/">Aviso de privacidad</a> · <a href="/socios/">Socios AMB</a> · <a href="/contacto/">Contacto</a></p>
       <p class="credit">Powered by <a href="https://undefinedindex.com.mx/" target="_blank" rel="noopener">Undefined Index</a></p>
     </footer>
   </div>

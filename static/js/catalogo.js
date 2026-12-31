@@ -215,11 +215,26 @@
   };
   // Bebidas listas y galletas: el proveedor las vende por paquete; se dice en la presentación para que no parezca precio por pieza
   function presDe(marca, nombre, pres, precio) {
-    var paquete = /\brtd\b/i.test(nombre) || (/^my cookie dealer$/i.test(nombre) && precio > 300);
-    return paquete && !/pack|paquete/i.test(pres) ? "Paquete" + (pres ? " · " + pres : "") : pres;
+    var t = pres ? " · " + pres : "";
+    if (/^my cookie dealer$/i.test(nombre)) return (precio > 300 ? "Caja de 12" : "1 galleta") + t;
+    if (!/\brtd\b/i.test(nombre) || /pack|paquete/i.test(pres)) return pres;
+    // Confirmado en la lista del proveedor (12PK). Los demás dicen solo "Paquete" hasta saber cuántas piezas traen.
+    var doce = /^(cellucor\|c4 (energy|smart.*|clear protein)|ghost\|energy|raw nutrition\|bum (energy|thavage)) rtd$/i.test(marca + "|" + nombre);
+    return (doce ? "12 piezas" : "Paquete") + t;
+  }
+  // Nombre para mostrar: la lista del proveedor viene abreviada ("Gold Std", "PWO"). Solo cambia lo que se lee en la página;
+  // el pedido, los códigos y las claves "marca|producto" siguen usando el nombre original. La usa también scripts/build-catalogo.js.
+  function bonito(marca, nombre) {
+    var n = String(nombre || "");
+    if (/^bucked up$/i.test(marca)) n = n.replace(/^up\s+/i, "");
+    [[/\bgold std\b/i, "Gold Standard"], [/\bpre-work(out)?\b/i, "Pre-Workout"], [/\bpwo\b/i, "Pre-Workout"], [/\bcbum\b/i, "CBUM"], [/\bbcaa\b/i, "BCAA"],
+      [/\bwoke af\b/i, "Woke AF"], [/\bbamf\b/i, "BAMF"], [/\bevp\b/i, "EVP"], [/\bxl\b/i, "XL"], [/\bcla\b/i, "CLA"], [/\brtd\b/i, "(lista para tomar)"], [/\bhmb\b/i, "HMB"], [/\batp\b/i, "ATP"],
+      [/\bcolageno\b/gi, "Colágeno"], [/\bpeptidos\b/gi, "Péptidos"], [/\s*\+\s*/g, " + "], [/\bunflavored\b/i, "sin sabor"], [/\bfunnel clasic\b/i, "Funnel Classic"]
+    ].forEach(function (r) { n = n.replace(r[0], r[1]); });
+    return n.trim();
   }
   // Errores de dedo en los sabores de la lista del proveedor (solo cambia lo que se lee; el código es el mismo)
-  var ERRATAS = [[/sheer ?bet/gi, "Sherbet"], [/\bmapple\b/gi, "Maple"], [/\bstrawbery\b/gi, "Strawberry"], [/\bcapuccino\b/gi, "Cappuccino"], [/´/g, "'"], [/\bcoffe\b/gi, "Coffee"],
+  var ERRATAS = [[/sheer ?bet/gi, "Sherbet"], [/\bshort cake\b/gi, "Shortcake"], [/\bmapple\b/gi, "Maple"], [/\bstrawbery\b/gi, "Strawberry"], [/\bcapuccino\b/gi, "Cappuccino"], [/´/g, "'"], [/\bcoffe\b/gi, "Coffee"],
     [/\bpupm n\b/gi, "Pump N"], [/\bwharheads\b/gi, "Warheads"], [/\bstufff\b/gi, "Stuff"], [/\blimade\b/gi, "Limeade"], [/\bmagnecio\b/gi, "Magnesio"], [/^\/\s*/, ""]];
   function sinErratas(s) { ERRATAS.forEach(function (e) { s = s.replace(e[0], e[1]); }); return s; }
   function limpiarProveedor(meta, filas) {
@@ -345,7 +360,8 @@
       g.conFoto = g.vars.some(function (v) { return v.foto; }) ? 0 : 1;
       g.top = MARCAS_TOP.indexOf(g.marca); if (g.top < 0) g.top = 99;
       g.linea = (g.marca + "|" + g.nombre).toLowerCase();
-      g.texto = sinAcentos((g.marca + " " + g.nombre + " " + g.presList.join(" ") + " " + g.cat + " " + g.vars.map(function (v) { return v.sabor + " " + (v.nota || ""); }).join(" ")).toLowerCase());
+      g.texto = textoBusqueda(g.marca + " " + g.nombre + " " + bonito(g.marca, g.nombre) + " " + g.presList.join(" ") + " " + g.cat + " " + g.vars.map(function (v) { return v.sabor + " " + (v.nota || ""); }).join(" "));
+      g.objetivos = objetivosDe(g);
       return g;
     }).sort(function (a, b) {
       var ca = ORDEN_CAT.indexOf(a.cat), cb = ORDEN_CAT.indexOf(b.cat);
@@ -356,6 +372,69 @@
   }
 
   function sinAcentos(s) { return s.normalize ? s.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : s; }
+
+  /* ---------- buscador: otras formas de escribir lo mismo ---------- */
+  // Si el texto del producto coincide con lo de la izquierda, también se encuentra con las palabras de la derecha
+  var ALIAS = [
+    [/gold std/, "gold standard"],
+    [/\bmass\b|gainer/, "ganador de peso ganar masa volumen subir"],
+    [/she fit|wom[ae]n|mujer|inositol|up babe/, "mujer mujeres dama femenino"],
+    [/preentreno|pre-?work|\bpwo\b/, "pre entreno pre-entreno preworkout pre workout"],
+    [/quemador/, "quemador de grasa"],
+    [/cbum/, "chris bumstead"],
+    [/protein/, "proteina"],
+    [/creatine/, "creatina"]
+  ];
+  var RE_VACIAS = /^(de|del|la|el|los|las|para|con|y|un|una)$/;
+  function textoBusqueda(s) {
+    var t = sinAcentos(String(s).toLowerCase());
+    ALIAS.forEach(function (a) { if (a[0].test(t)) t += " " + a[1]; });
+    return t + " " + t.replace(/[^a-z0-9]+/g, ""); // al final va todo pegado: "iso100" encuentra "ISO 100"
+  }
+  function palabrasDe(q) {
+    var p = sinAcentos(String(q).toLowerCase().trim()).split(/\s+/).filter(Boolean), utiles = p.filter(function (x) { return !RE_VACIAS.test(x); });
+    return utiles.length ? utiles : p;
+  }
+  // Letras de diferencia entre dos palabras (se detiene al pasar de max)
+  function distancia(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var ant = [], i, j;
+    for (j = 0; j <= b.length; j++) ant[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var fila = [i];
+      for (j = 1; j <= b.length; j++) fila[j] = Math.min(ant[j] + 1, fila[j - 1] + 1, ant[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      ant = fila;
+    }
+    return ant[b.length];
+  }
+  // parecido = true acepta errores de dedo ("dimatize", "psicotic"); solo se usa si la búsqueda normal no encuentra nada
+  function coincide(texto, palabras, parecido) {
+    return palabras.every(function (p) {
+      if (texto.indexOf(p) >= 0) return true;
+      if (!parecido || p.length < 5) return false;
+      var max = p.length >= 7 ? 2 : 1;
+      return texto.split(/[^a-z0-9]+/).some(function (t) { return t.charAt(0) === p.charAt(0) && distancia(p, t, max) <= max; });
+    });
+  }
+
+  /* ---------- objetivos: para qué lo busca el cliente ---------- */
+  // Se decide por la categoría y el nombre del producto; no promete resultados. "id" es lo que va en la dirección (?obj=musculo).
+  var RE_PESO = /\bmass\b|gainer|full carb/i, RE_AISLADA = /\biso|itholate|clear|hydro whey/i, RE_MUJER = /she fit|wom[ae]n|mujer|inositol|up babe/i;
+  var OBJETIVOS = [
+    { id: "musculo", nombre: "Ganar músculo", va: function (g) { return (g.cat === "Proteínas" && !RE_PESO.test(g.nombre)) || g.cat === "Creatinas"; } },
+    { id: "peso", nombre: "Subir de peso", va: function (g) { return g.cat === "Proteínas" && RE_PESO.test(g.nombre); } },
+    { id: "energia", nombre: "Energía para entrenar", va: function (g) { return (g.cat === "Preentrenos" && !/stim free/i.test(g.nombre)) || /energy.* rtd/i.test(g.nombre); } },
+    { id: "definicion", nombre: "Definición", va: function (g) { return g.cat === "Quemadores" || (g.cat === "Proteínas" && RE_AISLADA.test(g.nombre)); } },
+    { id: "recuperacion", nombre: "Hidratación y recuperación", va: function (g) { return g.cat === "Aminoácidos"; } },
+    { id: "mujer", nombre: "Línea mujer", va: function (g) { return RE_MUJER.test(g.nombre); } },
+    { id: "salud", nombre: "Salud y bienestar", va: function (g) { return g.cat === "Vitaminas y salud"; } }
+  ];
+  function objetivosDe(g) { return OBJETIVOS.filter(function (o) { return o.va(g); }).map(function (o) { return o.id; }); }
+  var PRECIOS = [["0-400", "Hasta $400"], ["400-700", "$400 a $700"], ["700-1000", "$700 a $1,000"], ["1000-", "Más de $1,000"]];
+  function enPrecio(n) { if (!PRECIO) return true; var r = PRECIO.split("-"); return n >= Number(r[0]) && (!r[1] || n <= Number(r[1])); }
+  var ORDENES = [["", "Recomendados"], ["precio", "Menor precio"], ["-precio", "Mayor precio"], ["ahorro", "Mayor ahorro"]];
+  var OBJ = "", PRECIO = "", DISP = "", ORDEN = "";
+  function valido(lista, v) { return lista.some(function (x) { return (x.id || x[0]) === v; }) ? v : ""; }
 
   /* ---------- estado de la página ---------- */
   var DATA = null, GRUPOS = [], IDX = {}, FILTRO = "Todos", Q = "", MARCA = "", INMEDIATA = false, LIMITE = POR_PAGINA, LISTO = false, PROV = null;
@@ -426,6 +505,8 @@
     var sel = g.vars.filter(function (v) { return v.precio === g.desde; })[0] || g.vars[0];
     // en Ofertas arranca en el sabor con más descuento
     if (FILTRO === OFERTAS && g.oferta) sel = g.vars.filter(function (v) { return v.oferta; }).sort(function (a, b) { return ((b.antes || 0) - b.precio) - ((a.antes || 0) - a.precio); })[0] || sel;
+    // Con varias opciones, el cliente elige antes de agregar (en Ofertas ya viene elegido el sabor rebajado que se anuncia)
+    var elegido = g.vars.length === 1 || (FILTRO === OFERTAS && sel.oferta);
     var alt = (g.marca ? g.marca + " " : "") + g.nombre;
     var fotoBox = imagen(sel.foto || (g.vars.filter(function (v) { return v.foto; })[0] || {}).foto, g);
     var abrirFoto = el("a", "cat-abrir");
@@ -440,14 +521,14 @@
     top.appendChild(el("span", "k", g.marca || g.cat));
     var b = g.outlet ? el("span", "cat-badge warn", "Outlet") : sel.oferta ? el("span", "cat-badge oferta", "Oferta") : badge(sel.estado); top.appendChild(b);
     body.appendChild(top);
-    var h3 = el("h3"), aNom = el("a", "cat-nombre", g.nombre);
+    var h3 = el("h3"), aNom = el("a", "cat-nombre", bonito(g.marca, g.nombre));
     aNom.href = urlFicha(sel.sku);
     h3.appendChild(aNom);
     body.appendChild(h3);
     function verFicha(e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // abrir en pestaña nueva
       e.preventDefault();
-      abrirFicha(sel.sku);
+      abrirFicha(sel.sku, false, false, !elegido);
     }
     abrirFoto.addEventListener("click", verFicha);
     aNom.addEventListener("click", verFicha);
@@ -458,12 +539,17 @@
       var lab = el("label", "cat-sabor");
       lab.appendChild(el("span", "sr-only", "Sabor de " + alt));
       saborSel = el("select");
+      if (!elegido) {
+        var haySabor = g.vars.some(function (x) { return x.sabor !== sel.sabor; }), hayTam = g.presList.length > 1;
+        var o0 = el("option", null, "Elige " + (haySabor && hayTam ? "sabor y tamaño" : hayTam ? "tamaño" : "sabor") + "…");
+        o0.value = ""; o0.disabled = true; saborSel.appendChild(o0);
+      }
       g.vars.forEach(function (v) {
         var o = el("option", null, [v.pres, v.sabor || (g.vars.some(function (x) { return x.sabor; }) ? "Sin sabor" : "")].filter(Boolean).join(" · ") + (v.estado !== "Disponible" && !(SOLO_PROVEEDOR && v.estado === "Bajo pedido") ? " · " + v.estado : ""));
         o.value = v.sku;
         saborSel.appendChild(o);
       });
-      saborSel.value = sel.sku;
+      saborSel.value = elegido ? sel.sku : "";
       lab.appendChild(saborSel);
       body.appendChild(lab);
     } else {
@@ -481,8 +567,10 @@
     card.appendChild(body);
 
     function pintar() {
-      precio.textContent = sel.precio ? money(sel.precio) : "Precio por WhatsApp";
+      precio.textContent = sel.precio ? (!elegido && g.varios ? "Desde " : "") + money(sel.precio) : "Precio por WhatsApp";
       if (sel.antes) { precio.appendChild(document.createTextNode(" ")); var tach = el("s", null, money(sel.antes)); tach.setAttribute("aria-label", "antes " + money(sel.antes)); precio.appendChild(tach); }
+      // La foto puede ser de otro tamaño: el precio siempre dice de cuál es
+      if (sel.precio && sel.pres && g.presList.length > 1) precio.appendChild(el("small", "cat-tam", sel.pres));
       precio.classList.toggle("sin-precio", !sel.precio);
       var nb = g.outlet ? el("span", "cat-badge warn", "Outlet") : sel.oferta ? el("span", "cat-badge oferta", "Oferta") : badge(sel.estado); top.replaceChild(nb, top.lastChild);
       if (sel.foto) {
@@ -490,21 +578,23 @@
         if (img) { if (img.getAttribute("src") !== sel.foto) img.src = sel.foto; }
         else { var nuevo = imagen(sel.foto, g); abrirFoto.replaceChild(nuevo, fotoBox); fotoBox = nuevo; }
       }
-      var q = cart[sel.sku] || 0;
+      var q = elegido ? cart[sel.sku] || 0 : 0;
       abrirFoto.href = aNom.href = urlFicha(sel.sku);
       if (!sel.precio) { btn.textContent = "Preguntar"; }
-      else { btn.textContent = q ? "✓ " + q : "Agregar"; }
+      else { btn.textContent = !elegido ? "Elegir" : q ? "✓ " + q : "Agregar"; }
       btn.classList.toggle("en-pedido", q > 0);
       btn.setAttribute("aria-label", (sel.precio ? "Agregar al pedido: " : "Preguntar precio por WhatsApp: ") + alt + (sel.sabor ? " sabor " + sel.sabor : "") + (q ? " (llevas " + q + ")" : ""));
+      if (sel.precio && !elegido) { btn.setAttribute("aria-label", "Elegir opción de " + alt); btn.title = "Elige una opción para agregarla"; return; }
       btn.title = sel.precio ? (q ? "Llevas " + q + " · toca para agregar otro" : "Agregar al pedido") : "Preguntar precio";
     }
-    if (saborSel) saborSel.addEventListener("change", function () { sel = IDX[saborSel.value] || g.vars[0]; pintar(); });
+    if (saborSel) saborSel.addEventListener("change", function () { if (!IDX[saborSel.value]) return; sel = IDX[saborSel.value]; elegido = true; pintar(); });
     btn.addEventListener("click", function () {
       if (!sel.precio) {
         window.open(waLink("Hola, vi el catálogo de su página web. ¿Qué precio tiene " + nombreItem(sel) + "?"), "_blank", "noopener");
         track("whatsapp_click", { wa_origen: "catalogo_preguntar", link_text: nombreItem(sel), link_url: "wa.me" });
         return;
       }
+      if (!elegido) { abrirFicha(sel.sku, false, false, true); return; }
       agregar(sel.sku);
       track("catalogo_agregar", { sku: sel.sku, producto: nombreItem(sel), precio: sel.precio });
       pintar();
@@ -572,7 +662,8 @@
 
   /* ---------- links directos: /catalogo/?cat=Creatinas&marca=Raw Nutrition&q=cbum ---------- */
   var URL_INICIAL = (function () {
-    try { var p = new URLSearchParams(location.search); return { cat: p.get("cat") || "", marca: p.get("marca") || "", q: p.get("q") || "", p: p.get("p") || "", combo: p.get("combo") || "" }; }
+    try { var p = new URLSearchParams(location.search); return { cat: p.get("cat") || "", marca: p.get("marca") || "", q: p.get("q") || "", p: p.get("p") || "", combo: p.get("combo") || "",
+      obj: p.get("obj") || "", precio: p.get("precio") || "", disp: p.get("disp") || "", orden: p.get("orden") || "", stack: p.has("stack"), pedido: p.has("pedido") }; }
     catch (e) { return { cat: "", marca: "", q: "", p: "", combo: "" }; }
   })();
   var URL_APLICADA = false;
@@ -584,6 +675,8 @@
       var c = clave(URL_INICIAL.cat), cats = [DESTACADOS, OFERTAS].concat(GRUPOS.map(function (g) { return g.cat; })).concat(DATA.combos.length ? ["Combos"] : []);
       for (var i = 0; i < cats.length; i++) if (clave(cats[i]) === c) { FILTRO = cats[i]; break; }
     }
+    OBJ = valido(OBJETIVOS, URL_INICIAL.obj); PRECIO = valido(PRECIOS, URL_INICIAL.precio); ORDEN = valido(ORDENES, URL_INICIAL.orden);
+    DISP = /^(hoy|pedido)$/.test(URL_INICIAL.disp || "") ? URL_INICIAL.disp : "";
     if (URL_INICIAL.marca) {
       var m = clave(URL_INICIAL.marca);
       for (var j = 0; j < GRUPOS.length; j++) if (clave(GRUPOS[j].marca) === m) { MARCA = GRUPOS[j].marca; break; }
@@ -595,6 +688,10 @@
     var p = [];
     if (FILTRO !== "Todos") p.push("cat=" + encodeURIComponent(FILTRO === DESTACADOS ? "destacados" : FILTRO === OFERTAS ? "ofertas" : FILTRO));
     if (MARCA) p.push("marca=" + encodeURIComponent(MARCA));
+    if (OBJ) p.push("obj=" + OBJ);
+    if (PRECIO) p.push("precio=" + PRECIO);
+    if (DISP) p.push("disp=" + DISP);
+    if (ORDEN) p.push("orden=" + ORDEN);
     if (Q.trim()) p.push("q=" + encodeURIComponent(Q.trim()));
     if (FICHA_SKU) p.push("p=" + encodeURIComponent(codigoItem(FICHA_SKU)));
     if (COMBO_ID) p.push("combo=" + encodeURIComponent(COMBO_ID.replace(/^combo:/, "")));
@@ -615,7 +712,7 @@
     if (DATA.combos.length) cats.splice(cats.indexOf(DESTACADOS) >= 0 ? cats.indexOf(DESTACADOS) + 1 : 1, 0, "Combos");
     var nOfertas = GRUPOS.filter(function (g) { return g.oferta; }).length;
     if (nOfertas) cats.splice(1, 0, OFERTAS);
-    marcas();
+    marcas(); filtros();
     if (cats.indexOf(FILTRO) < 0) FILTRO = "Todos";
     cats.forEach(function (c) {
       var b = el("button", "chip cat-chip" + (c === OFERTAS ? " cat-chip-oferta" : ""), ETIQUETA_CAT[c] || c);
@@ -643,6 +740,41 @@
     box.classList.toggle("hay-antes", box.scrollLeft > 4);
   }
 
+  // Objetivo, precio, disponibilidad y orden. En celular van plegados detrás del botón "Filtros".
+  function opciones(id, lista, actual, primera) {
+    var s = $(id); if (!s) return;
+    s.textContent = "";
+    if (primera) { var o0 = el("option", null, primera); o0.value = ""; s.appendChild(o0); }
+    lista.forEach(function (x) { var o = el("option", null, x.nombre || x[1]); o.value = x.id || x[0]; s.appendChild(o); });
+    s.value = actual;
+    s.classList.toggle("activo", !!actual);
+  }
+  function filtros() {
+    opciones("cat-obj", OBJETIVOS.filter(function (o) { return GRUPOS.some(function (g) { return g.objetivos.indexOf(o.id) >= 0; }); }), OBJ, "Objetivo");
+    opciones("cat-precio", PRECIOS, PRECIO, "Precio");
+    opciones("cat-disp", [["pedido", "Sobre pedido"], ["hoy", "Para llevar hoy"]], DISP, "Disponibilidad");
+    opciones("cat-orden", ORDENES, ORDEN);
+    var sm = $("cat-marca"); if (sm) sm.classList.toggle("activo", !!MARCA);
+    var n = [OBJ, MARCA, PRECIO, DISP].filter(Boolean).length, b = $("cat-filtros-btn"), q = $("cat-quitar");
+    if (b) b.textContent = "Filtros" + (n ? " (" + n + ")" : "");
+    if (q) q.hidden = !n;
+  }
+  function quitarFiltros() { OBJ = MARCA = PRECIO = DISP = ""; }
+  function iniciarFiltros() {
+    [["cat-obj", function (v) { OBJ = v; }], ["cat-precio", function (v) { PRECIO = v; }], ["cat-disp", function (v) { DISP = v; }], ["cat-orden", function (v) { ORDEN = v; }]].forEach(function (x) {
+      var s = $(x[0]); if (!s) return;
+      s.addEventListener("change", function () {
+        x[1](s.value);
+        track("catalogo_filtro", { filtro: x[0].slice(4), valor: s.value });
+        if (DATA) { filtros(); pintarGrid(); }
+      });
+    });
+    var b = $("cat-filtros-btn"), caja = $("cat-filtros");
+    if (b && caja) b.addEventListener("click", function () { var a = caja.classList.toggle("abierto"); b.setAttribute("aria-expanded", String(a)); });
+    var q = $("cat-quitar");
+    if (q) q.addEventListener("click", function () { quitarFiltros(); chips(); pintarGrid(); });
+  }
+
   function marcas() {
     var sel = $("cat-marca");
     if (!sel) return;
@@ -663,19 +795,28 @@
     grid.removeAttribute("aria-busy");
     if (!mantener) { LIMITE = POR_PAGINA; escribirURL(); }
     var q = sinAcentos(Q.toLowerCase().trim());
-    var palabras = q.split(/\s+/).filter(Boolean);
+    var palabras = palabrasDe(Q);
+    function textoCombo(k) { return k.texto || (k.texto = textoBusqueda(k.nombre + " " + (k.marca || "") + " " + k.incluye)); }
+    // Si nada coincide tal cual, se aceptan errores de dedo
+    var parecido = palabras.length > 0 && !GRUPOS.concat(OCULTOS).some(function (g) { return coincide(g.texto, palabras); }) && !DATA.combos.some(function (k) { return coincide(textoCombo(k), palabras); });
     var lista = GRUPOS.filter(function (g) {
       if (FILTRO === "Combos") return false;
       if (FILTRO === DESTACADOS) { if (g.conFoto) return false; }
       else if (FILTRO === OFERTAS) { if (!g.oferta) return false; }
       else if (FILTRO !== "Todos" && g.cat !== FILTRO) return false;
       if (MARCA && g.marca !== MARCA) return false;
+      if (OBJ && g.objetivos.indexOf(OBJ) < 0) return false;
+      if (!enPrecio(g.desde)) return false;
+      if (DISP === "hoy" && g.mejor >= ORDEN_ESTADO["Bajo pedido"]) return false;
+      if (DISP === "pedido" && g.mejor < ORDEN_ESTADO["Bajo pedido"]) return false;
       if (INMEDIATA && g.mejor >= ORDEN_ESTADO["Bajo pedido"]) return false;
-      for (var i = 0; i < palabras.length; i++) if (g.texto.indexOf(palabras[i]) < 0) return false;
-      return true;
+      return coincide(g.texto, palabras, parecido);
     });
     if (FILTRO === OFERTAS) lista.sort(function (a, b) { return (b.ahorro - a.ahorro) || (a.top - b.top); });
     if (FILTRO === DESTACADOS) lista.sort(function (a, b) { return (a.top - b.top) || (ORDEN_CAT.indexOf(a.cat) - ORDEN_CAT.indexOf(b.cat)); });
+    if (ORDEN === "precio") lista.sort(function (a, b) { return a.desde - b.desde; });
+    if (ORDEN === "-precio") lista.sort(function (a, b) { return b.desde - a.desde; });
+    if (ORDEN === "ahorro") lista.sort(function (a, b) { return b.ahorro - a.ahorro; });
     lista.slice(0, LIMITE).forEach(function (g) { grid.appendChild(tarjetaProducto(g)); });
     var mas = $("cat-mas");
     if (mas) {
@@ -684,19 +825,17 @@
       mas.textContent = "Ver más productos (" + faltan.toLocaleString("es-MX") + ")";
     }
     var res = $("cat-resultados");
-    if (res) res.textContent = lista.length && (Q.trim() || MARCA || FILTRO !== "Todos" || INMEDIATA) ? plural(lista.length, "producto", "productos") + " con estos filtros" : "";
+    if (res) res.textContent = lista.length && (Q.trim() || MARCA || OBJ || PRECIO || DISP || FILTRO !== "Todos" || INMEDIATA) ? plural(lista.length, "producto", "productos") + " con estos filtros" : "";
 
     var cs = $("combos"), cg = $("combo-grid");
     cg.textContent = "";
     var combos = DATA.combos.filter(function (k) {
       if (FILTRO !== "Todos" && FILTRO !== "Combos") return false;
-      if (MARCA) return false;
-      var t = sinAcentos((k.nombre + " " + k.incluye).toLowerCase());
-      for (var i = 0; i < palabras.length; i++) if (t.indexOf(palabras[i]) < 0) return false;
-      return true;
+      if (MARCA || OBJ || DISP === "hoy" || !enPrecio(k.precio)) return false;
+      return coincide(textoCombo(k), palabras, parecido);
     });
     var todosCombos = combos.length;
-    if (FILTRO === "Todos" && !palabras.length) {
+    if (FILTRO === "Todos" && !palabras.length && !PRECIO) {
       var dest = combos.filter(function (k) { return k.destacado; });
       if (dest.length) combos = dest;
     }
@@ -711,8 +850,7 @@
     grid.hidden = FILTRO === "Combos";
     // ¿Lo que busca está en la lista completa del proveedor aunque no se muestre? Se lo ofrecemos.
     var extra = !palabras.length ? [] : OCULTOS.filter(function (g) {
-      for (var i = 0; i < palabras.length; i++) if (g.texto.indexOf(palabras[i]) < 0) return false;
-      return true;
+      return coincide(g.texto, palabras, parecido);
     });
     if (extra.length && lista.length) {
       var aviso = el("div", "cat-extra");
@@ -723,7 +861,8 @@
       aviso.appendChild(w);
       grid.appendChild(aviso);
     }
-    if (!lista.length && !combos.length) {
+    var hoy = $("cat-hoy"); if (hoy) hoy.hidden = DISP !== "hoy";
+    if (!lista.length && !combos.length && DISP !== "hoy") {
       grid.hidden = false;
       var vacio = el("div", "cat-vacio");
       vacio.appendChild(el("p", null, extra.length
@@ -770,7 +909,7 @@
       li.appendChild(info); return li;
     }
     info.appendChild(el("p", "cmbf-tipo", (v.cat || "").replace(/s$/, "") + (v.marca ? " · " + v.marca : "")));
-    info.appendChild(el("p", "cmbf-n", (g && g.nombre) || v.nombre));
+    info.appendChild(el("p", "cmbf-n", bonito(v.marca, v.nombre)));
     var datos = el("ul", "cmbf-datos");
     if (v.pres) datos.appendChild(el("li", null, "Presentación: " + v.pres));
     var sabores = [];
@@ -785,7 +924,7 @@
     if (DESC[v.cat]) info.appendChild(el("p", "cmbf-desc", primeraFrase(DESC[v.cat])));
     if (g && grupoDe(sku)) {
       var b = el("button", "cmbf-verp", "Ver producto →"); b.type = "button";
-      b.addEventListener("click", function () { cerrarCombo(true); abrirFicha(sku); });
+      b.addEventListener("click", function () { cerrarCombo(true); abrirFicha(sku, false, false, true); });
       info.appendChild(b);
     }
     li.appendChild(info);
@@ -801,7 +940,7 @@
     var pr = $("cmbf-precio"); pr.textContent = money(k.precio);
     if (k.lista > k.precio) { pr.appendChild(document.createTextNode(" ")); pr.appendChild(el("s", null, money(k.lista))); }
     $("cmbf-ahorro").textContent = k.lista > k.precio ? "Ahorras " + money(k.lista - k.precio) + " (−" + Math.round((1 - k.precio / k.lista) * 100) + "%) contra comprarlos por separado." : "";
-    $("cmbf-llega").textContent = "Producto original · llega " + llegaCuando() + " si pides antes del cierre (" + loteCuando() + ") · se paga completo al pedir. Los sabores los eliges en tu pedido.";
+    $("cmbf-llega").textContent = "Producto original · " + sobrePedido() + " Se paga completo al pedir. Los sabores los eliges en tu pedido.";
     $("cmbf-wa").href = waLink("Hola, me interesa el " + k.nombre + " (" + money(k.precio) + "). ¿Qué sabores tienen disponibles?");
     var ol = $("cmbf-lista"); ol.textContent = "";
     var codes = k.codigos && k.codigos.length ? k.codigos : String(k.incluye || "").split("+").map(function () { return ""; });
@@ -852,6 +991,7 @@
   }
 
   /* ---------- ficha del producto (se abre al tocar la foto o el nombre) ---------- */
+  var FICHA_FALTA = false; // falta elegir el sabor
   var FICHA_SKU = "", FICHA_Q = 1, FICHA_EMPUJO = false;
   function urlFicha(sku) { return "/catalogo/?p=" + encodeURIComponent(codigoItem(sku)); }
   function grupoDe(sku) {
@@ -938,10 +1078,12 @@
     return mes >= 1 && mes <= 12 ? MESES[mes - 1] + " de " + (m[2].length === 2 ? "20" + m[2] : m[2]) : "";
   }
   function descripcion(g, v) {
-    var base = [g.marca, g.nombre].filter(Boolean).join(" ") + (v.pres ? ", presentación de " + v.pres : "") + ".";
-    var sab = g.vars.filter(function (x) { return x.sabor; }).length;
+    var base = [g.marca, bonito(g.marca, g.nombre)].filter(Boolean).join(" ") + (v.pres ? ", presentación de " + v.pres : "") + ".";
+    var unicos = {}; g.vars.forEach(function (x) { if (x.sabor) unicos[x.sabor.toLowerCase()] = 1; });
+    var sab = Object.keys(unicos).length; // sabores distintos, no sabor x tamaño
     var extra = sab > 1 ? " Disponible en " + sab + " sabores." : "";
     if (/^Paquete/.test(v.pres)) extra += " El precio es por paquete, no por pieza: pregúntanos cuántas piezas trae.";
+    else if (/^(12 piezas|Caja de 12)/.test(v.pres)) extra += " El precio es por las 12 piezas.";
     return base + " " + (DESC[g.cat] || "Producto original de marca reconocida.") + extra;
   }
   // Puntaje para elegir recomendaciones: con foto, marca conocida y precio parecido salen primero
@@ -982,14 +1124,14 @@
     a.appendChild(imagen((g.vars.filter(function (x) { return x.foto; })[0] || {}).foto, g));
     var t = el("span", "mini-txt");
     t.appendChild(el("span", "mini-marca", g.marca || g.cat));
-    t.appendChild(el("span", "mini-nombre", g.nombre + (g.pres ? " · " + g.pres : "")));
+    t.appendChild(el("span", "mini-nombre", bonito(g.marca, g.nombre) + (g.pres ? " · " + g.pres : "")));
     t.appendChild(el("b", "mini-precio", g.desde ? (g.varios ? "Desde " : "") + money(g.desde) : "Pregunta"));
     a.appendChild(t);
     a.addEventListener("click", function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       track("catalogo_recomendacion", { desde: FICHA_SKU, hacia: v.sku });
-      abrirFicha(v.sku);
+      abrirFicha(v.sku, false, false, true);
       var sc = document.querySelector("#ficha .ficha-scroll"); if (sc) sc.scrollTop = 0;
     });
     return a;
@@ -997,7 +1139,7 @@
   function pintarFicha() {
     var v = IDX[FICHA_SKU], g = v && grupoDe(FICHA_SKU);
     if (!g) return;
-    var nombreCompleto = [g.marca, g.nombre].filter(Boolean).join(" ");
+    var nombreCompleto = [g.marca, bonito(g.marca, g.nombre)].filter(Boolean).join(" ");
     var catA = $("ficha-cat");
     catA.textContent = g.cat;
     catA.setAttribute("data-ficha-cat", g.cat);
@@ -1005,7 +1147,7 @@
     var fb = $("ficha-foto"); fb.textContent = "";
     fb.appendChild(imagen(v.foto || (g.vars.filter(function (x) { return x.foto; })[0] || {}).foto, g));
     $("ficha-marca").textContent = g.marca || "";
-    $("ficha-nombre").textContent = g.nombre;
+    $("ficha-nombre").textContent = bonito(g.marca, g.nombre);
     var fp = $("ficha-precio"); fp.textContent = v.precio ? money(v.precio) : "Precio por WhatsApp";
     if (v.antes) { fp.appendChild(document.createTextNode(" ")); fp.appendChild(el("s", null, money(v.antes))); fp.appendChild(el("span", "ficha-ahorro", "Oferta · ahorras " + money(v.antes - v.precio))); }
 
@@ -1021,7 +1163,7 @@
         if (pr === v.pres) return;
         var deEse = g.vars.filter(function (x) { return x.pres === pr; });
         var mismo = deEse.filter(function (x) { return x.sabor === v.sabor; })[0];
-        abrirFicha((mismo || deEse[0]).sku, true);
+        abrirFicha((mismo || deEse[0]).sku, true, false, FICHA_FALTA || !mismo);
       });
       pb.appendChild(b);
     });
@@ -1029,17 +1171,21 @@
     var sw = $("ficha-sabor-wrap"), ss = $("ficha-sabor");
     var sabores = g.vars.filter(function (x) { return x.pres === v.pres; });
     ss.textContent = "";
-    sw.hidden = sabores.length < 2;
+    sw.hidden = !sabores.some(function (x) { return x.sabor; }); // también se ve cuando solo hay uno
+    sw.classList.toggle("falta", FICHA_FALTA);
+    if (FICHA_FALTA) { var o0 = el("option", null, "Elige sabor…"); o0.value = ""; o0.disabled = true; ss.appendChild(o0); }
     sabores.forEach(function (x) { var o = el("option", null, x.sabor || "Sin sabor"); o.value = x.sku; ss.appendChild(o); });
-    ss.value = v.sku;
+    ss.value = FICHA_FALTA ? "" : v.sku;
 
     var q = cart[v.sku] || 0;
     $("ficha-q").textContent = String(FICHA_Q);
     var add = $("ficha-add");
-    add.textContent = v.precio ? (q ? "Agregar otro (llevas " + q + ")" : "Agregar al pedido") : "Preguntar precio por WhatsApp";
-    $("ficha-llega").textContent = v.precio ? "Producto original · llega " + llegaCuando() + " si pides antes del cierre (" + loteCuando() + ") · se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo." + (cadDe(v) ? " Caduca en " + cadDe(v) + "." : "") : "";
+    add.textContent = v.precio ? (FICHA_FALTA ? "Elige un sabor" : q ? "Agregar otro (llevas " + q + ")" : "Agregar al pedido") : "Preguntar precio por WhatsApp";
+    $("ficha-llega").textContent = v.precio ? "Producto original · " + sobrePedido() + " Se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo." + (cadDe(v) ? " Caduca en " + cadDe(v) + "." : "") : "";
     $("ficha-desc").textContent = descripcion(g, v);
-    $("ficha-asesor").href = waLink("Hola, estoy viendo " + nombreItem(v) + " en su página. ¿Me ayudas a saber si me conviene para mi objetivo?");
+    $("ficha-asesor").href = waLink("Hola, estoy viendo " + (FICHA_FALTA ? [v.marca, v.nombre, v.pres].filter(Boolean).join(" ") : nombreItem(v)) + " en su página. ¿Me ayudas a saber si me conviene para mi objetivo?");
+
+    var vp = $("ficha-ver"); if (vp) { var np = Object.keys(cart).reduce(function (a, k) { return a + (cart[k] || 0); }, 0); vp.hidden = !np; vp.textContent = "Ver mi pedido (" + np + ")"; }
 
     var r = recomendar(g);
     [["ficha-combina", "ficha-combina-sec", r.combina], ["ficha-rel", "ficha-rel-sec", r.rel]].forEach(function (x) {
@@ -1050,10 +1196,12 @@
     document.title = nombreCompleto + (v.pres ? " " + v.pres : "") + " | AMB Mind and Body";
   }
   var TITULO = document.title;
-  function abrirFicha(sku, reemplazar, desdeHistorial) {
+  // pideSabor: el cliente todavía no elige sabor (llegó desde una tarjeta sin elegir, una recomendación o un link)
+  function abrirFicha(sku, reemplazar, desdeHistorial, pideSabor) {
     if (!IDX[sku] || !grupoDe(sku)) return;
     var cambio = sku !== FICHA_SKU;
     FICHA_SKU = sku;
+    FICHA_FALTA = !!pideSabor && grupoDe(sku).vars.filter(function (x) { return x.pres === IDX[sku].pres; }).length > 1;
     if (cambio) FICHA_Q = 1;
     pintarFicha();
     var d = $("ficha");
@@ -1103,6 +1251,7 @@
         window.open(waLink("Hola, vi el catálogo de su página web. ¿Qué precio tiene " + nombreItem(v) + "?"), "_blank", "noopener");
         return;
       }
+      if (FICHA_FALTA) { $("ficha-sabor").focus(); try { $("ficha-sabor").showPicker(); } catch (e) { /* el navegador no lo abre solo */ } return; }
       cart[v.sku] = Math.min(MAX_QTY, (cart[v.sku] || 0) + FICHA_Q);
       guardarCart();
       refrescarTarjetas();
@@ -1111,6 +1260,7 @@
       pintarFicha();
       var b = $("ficha-add"); b.classList.add("ok"); setTimeout(function () { b.classList.remove("ok"); }, 900);
     });
+    var vp = $("ficha-ver"); if (vp) vp.addEventListener("click", function () { cerrarFicha(); abrirCart(); });
     // "Catálogo" y la categoría de la ruta filtran sin recargar
     d.querySelector(".ficha-ruta").addEventListener("click", function (e) {
       var a = e.target.closest("a[data-ficha-cat]");
@@ -1124,7 +1274,7 @@
       var c = "";
       try { c = new URLSearchParams(location.search).get("p") || ""; } catch (e) { /* nada */ }
       var sku = skuDeCodigo(c);
-      if (sku) abrirFicha(sku, false, true); else cerrarFicha(true);
+      if (sku) abrirFicha(sku, false, true, !IDX[sku].oferta); else cerrarFicha(true);
       var cb = ""; try { cb = new URLSearchParams(location.search).get("combo") || ""; } catch (e) { /* nada */ }
       if (cb && !sku) abrirCombo(cb, true); else cerrarCombo(true);
     });
@@ -1137,12 +1287,119 @@
     else if (k === "ofertas") nuevo = OFERTAS;
     else if (k === "combos" && DATA.combos.length) nuevo = "Combos";
     else if (k) GRUPOS.forEach(function (g) { if (clave(g.cat) === k) nuevo = g.cat; });
-    FILTRO = nuevo; MARCA = ""; Q = "";
+    FILTRO = nuevo; quitarFiltros(); Q = "";
     var inp = $("cat-q"); if (inp) inp.value = "";
     chips(); pintarGrid();
     var sec = $("productos"); if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   document.addEventListener("amb:filtro", function (e) { filtrarDesdeFuera(e.detail && e.detail.cat); });
+
+  /* ---------- Arma tu stack: el cliente junta sus productos y ve el total ---------- */
+  // Suma precios normales, sin descuentos inventados. Si lo que eligió es igual a un combo publicado, se le avisa cuánto ahorra con él.
+  var STACK = [
+    { id: "proteina", nombre: "Proteína", cats: ["Proteínas"] },
+    { id: "creatina", nombre: "Creatina", cats: ["Creatinas"] },
+    { id: "pre", nombre: "Pre-entreno", cats: ["Preentrenos"] },
+    { id: "extra", nombre: "Extra (opcional)", cats: ["Aminoácidos", "Quemadores", "Vitaminas y salud"] }
+  ];
+  function lineaPres(p) { return (p.marca + "|" + p.nombre + "|" + p.pres).toLowerCase(); }
+  function comboIgual(elegidos) {
+    var mio = elegidos.map(lineaPres).sort().join("~");
+    return (DATA.combos || []).filter(function (k) {
+      if (!k.codigos || k.codigos.length !== elegidos.length) return false;
+      var ps = k.codigos.map(function (c) { return IDX[skuDeCodigo(c)]; });
+      return ps.every(Boolean) && ps.map(lineaPres).sort().join("~") === mio;
+    })[0] || null;
+  }
+  function pintarStack() {
+    var caja = $("stk-pasos"); if (!caja) return;
+    caja.textContent = "";
+    STACK.forEach(function (s) {
+      var fila = el("div", "stk-paso" + (s.g ? " lleno" : ""));
+      var f = el("div", "stk-foto");
+      var v = s.sku ? IDX[s.sku] : s.g ? s.g.vars[0] : null;
+      var src = v && (v.foto || (s.g.vars.filter(function (x) { return x.foto; })[0] || {}).foto);
+      if (src) { var im = el("img"); im.src = src; im.alt = ""; im.onerror = function () { im.remove(); }; f.appendChild(im); }
+      fila.appendChild(f);
+      var c = el("div", "stk-campos");
+      var l1 = el("label", "stk-lbl", s.nombre), sp = el("select"); sp.id = "stk-" + s.id; l1.htmlFor = sp.id;
+      var o0 = el("option", null, s.id === "extra" ? "Sin extra" : "Elige tu " + s.nombre.toLowerCase() + "…"); o0.value = ""; sp.appendChild(o0);
+      var porMarca = {}, orden = [];
+      GRUPOS.filter(function (g) { return !g.outlet && g.desde && s.cats.indexOf(g.cat) >= 0; }).forEach(function (g) {
+        if (!porMarca[g.marca]) { porMarca[g.marca] = []; orden.push([g.top, g.marca]); }
+        porMarca[g.marca].push(g);
+      });
+      orden.sort(function (a, b) { return a[0] - b[0] || a[1].localeCompare(b[1], "es"); }).forEach(function (m) {
+        var og = el("optgroup"); og.label = m[1];
+        porMarca[m[1]].forEach(function (g) { var o = el("option", null, bonito(g.marca, g.nombre) + " · " + (g.varios ? "desde " : "") + money(g.desde)); o.value = g.key; og.appendChild(o); });
+        sp.appendChild(og);
+      });
+      sp.value = s.g ? s.g.key : "";
+      sp.addEventListener("change", function () {
+        s.g = GRUPOS.filter(function (g) { return g.key === sp.value; })[0] || null;
+        s.sku = s.g && s.g.vars.length === 1 ? s.g.vars[0].sku : "";
+        pintarStack();
+        var sig = $("stk-" + s.id + "-v") || $("stk-" + s.id); if (sig) sig.focus();
+      });
+      c.appendChild(l1); c.appendChild(sp);
+      if (s.g && s.g.vars.length > 1) {
+        var sv = el("select", s.sku ? "" : "falta"); sv.id = "stk-" + s.id + "-v"; sv.setAttribute("aria-label", "Presentación y sabor de " + bonito(s.g.marca, s.g.nombre));
+        var ov = el("option", null, "Elige presentación y sabor…"); ov.value = ""; ov.disabled = true; sv.appendChild(ov);
+        s.g.vars.forEach(function (x) { var o = el("option", null, [x.pres, x.sabor].filter(Boolean).join(" · ") + " · " + money(x.precio)); o.value = x.sku; sv.appendChild(o); });
+        sv.value = s.sku || "";
+        sv.addEventListener("change", function () { s.sku = sv.value; pintarStack(); var y = $("stk-" + s.id + "-v"); if (y) y.focus(); });
+        c.appendChild(sv);
+      } else if (v) c.appendChild(el("p", "stk-var", [v.pres, v.sabor].filter(Boolean).join(" · ")));
+      fila.appendChild(c);
+      fila.appendChild(el("b", "stk-precio", s.sku ? money(IDX[s.sku].precio) : ""));
+      caja.appendChild(fila);
+    });
+    var elegidos = STACK.filter(function (s) { return s.sku; }).map(function (s) { return IDX[s.sku]; });
+    var faltan = STACK.filter(function (s) { return s.g && !s.sku; }).length;
+    var total = elegidos.reduce(function (a, p) { return a + p.precio; }, 0);
+    $("stk-total").textContent = money(total);
+    var b = $("stk-add");
+    b.disabled = !elegidos.length || !!faltan;
+    b.textContent = faltan ? "Falta elegir sabor" : elegidos.length ? "Agregar " + plural(elegidos.length, "producto", "productos") + " al pedido" : "Elige tus productos";
+    var k = !faltan && elegidos.length > 1 ? comboIgual(elegidos) : null, av = $("stk-combo");
+    av.hidden = !(k && k.precio < total);
+    if (!av.hidden) {
+      av.textContent = "";
+      av.appendChild(el("p", null, "Esto mismo es el " + k.nombre + ": " + money(k.precio) + ". Ahorras " + money(total - k.precio) + "."));
+      var cb = el("button", "stk-cambiar", "Llevar el combo"); cb.type = "button";
+      cb.addEventListener("click", function () { cerrarStack(); abrirCombo(k.id); });
+      av.appendChild(cb);
+    }
+  }
+  function abrirStack() {
+    var d = $("stk"); if (!d || !DATA) return;
+    pintarStack();
+    if (!d.open) { if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", ""); }
+    document.body.classList.add("ficha-abierta");
+    track("stack_abrir", {});
+  }
+  function cerrarStack() {
+    var d = $("stk"); if (!d) return;
+    if (typeof d.close === "function" && d.open) d.close(); else d.removeAttribute("open");
+    document.body.classList.remove("ficha-abierta");
+  }
+  function iniciarStack() {
+    var d = $("stk"); if (!d) return;
+    $("stk-x").addEventListener("click", cerrarStack);
+    d.addEventListener("cancel", function (e) { e.preventDefault(); cerrarStack(); });
+    d.addEventListener("click", function (e) { if (e.target === d) cerrarStack(); });
+    $("stk-add").addEventListener("click", function () {
+      var n = 0;
+      STACK.forEach(function (s) { if (s.sku) { cart[s.sku] = Math.min(MAX_QTY, (cart[s.sku] || 0) + 1); n++; } s.g = null; s.sku = ""; });
+      guardarCart(); refrescarTarjetas(); track("stack_agregar", { piezas: n });
+      cerrarStack(); abrirCart();
+    });
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("[data-stack]");
+      if (!a || !DATA || e.metaKey || e.ctrlKey) return;
+      e.preventDefault(); abrirStack();
+    });
+  }
 
   /* ---------- pedido ---------- */
   function itemDe(id) {
@@ -1220,7 +1477,8 @@
     return id.indexOf("p:") === 0 ? id.slice(2) : id;
   }
   function loteCuando() { try { return window.AMB_LOTE ? window.AMB_LOTE().cuando : "el sábado"; } catch (e) { return "el sábado"; } }
-  function llegaCuando() { try { var l = window.AMB_LOTE(); if (l.llega) return l.llega; } catch (e) { /* abajo */ } return "10 a 12 días después del cierre del lote"; }
+  function llegaCuando() { try { var l = window.AMB_LOTE(); if (l.llega) return l.llega; } catch (e) { /* abajo */ } return "10 a 12 días después del sábado"; }
+  function sobrePedido() { return "Sobre pedido: pide a más tardar " + loteCuando() + " y llega " + llegaCuando() + "; puede llegar antes."; }
   function waLink(msg) { return "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg); }
 
   function agregar(id) {
@@ -1416,7 +1674,7 @@
     });
     var e = datos.entrega === "A domicilio" ? "d" : datos.entrega === "Recojo en persona" ? "r" : esForaneo(datos) ? "f" : "";
     if (datos.completo && (e === "d" || e === "r")) e = e.toUpperCase(); // mayúscula = pagó el 100% al pedir
-    var marcas = (socioDelPedido() ? "|s=" + socioDelPedido() : "") + (EMP ? "|e" : "") + (datos.completo && !esForaneo(datos) && envioDe(datos, total) ? "|c" : ""); // |c = pagó el 100% y también el envío
+    var marcas = (socioDelPedido() ? "|s=" + socioDelPedido() : "") + (EMP ? "|e" : "") + (datos.completo && !esForaneo(datos) && envioDe(datos, total) ? "|c" : "") + (window.AMB_LOTE && window.AMB_LOTE().extra ? "|x" + window.AMB_LOTE().extra : ""); // |c = pagó el 100% y también el envío · |x7 = la fecha prometida ya llevaba 7 días más
     return location.origin + "/pedido/#3." + FOLIO + "." + Date.now().toString(36) + "." + e + "." + enc(datos.nombre || "").replace(/%20/g, "+") + "." + TOKEN + "." + partes.join(",") + marcas;
   }
   function iniciarDatosCliente() {
@@ -1463,7 +1721,7 @@
     if (!nv) t.push("Te faltan " + money(5000 - lista) + " para el mínimo de $5,000.");
     else if (sig) t.push("Agrega " + money(sig.desde - lista) + " más y bajas a " + Math.round(sig.pct * 100) + "%.");
     if (dist < EMP_MIN_PRODUCTOS) t.push("Lleva al menos " + EMP_MIN_PRODUCTOS + " productos distintos (llevas " + dist + ").");
-    t.push("Pagas el 100% al pedir; entrega en Matamoros en el lote semanal.");
+    t.push("Pagas el 100% al pedir; entrega sobre pedido en Matamoros.");
     box.appendChild(el("span", null, t.join(" ")));
   }
   function pintarCart(items) {
@@ -1564,13 +1822,13 @@
       (completo && !foraneo && !envio && datos.entrega === "A domicilio" ? "Envío: gratis (pago completo)\n" : "") +
       (foraneo ? "Pago completo (fuera de Matamoros): " + money(anticipo) + "\n" : completo ? "Pago completo al pedir: " + money(anticipo) + "\n" : "Anticipo 50%: " + money(anticipo) + "\n") +
       "----------------------------\n\n" +
-      "El lote cierra " + loteCuando() + ".\n\n" +
+      "Sobre pedido. Entrega estimada: " + llegaCuando() + " (puede llegar antes).\n\n" +
       (comp ? "Datos de pago y comprobante:\n" + comp : "");
-    ULTIMO = { items: items, total: total, envio: envio, anticipo: anticipo, datos: datos, socio: socioMsg, emp: empInfo };
+    ULTIMO = { link: comp, items: items, total: total, envio: envio, anticipo: anticipo, datos: datos, socio: socioMsg, emp: empInfo };
     var notaPed = $("cart-pedido");
     if (notaPed) {
       notaPed.hidden = !hayPedido;
-      notaPed.textContent = hayPedido ? "Este lote cierra " + loteCuando() + "; el domingo pedimos todo al proveedor y llega " + llegaCuando() + (completo ? ". Pagas el 100% al pedir." : ". Se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo.") : "";
+      notaPed.textContent = hayPedido ? sobrePedido() + (completo ? " Pagas el 100% al pedir." : " Se aparta con " + ((PROV && PROV.anticipo) || "50%") + " de anticipo.") : "";
     }
     var fd = $("cart-falta-dato"); if (fd && !fd.hidden) { var fx = items.length ? faltaEnPedido() : null; fd.hidden = !fx; fd.textContent = fx ? fx.msg : ""; }
     var send = $("cart-send");
@@ -1686,11 +1944,14 @@
       }
       track("catalogo_pedido", { piezas: Number($("cart-count").textContent) || 0 });
       registrarPedido();
+      // Para volver a abrir el comprobante y su seguimiento desde el pie de cualquier página (solo en este navegador)
+      if (ULTIMO && ULTIMO.link) lsSet("amb_ultimo_pedido", { u: ULTIMO.link, f: FOLIO, t: Date.now() });
       // Cada envío es un pedido nuevo: folio y clave nuevos para el siguiente (si corrige y reenvía, no pisa el seguimiento del anterior)
       setTimeout(function () { FOLIO = nuevoFolio(); TOKEN = nuevoToken(); guardarCart(); }, 400);
     });
     var selMarca = $("cat-marca");
-    if (selMarca) selMarca.addEventListener("change", function () { MARCA = this.value; if (DATA) pintarGrid(); });
+    if (selMarca) selMarca.addEventListener("change", function () { MARCA = this.value; if (DATA) { filtros(); pintarGrid(); } });
+    iniciarFiltros(); iniciarStack();
     var inm = $("cat-inmediata");
     if (inm) inm.addEventListener("click", function () { INMEDIATA = !INMEDIATA; this.setAttribute("aria-pressed", String(INMEDIATA)); if (DATA) pintarGrid(); });
     var mas = $("cat-mas");
@@ -1759,8 +2020,8 @@
       var f = fechaBonita((PROV && PROV.actualizado) || DATA.actualizado);
       var partes = [];
       if (nb) partes.push(plural(nb, "producto", "productos") + " con entrega inmediata");
-      if (np) partes.push(nb ? np.toLocaleString("es-MX") + " más bajo pedido" : np.toLocaleString("es-MX") + " productos · si pides ahora, llegan " + llegaCuando());
-      var t = partes.join(" y ") + " · el lote cierra " + loteCuando() + (f ? " · precios del " + f : "") + ".";
+      if (np) partes.push(nb ? np.toLocaleString("es-MX") + " más bajo pedido" : np.toLocaleString("es-MX") + " productos sobre pedido · si pides a más tardar " + loteCuando() + ", llegan " + llegaCuando() + " o antes");
+      var t = partes.join(" y ") + (f ? " · precios del " + f : "") + ".";
       if ((bodega && bodega.origen === "cache") || origenProv === "cache") t += " Sin conexión: es la última lista guardada; confirma precios por WhatsApp.";
       return t;
     }
@@ -1779,8 +2040,10 @@
       armar();
       estado(textoEstado(origenProv) + (PROV ? "" : " No pudimos cargar el catálogo completo; inténtalo más tarde."));
       var inicial = skuDeCodigo(URL_INICIAL.p);
-      if (inicial) { FICHA_EMPUJO = false; abrirFicha(inicial, true); }
+      if (inicial) { FICHA_EMPUJO = false; abrirFicha(inicial, true, false, !IDX[inicial].oferta); } // las ofertas del inicio ya anuncian su sabor
       else if (URL_INICIAL.combo) abrirCombo(URL_INICIAL.combo);
+      else if (URL_INICIAL.stack) abrirStack();
+      else if (URL_INICIAL.pedido && Object.keys(cart).length) abrirCart();
     });
   }
 

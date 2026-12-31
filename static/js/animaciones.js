@@ -63,6 +63,8 @@
     [".por-que-lista > li", false],
     [".insta > li", false],
     [".grid > *", false],                       // tarjetas de las páginas de producto y puntos de venta
+    [".cates > li", false],
+    [".recos > li", false],
     [".soc-pasos > li", false],
     [".cto-medios > li", false],
     [".checks > li", false],

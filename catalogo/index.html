@@ -6,7 +6,7 @@
   <script>/* Analítica (GTM): carga cuando la página ya se ve, o al primer toque, para que abra más rápido */(function (w, d, l, i) { w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' }); var hecho = false; function cargar() { if (hecho) return; hecho = true; var j = d.createElement('script'); j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i; d.head.appendChild(j); } ['pointerdown', 'keydown', 'scroll'].forEach(function (e) { w.addEventListener(e, cargar, { once: true, passive: true }); }); w.addEventListener('load', function () { setTimeout(cargar, 2500); }); })(window, document, 'dataLayer', 'GTM-PJXKDZZ2');</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Catálogo y precios de suplementos en Matamoros | AMB</title>
+  <title>Catálogo de suplementos en Matamoros con precios | AMB</title>
   <meta name="description" content="Catálogo con precios de proteína, creatina y pre-entreno en Matamoros. Revisa qué hay disponible, arma tu pedido y envíalo por WhatsApp.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#000018">
@@ -94,6 +94,8 @@
                   <li><a href="/productos/creatina/">Creatina</a></li>
                   <li><a href="/productos/pre-entreno/">Pre-entreno</a></li>
                   <li><a href="/productos/suplementos-mujer/">Línea mujer</a></li>
+                  <li><a href="/catalogo/?cat=combos">Combos</a></li>
+                  <li><a href="/catalogo/?stack=1">Arma tu stack</a></li>
                 </ul>
               </li>
               <li><a href="/puntos-de-venta/">Puntos de venta</a></li>
@@ -110,7 +112,7 @@
         <div class="hero-body">
           <p class="cat-lugar">Matamoros, Tamaulipas · Entrega en persona o a domicilio</p>
           <h1>Catálogo y precios de suplementos.</h1>
-          <p>Las marcas que de verdad buscas: Optimum, Dymatize, RAW, Ghost, C4 y más. Elige, revisa el total y envía tu pedido por WhatsApp. <span data-lote="llega">Llega 10 a 12 días después del cierre del lote (sábado).</span> ¿No ves lo que buscas? Te lo conseguimos.</p>
+          <p>Las marcas que de verdad buscas: Optimum, Dymatize, RAW, Ghost, C4 y más. Elige, revisa el total y envía tu pedido por WhatsApp. <span data-lote="llega">Sobre pedido: llega de 10 a 12 días después del sábado, o antes.</span> ¿No ves lo que buscas? Te lo conseguimos.</p>
           <p class="cat-sello">Original garantizado o te devolvemos tu dinero · compramos por mayoreo y sin renta de local.</p>
         </div>
       </div>
@@ -126,17 +128,34 @@
             <input id="cat-q" type="search" placeholder="Buscar marca, producto o sabor" autocomplete="off" enterkeyhint="search">
           </label>
           <div class="chips cat-chips" id="cat-chips" role="group" aria-label="Filtrar por categoría"></div>
-          <div class="cat-filtros">
-            <label class="cat-marca-wrap" hidden><span class="sr-only">Marca</span><select id="cat-marca"></select></label>
+          <div class="cat-filtros" id="cat-filtros">
+            <button type="button" class="cat-filtros-btn" id="cat-filtros-btn" aria-expanded="false" aria-controls="cat-filtros-campos">Filtros</button>
+            <div class="cat-filtros-campos" id="cat-filtros-campos">
+              <label class="cat-sel"><span class="sr-only">Objetivo</span><select id="cat-obj"></select></label>
+              <label class="cat-sel cat-marca-wrap" hidden><span class="sr-only">Marca</span><select id="cat-marca"></select></label>
+              <label class="cat-sel"><span class="sr-only">Precio</span><select id="cat-precio"></select></label>
+              <label class="cat-sel"><span class="sr-only">Disponibilidad</span><select id="cat-disp"></select></label>
+              <button type="button" class="cat-quitar" id="cat-quitar" hidden>Quitar filtros</button>
+            </div>
+            <label class="cat-sel cat-orden"><span class="sr-only">Ordenar por</span><select id="cat-orden"></select></label>
           </div>
         </div>
         <p class="sub cat-estado" id="cat-estado" role="status" aria-live="polite">Cargando catálogo…</p>
         <p class="cat-aviso">Imágenes ilustrativas: recibes el sabor y el tamaño que elijas.</p>
         <p class="cat-resultados" id="cat-resultados"></p>
 
+        <!-- Disponibilidad "Para llevar hoy": en la página no se lleva la existencia de las tiendas, así que se confirma por WhatsApp.
+             Si cambia lo que hay en cada tienda, edita aquí y la "nota" de content/puntos-venta.json -->
+        <div class="cat-hoy" id="cat-hoy" hidden>
+          <h2>Para llevar hoy</h2>
+          <p>Todo el catálogo en línea es sobre pedido. Si lo necesitas hoy, hay piezas en nuestros puntos de venta: <b>Elevate sportswear</b> (sobre todo pre-entrenos) y <b>Ores Gym - Girls</b> (solo línea mujer).</p>
+          <p>Lo que hay cambia todos los días. Escríbenos y te decimos qué queda antes de que vayas.</p>
+          <div class="cta"><a class="btn wa" href="#" data-msg="Hola, vi su página web. ¿Qué producto tienen hoy en tienda?" data-wa="catalogo_hoy">Preguntar qué hay hoy</a><a class="btn ghost" href="/puntos-de-venta/">Direcciones y horarios</a></div>
+        </div>
+
         <div id="combos" class="cat-combos" hidden>
           <h2>Combos</h2>
-          <p class="sub">Productos que se complementan, más baratos que por separado. Tú eliges los sabores.</p>
+          <p class="sub">Productos que se complementan, más baratos que por separado. Tú eliges los sabores. ¿Prefieres otra mezcla? <a class="link-acc" href="/catalogo/?stack=1" data-stack>Arma tu stack AMB</a></p>
           <div class="cat-grid" id="combo-grid"></div>
         </div>
 
@@ -171,9 +190,14 @@
 
   <div class="wrap">
     <footer>
+      <nav class="pie" aria-label="Pie de página">
+        <div><b>Comprar</b><a href="/catalogo/">Catálogo</a><a href="/catalogo/?cat=combos">Combos</a><a href="/catalogo/?cat=ofertas">Ofertas</a><a href="/catalogo/?stack=1">Arma tu stack</a><a href="/puntos-de-venta/">Puntos de venta</a></div>
+        <div><b>Productos</b><a href="/productos/proteina/">Proteína</a><a href="/productos/creatina/">Creatina</a><a href="/productos/pre-entreno/">Pre-entreno</a><a href="/productos/suplementos-mujer/">Línea mujer</a></div>
+        <div><b>Ayuda</b><a href="/#como-comprar">Cómo comprar</a><a href="/#preguntas">Preguntas frecuentes</a><a href="#" data-ultimo-pedido hidden>Mi último pedido</a><a href="/condiciones/">Condiciones y garantías</a><a href="/privacidad/">Aviso de privacidad</a></div>
+        <div><b>AMB Mind and Body</b><a class="wa" href="https://wa.me/528683627506" data-msg="Hola, vi su página web y tengo una pregunta." data-wa="pie">WhatsApp 868 362 7506</a><a href="https://www.instagram.com/amb.supps/" target="_blank" rel="noopener">Instagram @amb.supps</a><a href="https://www.facebook.com/share/1ADUdUJB42/" target="_blank" rel="noopener">Facebook</a><a href="/socios/">Socios AMB</a><a href="/contacto/">Contacto</a></div>
+      </nav>
       <p class="nap"><strong>AMB Mind and Body</strong> · Matamoros, Tamaulipas · <a href="https://share.google/hESsYFs37gMSiZta3" target="_blank" rel="noopener" data-perfil="footer">Ver en Google</a></p>
       Precios en pesos mexicanos, sujetos a disponibilidad. Los suplementos no sustituyen una alimentación variada ni el consejo médico. Las marcas mencionadas pertenecen a sus respectivos dueños.
-      <p class="credit"><a href="/condiciones/">Condiciones de compra</a> · <a href="/privacidad/">Aviso de privacidad</a> · <a href="/socios/">Socios AMB</a> · <a href="/contacto/">Contacto</a></p>
       <p class="credit">Powered by <a href="https://undefinedindex.com.mx/" target="_blank" rel="noopener">Undefined Index</a></p>
     </footer>
   </div>
@@ -236,6 +260,7 @@
             <div class="ficha-qty" aria-label="Cantidad"><button type="button" id="ficha-menos" aria-label="Una pieza menos">−</button><output id="ficha-q" aria-live="polite">1</output><button type="button" id="ficha-mas" aria-label="Una pieza más">+</button></div>
             <button type="button" class="btn ficha-add" id="ficha-add">Agregar al pedido</button>
           </div>
+          <button type="button" class="btn ghost ficha-ver" id="ficha-ver" hidden>Ver mi pedido</button>
           <p class="ficha-llega" id="ficha-llega"></p>
           <div class="ficha-desc">
             <h3>Descripción</h3>
@@ -281,6 +306,22 @@
         <h3>Qué incluye</h3>
         <ol class="cmbf-lista" id="cmbf-lista"></ol>
       </section>
+    </div>
+  </dialog>
+  <dialog class="ficha stk" id="stk" aria-labelledby="stk-titulo">
+    <div class="ficha-barra">
+      <h2 id="stk-titulo">Arma tu stack AMB</h2>
+      <button type="button" class="cart-x" id="stk-x" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="ficha-scroll">
+      <p class="sub">Elige uno o varios. El total se actualiza solo, con los precios de hoy.</p>
+      <div id="stk-pasos"></div>
+    </div>
+    <div class="stk-pie">
+      <div class="stk-combo" id="stk-combo" role="status" hidden></div>
+      <p class="cart-sum"><span>Total de tu stack</span><b id="stk-total">$0</b></p>
+      <button type="button" class="btn stk-add" id="stk-add" disabled>Elige tus productos</button>
+      <a class="wa ficha-asesor" href="#" target="_blank" rel="noopener" data-msg="Hola, estoy armando mi stack en su página. ¿Me ayudas a elegir según mi objetivo?" data-wa="stack_asesoria">¿Dudas? Te ayudo a elegir</a>
     </div>
   </dialog>
   <script src="/static/js/script.js"></script>

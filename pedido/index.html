@@ -103,8 +103,8 @@
       var p = h.split("."), v3 = p[0] === "3"; if (p.length < (v3 ? 7 : 6)) return null;
       var token = v3 ? String(p[5]).replace(/[^a-z0-9]/g, "").slice(0, 20) : "";
       // Marcas al final (opcionales): "|s=CODIGO" (socio AMB) y "|e" (pedido emprendedor)
-      var cola = p.slice(v3 ? 6 : 5).join(".").split("|"), socio = "", emp = false, cobraEnvio = false;
-      cola.slice(1).forEach(function (m) { if (/^s=[A-Z]{2,6}-[A-Z0-9]{4}$/.test(m)) socio = m.slice(2); else if (m === "e") emp = true; else if (m === "c") cobraEnvio = true; });
+      var cola = p.slice(v3 ? 6 : 5).join(".").split("|"), socio = "", emp = false, cobraEnvio = false, extra = 0;
+      cola.slice(1).forEach(function (m) { if (/^s=[A-Z]{2,6}-[A-Z0-9]{4}$/.test(m)) socio = m.slice(2); else if (m === "e") emp = true; else if (m === "c") cobraEnvio = true; else if (/^x\d{1,2}$/.test(m)) extra = Number(m.slice(1)); });
       var items = cola[0].split(",").filter(Boolean).slice(0, 60).map(function (x) {
         var f = x.split(":"), id = f[0], q = f[1], precio = f[2], extra = f.slice(3).join(":");
         var combo = nom.combos[id];
@@ -124,12 +124,16 @@
       var ec = String(p[3] || ""), e = /^d$/i.test(ec) ? "A domicilio" : /^r$/i.test(ec) ? "Recojo en persona" : ec === "f" ? "Fuera de Matamoros" : "";
       var pc = ec === "D" || ec === "R"; // mayúscula: pagó el 100% al pedir
       var t = parseInt(p[2], 36) || Date.now();
-      return { f: p[1], t: t, e: e, n: decodeURIComponent((p[4] || "").replace(/\+/g, " ")), l: loteDe(new Date(t)), i: items, k: token, pc: pc || emp, socio: socio, emp: emp, ce: cobraEnvio };
+      return { f: p[1], t: t, e: e, n: decodeURIComponent((p[4] || "").replace(/\+/g, " ")), i: items, k: token, pc: pc || emp, socio: socio, emp: emp, ce: cobraEnvio, x: extra };
     }
-    function loteDe(hoy) {
+    // Fecha estimada: 10 a 12 días después del sábado de esa semana (más los días que ya traía el link)
+    function llegaDe(hoy, extra) {
       var d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
       var faltan = (6 - d.getDay() + 7) % 7; if (d.getDay() === 0) faltan = 6;
-      return new Date(d.getFullYear(), d.getMonth(), d.getDate() + faltan).toLocaleDateString("es-MX", { day: "numeric", month: "long" });
+      function dia(n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + faltan + n + (extra || 0)); }
+      function dm(x) { return x.toLocaleDateString("es-MX", { day: "numeric", month: "long" }); }
+      var a = dia(10), b = dia(12);
+      return { rango: "entre el " + (a.getMonth() === b.getMonth() ? a.getDate() : dm(a)) + " y el " + dm(b), limite: dm(b) };
     }
     function hashLimpio() {
       var h = location.hash.slice(1);
@@ -176,7 +180,8 @@
     function dato(k, v) { if (!v) return; var x = el("div", "dato"); x.appendChild(el("small", null, k)); x.appendChild(el("b", null, v)); datos.appendChild(x); }
     dato("Cliente", String(d.n || "").slice(0, 40) || "—");
     dato("Entrega", String(d.e || "").slice(0, 30) || "Por confirmar");
-    dato("Lote", d.l ? "Cierra el sábado " + String(d.l).slice(0, 30) : "Semana en curso");
+    var llega = llegaDe(fecha, d.x);
+    dato("Sobre pedido · llega", llega.rango.charAt(0).toUpperCase() + llega.rango.slice(1) + ", o antes");
     if (d.socio) dato("Código de socio", d.socio);
     if (d.emp) dato("Tipo", "Pedido emprendedor");
     dato("Condiciones", foraneo ? "Pago 100% al pedir · envío por paquetería $100" : completo ? "Pago 100% al pedir" + (envio ? " · incluye envío a domicilio $100" : d.e === "A domicilio" ? " · envío gratis" : " · entrega prioritaria") : "50% anticipo · resto al recibir");
@@ -257,7 +262,7 @@
 
     var cond = el("div", "cond");
     cond.appendChild(el("b", null, "Cómo sigue tu pedido: "));
-    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp. " + (foraneo ? "Fuera de Matamoros pagas todo al pedir (productos más $100 de envío) y te lo enviamos por paquetería a tu domicilio; te mandamos la guía de rastreo. " : (completo ? "Pagaste el 100% al pedir" + (envio ? ", con tu envío a domicilio incluido. " : d.e === "A domicilio" ? ", así que tu envío a domicilio es gratis. " : ", así que tu pedido se entrega primero. ") : "En Matamoros apartas con el 50% y pagas el resto al recibir; recoger no tiene costo y el envío a domicilio es de $100 (gratis desde $1,000 si pagas el 100% al pedir). ")) + "Los pedidos de lunes a sábado se piden al proveedor el domingo y llegan 10 a 12 días después del cierre del lote. Producto original. "));
+    cond.appendChild(document.createTextNode("te confirmamos disponibilidad y sabores por WhatsApp. " + (foraneo ? "Fuera de Matamoros pagas todo al pedir (productos más $100 de envío) y te lo enviamos por paquetería a tu domicilio; te mandamos la guía de rastreo. " : (completo ? "Pagaste el 100% al pedir" + (envio ? ", con tu envío a domicilio incluido. " : d.e === "A domicilio" ? ", así que tu envío a domicilio es gratis. " : ", así que tu pedido se entrega primero. ") : "En Matamoros apartas con el 50% y pagas el resto al recibir; recoger no tiene costo y el envío a domicilio es de $100 (gratis desde $1,000 si pagas el 100% al pedir). ")) + "Es sobre pedido: llega " + llega.rango + " y puede llegar antes. Si no llega a más tardar el " + llega.limite + ", eliges esperar o te devolvemos tu dinero. Producto original. "));
     var lc = el("a", null, "Condiciones de compra"); lc.href = "/condiciones/"; cond.appendChild(lc);
     cond.appendChild(document.createTextNode(" · "));
     var lp = el("a", null, "Aviso de privacidad"); lp.href = "/privacidad/"; cond.appendChild(lp);
